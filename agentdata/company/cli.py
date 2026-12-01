@@ -407,6 +407,137 @@ def register(v, g):
                        help="Rows per page (upstream body param: pocet; 1-100 our politeness cap, default 10)")
     f_cz2.add_argument("--start", type=int, default=0,
                        help="Row offset (upstream body param: start; >=0)")
+    # —— 0.3.79 E22 DE Frankfurt universe + EQS disclosure wire (dictionary slots:
+    # de_bf_* / de_eqs_* between cz_ares_vyhledat and de_inso_register_lookup; de-bf =
+    # api.boerse-frankfurt.de Spring REST POST search family (CORS law: never
+    # Origin/Referer; recordsTotal drifts DAILY — carried, never pinned; quote blocks
+    # stripped at projection; price_information/single + equity_key_data excluded
+    # faces), de-eqs = www.eqs-news.com disclosure wire (robots: ~128 named AI-bot
+    # UAs banned, the wildcard group Allows / — the SDK's own agentdata UA passes;
+    # /search-results/ is the allowed door, /?s= + /search/ + admin-ajax never
+    # touched)) ——
+    f_bfcrit = v.add_parser("de_bf_criteria", parents=[g()],
+                            help="Frankfurt equity-search criteria dictionary (six sections; indices ~21.5k entries)",
+                            description="The criteria dictionary behind the Frankfurt equity "
+                                        "search (GET equity_search_criteria_data?lang=en): "
+                                        "countries/indices/regions/sectors/segments/"
+                                        "stockExchanges, entries verbatim ({originalValue, "
+                                        "translations} i18n wrappers). Without --section all "
+                                        "six sections return (a large result — slice with "
+                                        "--section for point lookups). The dictionary drifts "
+                                        "slowly (indices 21,499 -> 21,502 in four days)")
+    f_bfcrit.add_argument("--section", default=None,
+                          choices=["countries", "indices", "regions", "sectors", "segments", "stockExchanges"],
+                          help="One section to return (default: all six)")
+    f_bfeq = v.add_parser("de_bf_equity_universe", parents=[g()],
+                          help="Boerse-Frankfurt equity universe page (identity + keyData + sustainability)",
+                          description="One page of the Frankfurt equity universe (recordsTotal "
+                                      "14,599 on 2026-11-27 — THE DRIFT LAW: the census moves "
+                                      "daily, never pin it; walk with --offset/--limit up to "
+                                      "100). Rows are identity (isin/wkn/slug/name) + keyData "
+                                      "(dividend/EPS/mktcap/ratio fields) + sustainability "
+                                      "(esgRiskScore); the overview/performance quote blocks "
+                                      "are STRIPPED (the market-data red line). --index ISIN "
+                                      "co-sends stockExchanges:[XFRA] — robust under either "
+                                      "upstream filter behaviour (DAX 40/40 on probe day)")
+    f_bfeq.add_argument("--offset", type=int, default=0,
+                        help="Row offset (>=0; walk pages offset+limit)")
+    f_bfeq.add_argument("--limit", type=int, default=25,
+                        help="Rows per page (1-100, default 25)")
+    f_bfeq.add_argument("--index", default=None,
+                        help="Index-member filter: the index ISIN (e.g. DE0008469008 = DAX; co-sends stockExchanges XFRA)")
+    f_bfetp = v.add_parser("de_bf_etp_universe", parents=[g()],
+                           help="Boerse-Frankfurt ETP universe page (ETF/ETC/ETN identity + fund attributes)",
+                           description="One page of the Frankfurt ETP universe (recordsTotal "
+                                       "3,662 on 2026-11-27, drifting). Rows carry "
+                                       "instrumentType + identity + keyData (benchmark/issuer/"
+                                       "replicationMethod/useOfProfits) + the FUND-IDENTITY "
+                                       "half of overview (assetsUnderManagement/"
+                                       "totalExpenseRatio/sfdr/venue fields). The five quote "
+                                       "keys (lastPrice/changeToPrevDay/dateTimeLastPrice/"
+                                       "lastPriceIndicator/turnover) and the performance "
+                                       "block are stripped — fund identity is not market data")
+    f_bfetp.add_argument("--offset", type=int, default=0,
+                         help="Row offset (>=0; walk pages offset+limit)")
+    f_bfetp.add_argument("--limit", type=int, default=25,
+                         help="Rows per page (1-100, default 25)")
+    f_bfrank = v.add_parser("de_bf_index_ranking", parents=[g()],
+                            help="Frankfurt index ranking blocks (mostTraded/tops/flops; identity-only members)",
+                            description="One index's ranking blocks from ranking_data_of_index "
+                                        "(DAX DE0008469008 -> 40/40/40 on probe day). Member "
+                                        "rows are identity (isin/slug/instrumentName) — "
+                                        "lastPrice/turnover/indicator never leave the engine "
+                                        "(THE RANKING STRIP). index_name keeps the upstream "
+                                        "{originalValue, translations} i18n wrapper verbatim; "
+                                        "as_of is the envelope's server time string")
+    f_bfrank.add_argument("--index", required=True,
+                          help="Index ISIN (e.g. DE0008469008 = DAX)")
+    f_bfrank.add_argument("--mic", default="XETR",
+                          help="Venue MIC (default XETR)")
+    f_bfrank.add_argument("--limit", type=int, default=50,
+                          help="Ranking depth asked upstream (1-50, default 50)")
+    f_eqsart = v.add_parser("de_eqs_article", parents=[g()],
+                            help="EQS disclosure article: title/meta/company-link/ISINs + body as paragraphs + tables",
+                            description="One server-rendered EQS article. THE ARTICLE SLICE "
+                                        "LAW: body = [news-details__content -> data-news-"
+                                        "sidebar), and the body is TABLE-HEAVY — a "
+                                        "transaction-in-own-shares note parses to one clean "
+                                        "paragraph plus six tables (47-row EUR + 18-row GBP "
+                                        "ledgers, an issuer LEI card) — the ledger rides as "
+                                        "cell-cleaned data, never flattened text. The h1 "
+                                        "company link carries the company_feed coordinates. "
+                                        "Pass --url (verbatim from a search row) OR "
+                                        "--category/--slug/--uuid")
+    f_eqsart.add_argument("--url", default=None,
+                          help="Article URL verbatim from a search row (news/{category}/{slug}/{uuid}_en)")
+    f_eqsart.add_argument("--category", default=None,
+                          help="Path category segment (e.g. uk-regulatory; with --slug/--uuid instead of --url)")
+    f_eqsart.add_argument("--slug", default=None,
+                          help="Path slug segment (with --category/--uuid instead of --url)")
+    f_eqsart.add_argument("--uuid", dest="news_uuid", default=None,
+                          help="News UUID (36-char, from the search row's news_uuid field)")
+    f_eqsfeed = v.add_parser("de_eqs_company_feed", parents=[g()],
+                             help="EQS issuer disclosure feed — the server-rendered 30-item window (page 1 only)",
+                             description="One issuer's disclosure feed (/company/{slug}/news/"
+                                         "{uuid}). THE FEED WINDOW LAW: a server-rendered "
+                                         "30-item window (data-page-limit=30) and NOTHING "
+                                         "deeper — deeper pages load via the policy-banned "
+                                         "admin-ajax family; sweep over time instead. THE "
+                                         "JOIN LAW supplies the coordinates: de_eqs_search's "
+                                         "companies section or an article's h1 company link")
+    f_eqsfeed.add_argument("--slug", required=True,
+                           help="Company slug (e.g. sap-se)")
+    f_eqsfeed.add_argument("--uuid", dest="company_uuid", required=True,
+                           help="Company UUID (36-char, from the search join or an article's company link)")
+    f_eqslate = v.add_parser("de_eqs_latest", parents=[g()],
+                             help="EQS home disclosure flow — newest 30 items across the six categories",
+                             description="The home-page disclosure flow: the newest 30 items "
+                                         "across corporate / ad-hoc (§15 WpHG) / voting-rights "
+                                         "(§40) / directors-dealings (§138) / uk-regulatory / "
+                                         "other-CMI. Same 30-item window law as the company "
+                                         "feed; the daily sweep is the archival duty")
+    f_eqssearch = v.add_parser("de_eqs_search", parents=[g()],
+                               help="EQS disclosure search (searchword x searchtype; ISIN/WKN join; pagination allowed)",
+                               description="The disclosure search over /search-results/ — "
+                                           "searchtype is a CLOSED 4-value set (all/news/"
+                                           "company/events) validated locally: a wrong value "
+                                           "silently degrades to 'all' upstream. THE JOIN "
+                                           "LAW: an ISIN/WKN searchword resolves directly "
+                                           "(DE0007164600 -> sap-se) and the companies section "
+                                           "carries /company/{slug}/news/{uuid} coordinates "
+                                           "(empty on searchtype=news by design). THE NOISIN "
+                                           "SENTINEL LAW: rows without an ISIN carry "
+                                           "data-news-isin=\"noisin{n}\" — surfaced as null. "
+                                           "THE MISS LAW: zero hits is an honest empty. Pages "
+                                           "2..N ride the plain GET /search-results/page/{N}/ "
+                                           "form (allowed; unlike the company feed)")
+    f_eqssearch.add_argument("--q", required=True,
+                             help="Searchword: ISIN/WKN/company name/word (1-80 chars)")
+    f_eqssearch.add_argument("--searchtype", default="all",
+                             choices=["all", "news", "company", "events"],
+                             help="Result type (closed 4-value set; wrong values degrade to all upstream)")
+    f_eqssearch.add_argument("--page", type=int, default=1,
+                             help="Result page (1..500; page 1 rides /search-results/, 2..N the /page/N/ form)")
     # —— 0.3.41 DE federal insolvency announcements (dictionary slot: de_inso between cz_ares and fdic) ——
     f_inso_reg = v.add_parser("de_inso_register_lookup", parents=[g()],
                               help="German federal insolvency announcements by register entry (HRB/HRA point lookup)",
@@ -560,6 +691,32 @@ def register(v, g):
                           help="Result page, 1-based (100 hits/page)")
     f_dxsrch.add_argument("--limit", type=int, default=None,
                           help="Cap the returned rows")
+    # —— 0.3.80 E23 DK short positions (dictionary slot: de_xetra_* < dk_ft_short_positions <
+    # es_borme_day — 'de'<'dk'<'es'; dk-ft REUSES the legal-domain provider id: one host
+    # www.finanstilsynet.dk one politeness bucket; monthly -ss-over-05-pct.xlsx
+    # holder-level file, index-mapped 9 columns, comma-decimal law) ——
+    f_dkshort = v.add_parser("dk_ft_short_positions", parents=[g()],
+                             help="Danish net short positions — holder-level full history (monthly xlsx; 9,328 rows in the 2026-10 file)",
+                             description="Finanstilsynet published net short positions: THE "
+                                         "MONTHLY-FILE LAW (the theme page lists exactly the two "
+                                         "most recent month-stamped files; latest yyyy-mm rides "
+                                         "the fetch — new month = new cache entry); THE "
+                                         "INDEX-MAP LAW (9 columns map by position, header "
+                                         "strings differ per language sheet); THE COMMA-DECIMAL "
+                                         "LAW ('1,47' -> 1.47 plus the raw); dual-CVR (holder "
+                                         "CVR carries foreign registry ids verbatim); dd-mm-yyyy "
+                                         "string dates; Aktiv/Historisk status column; history "
+                                         "back to 2012-11-01 rides the same file")
+    f_dkshort.add_argument("--offset", type=int, default=0,
+                           help="Row offset after filters (>=0)")
+    f_dkshort.add_argument("--limit", type=int, default=100,
+                           help="Rows per page (1-10000, default 100)")
+    f_dkshort.add_argument("--holder", default=None,
+                           help="Position holder substring filter (case-insensitive, client-side)")
+    f_dkshort.add_argument("--isin", default=None,
+                           help="ISIN exact filter (client-side)")
+    f_dkshort.add_argument("--status", default=None,
+                           help="Aktiv|Historisk exact filter (client-side)")
     # —— 0.3.45 ES BORME daily gazette register pair（lexicographic slot: es_borme between edgar_fts and es_cnmv）——
     f_borme_day = v.add_parser("es_borme_day", parents=[g()],
                                help="BORME daily gazette inventory (one publication day's notices; no-publication day = published:false)",
@@ -793,6 +950,28 @@ def register(v, g):
     f3l.add_argument("--sort-by", dest="sort_by", default=None, help="Sort column (upstream param: sort_by)")
     f3l.add_argument("--sort-order", dest="sort_order", default=None, choices=["asc", "desc"], help="Sort direction (upstream param: sort_order)")
 
+    # —— 0.3.80 E23 FI FINSA short positions (dictionary slot: fdic_* < fi_finsa_short_positions <
+    # fi_ytj_companies — 'f'<'y'; the DataTables payload-shape gate + native server paging) ——
+    f_fishort = v.add_parser("fi_finsa_short_positions", parents=[g()],
+                             help="Finnish net short positions register (FIN-FSA DataTables; current live or all full history 11,059 rows)",
+                             description="finanssivalvonta.fi net short positions: THE "
+                                         "PAYLOAD-SHAPE GATE (the datatable answers only the "
+                                         "faithful DataTables server-side state — NAMED column "
+                                         "keys + per-column searchable/orderable/search "
+                                         "sub-fields + global search + order + draw/start/length "
+                                         "+ X-Requested-With; numeric keys or a bare payload "
+                                         "get HTTP 500; no cookie needed, honest UA passes); "
+                                         "THE NATIVE-PAGING LAW (offset/limit map onto "
+                                         "start/length — the SERVER pages, total rides "
+                                         "recordsTotal). --scope current (live, 32 rows) or all "
+                                         "(full history back to 2013); percent values are "
+                                         "honest floats (0.51 = 0.51%)")
+    f_fishort.add_argument("--scope", default="current", choices=["current", "all"],
+                           help="current = live register; all = full holder-level history")
+    f_fishort.add_argument("--offset", type=int, default=0,
+                           help="Row start (maps to DataTables start — server-side paging)")
+    f_fishort.add_argument("--limit", type=int, default=100,
+                           help="Rows per page (maps to DataTables length; 1-10000, default 100)")
     f4 = v.add_parser("fi_ytj_companies", parents=[g()],
                        help="Finnish business register records (PRH YTJ v3; --name search XOR --business-id direct)",
                        description="YTJ v3 companies: name contains-match hits historical/branch names; businessId direct lookup; pagination params are silently ignored upstream — fixed ~63-row pages, totalResults is the real total")
@@ -1313,6 +1492,53 @@ def register(v, g):
                             help="Page size, 1-1000 (upstream honors up to 1000 — measured)")
     f_hksearch.add_argument("--first", type=int, default=0,
                             help="Offset (first= paging; TOTAL_COUNT rides every row)")
+    # —— 0.3.80 E23 HK SFC + IE CBI short positions (dictionary slots: hk_hkexnews_* <
+    # hk_sfc_short_positions < ie_cbi_short_positions < in_sebi_* — 'k'<'s', 'ie'<'in';
+    # hk-sfc weekly aggregated CSVs newest-first index; ie-cbi sfvrsn-rolled xlsx with the
+    # fraction-unit percent trap) ——
+    f_hkshort = v.add_parser("hk_sfc_short_positions", parents=[g()],
+                             help="SFC aggregated reportable short positions — one weekly CSV (default newest; 742 files back to 2012-08-31)",
+                             description="sfc.hk short position reporting: THE NEWEST-FIRST LAW "
+                                         "(the index lists newest first — the pick is the max "
+                                         "date token, never the last href); THE "
+                                         "DETERMINISTIC-URL LAW (/-/media/EN/pdf/spr/{Y}/{M}/{D}/"
+                                         "Short_Position_Reporting_Aggregated_Data_{YYYYMMDD}.csv, "
+                                         "the ?rev= buster omittable); THE AGGREGATED-ONLY LAW "
+                                         "(HK holder-level detail is legally confidential — "
+                                         "this is the whole public surface). Rows: Date/Stock "
+                                         "Code (NO leading zeros)/Stock Name/Shares/HK$; DD/MM/"
+                                         "YYYY as shipped; robots allows /-/media/")
+    f_hkshort.add_argument("--date", default=None,
+                           help="Weekly file date YYYYMMDD (default: newest in the index; any of the 742 historical files)")
+    f_hkshort.add_argument("--offset", type=int, default=0,
+                           help="Row offset after filters (>=0)")
+    f_hkshort.add_argument("--limit", type=int, default=100,
+                           help="Rows per page (1-10000, default 100)")
+    f_hkshort.add_argument("--stock-code", dest="stock_code", default=None,
+                           help="Stock code exact filter (no leading zeros, e.g. 5 or 700)")
+    f_ieshort = v.add_parser("ie_cbi_short_positions", parents=[g()],
+                             help="CBI significant net short positions (double-tab xlsx; current 51 or historical 563 rows)",
+                             description="centralbank.ie public net short positions: THE SFVRSN "
+                                         "ROLL LAW (the xlsx href's Sitecore token rolls on "
+                                         "every republish — 973->977 within the probe week; the "
+                                         "page is re-scraped each call, the href rides the "
+                                         "fetch); THE FRACTION-UNIT TRAP (the '%' column stores "
+                                         "a FRACTION — 0.006 = 0.6%; rows carry the raw AND the "
+                                         "honest percent); THE STALE-TITLE LAW (the Historical "
+                                         "tab's in-sheet title still says 'Current' — the TAB "
+                                         "NAME is the scope truth); corner-header shape, "
+                                         "trailing empty columns dropped; THE PYTHON-STACK LAW "
+                                         "(curl gets 0B on this host)")
+    f_ieshort.add_argument("--scope", default="current", choices=["current", "historical"],
+                           help="current = live register; historical = the closed book")
+    f_ieshort.add_argument("--offset", type=int, default=0,
+                           help="Row offset after filters (>=0)")
+    f_ieshort.add_argument("--limit", type=int, default=100,
+                           help="Rows per page (1-5000, default 100)")
+    f_ieshort.add_argument("--holder", default=None,
+                           help="Position holder substring filter (case-insensitive, client-side)")
+    f_ieshort.add_argument("--isin", default=None,
+                           help="ISIN exact filter (client-side)")
     # —— 0.3.35 IN SEBI registers batch (dictionary slot: in_sebi_* between gg_gfsc and je_jfsc) ——
     f_in1 = v.add_parser("in_sebi_default_brokers", parents=[g()],
                          help="SEBI defaulters & expelled stock brokers (the whole negative register, one page)",
@@ -1555,6 +1781,83 @@ def register(v, g):
                       help="Row offset (upstream param: $offset; >=0 — Socrata deep-offset friendly)")
     f_la.add_argument("--order", default=None,
                       help="Sort column [ASC|DESC] (upstream param: $order; rejects NULLS — e.g. location_start_date DESC)")
+    # —— 0.3.83 E26 LuxSE registers (dictionary slot: lacity_registrations < lu_luxse_* <
+    # nasdaq_nordic_company_details — 'a'<'u'<'n'; ONE provider lu-luxse on www.luxse.com,
+    # six faces; LU the 39th jurisdiction) ——
+    f_luidx = v.add_parser("lu_luxse_indices", parents=[g()],
+                           help="LuxSE index enumeration (/sitemap/INDICE/0.xml; 43 pages probe day; keyless)",
+                           description="The index enumeration — /sitemap/INDICE/0.xml is the WHOLE "
+                                       "register (43 index pages on probe day; loc shape "
+                                       "/market-overview/luxse-index/{id}). Identity rows only: "
+                                       "index VALUES are quote data and stay out (the red line). "
+                                       "offset/limit slice the parsed register.")
+    f_luidx.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_luidx.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the register)")
+    f_luisd = v.add_parser("lu_luxse_issuer_detail", parents=[g()],
+                           help="LuxSE issuer structured-data card (name/issuer-id/leiCode/country; keyless)",
+                           description="The issuer's ld+json card: Organization node with name / "
+                                       "'LuxSE issuer ID' / leiCode / PostalAddress (addressCountry "
+                                       "hoisted) / url. THE LEI BRIDGE: the ISIN <-> LuxSE issuer ID "
+                                       "<-> LEI <-> country chain joins GLEIF for free. Both args ride "
+                                       "the lu_luxse_issuers rows; the slug is the upstream camelCase "
+                                       "squeeze (GoldmaSachIntBk) and is NEVER re-derived. Unknown "
+                                       "pairs answer honest 404/200-without-card -> found=false.")
+    f_luisd.add_argument("--slug", required=True,
+                         help="Issuer slug from lu_luxse_issuers rows (verbatim camelCase squeeze, e.g. GoldmaSachIntBk)")
+    f_luisd.add_argument("--issuer-id", dest="issuer_id", required=True,
+                         help="Numeric LuxSE issuer id from lu_luxse_issuers rows (e.g. 71091)")
+    f_luiss = v.add_parser("lu_luxse_issuers", parents=[g()],
+                           help="LuxSE issuer enumeration (/sitemap/ISSUER/0.xml; 6,342 pages probe day; keyless)",
+                           description="The issuer enumeration — /sitemap/ISSUER/0.xml answers the "
+                                       "WHOLE book in ONE page (6,342 issuer pages, ~957 KB, probe "
+                                       "day; loc shape /issuer/{slug}/{id}). Slugs are upstream "
+                                       "camelCase squeezes carried verbatim (the gb_lse RNS slug "
+                                       "law). (slug, issuer_id) keys lu_luxse_issuer_detail; "
+                                       "offset/limit slice the parsed register.")
+    f_luiss.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_luiss.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the register)")
+    f_luprg = v.add_parser("lu_luxse_programmes", parents=[g()],
+                           help="LuxSE debt-programme enumeration (/sitemap/PROGRAMME/0.xml; 2,020 pages probe day; keyless)",
+                           description="The debt-programme enumeration — /sitemap/PROGRAMME/0.xml, "
+                                       "2,020 programme pages on probe day (slugs like "
+                                       "Programme-Romania). Programmes group bond securities "
+                                       "(isRelatedTo on the security's ld+json card). offset/limit "
+                                       "slice the parsed register.")
+    f_luprg.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_luprg.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the register)")
+    f_lusec = v.add_parser("lu_luxse_securities", parents=[g()],
+                           help="LuxSE security enumeration (/sitemap/SECURITY/*; 306,439 rows on 16 pages probe day; keyless)",
+                           description="The security enumeration — /sitemap/SECURITY/{page-1}.xml, "
+                                       "16 pages x 20,000 locs + a 6,439-row tail = 306,439 "
+                                       "securities on probe day (loc shape /security/{ISIN}/{id}, "
+                                       "ISIN order). THE PAGE-N-IS-ZERO-BASED LAW: --page is 1-based "
+                                       "onto the 0-based sitemap segment; total is PER PAGE (the "
+                                       "whole register needs 16 calls — the 20,000/page cap is "
+                                       "upstream's). --isin exact-filters the fetched page locally. "
+                                       "(isin, security_id) keys lu_luxse_security_detail.")
+    f_lusec.add_argument("--page", type=int, default=1,
+                         help="Sitemap page, 1-based (upstream segment = page-1; 16 pages probe day; past-the-last answers honest 404)")
+    f_lusec.add_argument("--isin", default=None,
+                         help="ISIN exact filter (LOCAL over the fetched page, case-insensitive)")
+    f_lusec.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_lusec.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the fetched page)")
+    f_lusd = v.add_parser("lu_luxse_security_detail", parents=[g()],
+                          help="LuxSE security structured-data card (FinancialProduct + issuers with LEI + programme; keyless)",
+                          description="The security's ld+json card: FinancialProduct (name / "
+                                      "'LuxSE security ID' / ISIN) + resolved issuer Organization "
+                                      "cards (name/lei_code/country + verbatim PostalAddress — the "
+                                      "LEI bridge) + the debt programme (isRelatedTo). provider[]/"
+                                      "isRelatedTo refs resolve in-graph. Both args ride the "
+                                      "lu_luxse_securities rows. Unknown pairs answer honest 404/"
+                                      "200-without-card -> found=false.")
+    f_lusd.add_argument("--isin", required=True,
+                        help="ISIN from lu_luxse_securities rows (ISO 6166 12-char, e.g. XS3309321639)")
+    f_lusd.add_argument("--security-id", dest="security_id", required=True,
+                        help="Numeric LuxSE security id from lu_luxse_securities rows (e.g. 507279)")
     # —— 0.3.77 E20 Nasdaq Nordic exchange family + MFN.se disclosure wire (dictionary slots:
     # lacity < nasdaq_nordic_* < no_brreg and ru_cbr < se_mfn_* < sg_datagovsg; api.nasdaq.com/
     # api/nordic keyless screener — ALL ops transport='curl', the first load-bearing curl-channel
@@ -1661,6 +1964,63 @@ def register(v, g):
                           help="Cap segment — REQUIRED-in-practice for MAIN_MARKET (absent = only Large Cap); illegal for FIRST_NORTH")
     f_nnuniv.add_argument("--market", default=None, choices=["CPH", "STO", "HEL", "ICE"],
                           help="Venue filter (absent = the merged Nordic book)")
+    # —— 0.3.80 E23 NL AFM disclosure trio (dictionary slot: nasdaq_nordic_* < nl_afm_* <
+    # no_brreg_enheter — 'a'<'l'<'o'; block order directors_dealings < short_positions <
+    # substantial_holdings; the export.aspx GUID-identity law: one endpoint, the
+    # register rides ?type=; cp1252+semicolon+footer-stamp laws) ——
+    f_nldir = v.add_parser("nl_afm_directors_dealings", parents=[g()],
+                           help="AFM directors' dealings register (koppositie transacties; 9,645 rows)",
+                           description="afm.nl directors' dealings: upstream Dutch columns "
+                                       "verbatim (Transactie / Uitgevende instelling / "
+                                       "Meldingsplichtige / MeldingsPlichtigeAchternaam "
+                                       "family); footer stamp rides as updated_at; --issuer "
+                                       "substring filter before the offset/limit slice")
+    f_nldir.add_argument("--offset", type=int, default=0,
+                         help="Row offset after filters (>=0)")
+    f_nldir.add_argument("--limit", type=int, default=100,
+                         help="Rows per page (1-10000, default 100)")
+    f_nldir.add_argument("--issuer", default=None,
+                         help="Uitgevende instelling substring filter (client-side)")
+    f_nlshort = v.add_parser("nl_afm_short_positions", parents=[g()],
+                             help="AFM net short positions (actueel live 737 or historie full 21,949 rows)",
+                             description="afm.nl short positions register: THE GUID-IDENTITY LAW "
+                                         "(every register is the same /export.aspx?type={GUID}"
+                                         "&format=csv — the GUID is the register's identity); "
+                                         "THE FOOTER-STAMP LAW (each file ends with a one-field "
+                                         "'Datum laatste update' row — stripped, the stamp rides "
+                                         "as updated_at); THE DUAL-FORM LAW (csv form only — "
+                                         "xml serves US-style dates); rows {holder, issuer, "
+                                         "isin, net_short_position, position_date}, dot-decimal "
+                                         "percent, ISO dates; holder names carry commas "
+                                         "('AQR Capital Management, LLC') — semicolon csv, "
+                                         "never comma-split")
+    f_nlshort.add_argument("--scope", default="actueel", choices=["actueel", "historie"],
+                           help="actueel = live register; historie = full disclosure history")
+    f_nlshort.add_argument("--offset", type=int, default=0,
+                           help="Row offset after filters (>=0)")
+    f_nlshort.add_argument("--limit", type=int, default=100,
+                           help="Rows per page (1-10000, default 100)")
+    f_nlshort.add_argument("--holder", default=None,
+                           help="Positie houder substring filter (case-insensitive, client-side)")
+    f_nlshort.add_argument("--isin", default=None,
+                           help="ISIN exact filter (client-side)")
+    f_nlhold = v.add_parser("nl_afm_substantial_holdings", parents=[g()],
+                            help="AFM substantial-holdings register (311,091 rows x 23 Dutch columns; 114 MB, TTL 7d)",
+                            description="afm.nl kapitaalbelang register: the heavy face — "
+                                        "311,091 rows x 23 upstream Dutch columns on probe day "
+                                        "(114 MB, cached 7d, always sliced client-side). THE "
+                                        "COMMA-PERCENT LAW: percentage columns are Dutch-"
+                                        "formatted ('4,73 %') — carried verbatim, never "
+                                        "floated. Kvk-nr is the register key (--kvk exact); "
+                                        "the footer stamp rides as updated_at")
+    f_nlhold.add_argument("--offset", type=int, default=0,
+                          help="Row offset after filters (>=0)")
+    f_nlhold.add_argument("--limit", type=int, default=50,
+                          help="Rows per page (1-1000, default 50 — the register is heavy)")
+    f_nlhold.add_argument("--kvk", default=None,
+                          help="Kvk-nr exact filter (the register key, client-side)")
+    f_nlhold.add_argument("--issuer", default=None,
+                          help="Uitgevende instelling substring filter (client-side)")
     f12 = v.add_parser("no_brreg_enheter", parents=[g()],
                        help="Norwegian registry master record (Enhetsregisteret; --navn search XOR --organisasjonsnummer single)",
                        description="Brønnøysund Enhetsregisteret: navn search with HAL pagination (page/size, 0-based) or orgnr single record; navn is the Norwegian upstream param (?name= 400s)")
@@ -1674,6 +2034,31 @@ def register(v, g):
                        description="Role groups (DAGL CEO / STYR board / REVI auditor): persons carry name+birth date (no national id in the public face), corporate roles (auditors) carry org number; avregistrert=true = retired")
     f13.add_argument("--organisasjonsnummer", dest="organisasjonsnummer", required=True,
                      help="9-digit org number (upstream path param; spaces ok)")
+    # —— 0.3.80 E23 NO SSR short positions (dictionary slot: no_brreg_roller < no_ssr_short_positions <
+    # nyc_dcwp_licenses — 'b'<'s'<'y'; OpenAPI v2 with the schema-drift nest and the 24-month window) ——
+    f_noshort = v.add_parser("no_ssr_short_positions", parents=[g()],
+                             help="Norwegian short sale register (OpenAPI v2; holders 10,521 positions x 127 names or aggregate 3,463 rows)",
+                             description="ssr.finanstilsynet.no: THE SPEC-PATH LAW (the OpenAPI "
+                                         "2.0.0 doc self-reports /api/v2/instruments/export-csv "
+                                         "— the older /api/v2/export-csv 404s); THE SCHEMA-DRIFT "
+                                         "LAW (v2 nests instrument->events->activePositions — "
+                                         "the remembered v1 shape is gone, the flatten walks "
+                                         "events); THE CASE-DUPLICATE LAW (holder names "
+                                         "verbatim in both cases — 'AQR CAPITAL' vs 'AQR "
+                                         "Capital'); THE 24-MONTH WINDOW LAW (a rolling "
+                                         "window, not an archive — full history lives in the "
+                                         "FCA/NL faces); form=aggregate carries upstream "
+                                         "columns verbatim with US dates as shipped")
+    f_noshort.add_argument("--form", default="holders", choices=["holders", "aggregate"],
+                           help="holders = flattened holder-level json; aggregate = per-instrument daily csv")
+    f_noshort.add_argument("--offset", type=int, default=0,
+                           help="Row offset after filters (>=0)")
+    f_noshort.add_argument("--limit", type=int, default=100,
+                           help="Rows per page (1-10000, default 100)")
+    f_noshort.add_argument("--holder", default=None,
+                           help="Position holder substring filter (case-insensitive, verbatim case law)")
+    f_noshort.add_argument("--isin", default=None,
+                           help="ISIN exact filter (client-side)")
     # —— 0.3.49 US city-license trio (dictionary slot: nyc_dcwp between no_brreg_roller and nzco — 'o'<'y'<'z') ——
     f_nyc = v.add_parser("nyc_dcwp_licenses", parents=[g()],
                          help="NYC DCWP license register (data.cityofnewyork.us Socrata w7w3-xahh; keyless)",
@@ -1807,6 +2192,27 @@ def register(v, g):
     f_ruc.add_argument("--limit", type=int, default=20,
                        help="Rows to return (local payload wall 1-100, default 20; total_matched echoes the full count)")
 
+    # —— 0.3.80 E23 SE FI aggregate (dictionary slot: ru_cbr_credit_orgs < se_fi_short_positions <
+    # se_mfn_article — 'f'<'m'; fi.se is SWEDEN's registrar — aggregate-only after the re-platform) ——
+    f_seshort = v.add_parser("se_fi_short_positions", parents=[g()],
+                             help="Swedish net-short aggregate per issuer (server-rendered table; 333 LEIs)",
+                             description="fi.se blankning register: THE DEAD-ROUTE LAW (the page "
+                                         "still renders ~333 Emittent?id={LEI} hrefs but the "
+                                         "holder-level detail behind them 404s server-side on "
+                                         "every variant after the re-platform — aggregate only; "
+                                         "re-probe on bumps); THE LEI-CELL LAW (rows gate on "
+                                         "cell[1] matching [A-Z0-9]{20} — no header-text "
+                                         "dependence); THE COMMA-DECIMAL LAW ('0,56 %' -> 0.56 "
+                                         "plus the raw). Rows {issuer, lei, "
+                                         "latest_position_date, sum_short_pct}")
+    f_seshort.add_argument("--offset", type=int, default=0,
+                           help="Row offset after filters (>=0)")
+    f_seshort.add_argument("--limit", type=int, default=100,
+                           help="Rows per page (1-5000, default 100)")
+    f_seshort.add_argument("--issuer", default=None,
+                           help="Issuer name substring filter (client-side)")
+    f_seshort.add_argument("--lei", default=None,
+                           help="LEI exact filter (20 chars, client-side)")
     # —— 0.3.77 E20 MFN.se disclosure wire (dictionary slot: ru_cbr_credit < se_mfn_* < sg_datagovsg —
     # the canonical paths negotiate to the JSON Feed under the SDK's Accept; author isins/leis/tickers
     # ride per entry; no machine-feed URL is ever touched — the robots ban is on URL suffixes) ——
@@ -1888,6 +2294,112 @@ def register(v, g):
                         help="Format exact, case-folded (e.g. CSV; LOCAL over the page)")
     f_sgds.add_argument("--limit", type=int, default=20,
                         help="Rows to return (local slice wall 1-100, default 20; the page is fixed at 10 rows upstream)")
+    # —— 0.3.82 E25 SGX exchange-data family (dictionary slot: sg_sgx_* between sg_datagovsg_* and
+    # ted_notices_search — 'datagovsg'<'sgx'<'ted'; ONE provider sg-sgx on api.sgx.com, six faces;
+    # SG deepening, zero new jurisdictions) ——
+    f_sgxci = v.add_parser("sg_sgx_circulars", parents=[g()],
+                           help="SGX circular document index (circulars/v1.0; pagesize cap 250; keyless)",
+                           description="The circular document index: 25,363 documents (subject/"
+                                       "prospectusType/companyName; documentDate epoch ms verbatim; "
+                                       "url pointer carried and never fetched). Pagesize caps at 250 "
+                                       "(asked 1000, served 250); --page 1-based; --company filters "
+                                       "the fetched page locally (the dead-param law).")
+    f_sgxci.add_argument("--page", type=int, default=1,
+                         help="Page number, 1-based (upstream pagestart = page-1)")
+    f_sgxci.add_argument("--company", default=None,
+                         help="Issuer substring filter (LOCAL over the fetched page)")
+    f_sgxci.add_argument("--limit", type=int, default=20,
+                         help="Rows per page (upstream pagesize 1-250, default 20; total/pages echo the whole register)")
+    f_sgxcp = v.add_parser("sg_sgx_companies", parents=[g()],
+                           help="SGX issuer profiles, 15 fields incl. business background (corporateinformation page walk; keyless)",
+                           description="The issuer-profile register: 731 issuers x 15 fields — "
+                                       "companyName/ibmCode 4-char/market/country/incorporatedOn/"
+                                       "listedDate ('08 December 2023 on MAINBOARD' as issued)/4-line "
+                                       "registeredOffice/tradingCurrency/webAddress/background = the "
+                                       "issuer's own business description (the SG twin of JP's "
+                                       "bus_summary). THE PAGE-CAP LAW: pagesize caps at 250 server-"
+                                       "side and pagestart is a 0-based page INDEX (probed: "
+                                       "pagestart=250&pagesize=250 answers empty) — the face walks all "
+                                       "pages (3 fetches, cached 24h) and slices after, so offset/limit "
+                                       "address the whole register. ibmCode is the join spine to "
+                                       "sg_sgx_market_metadata and sg_sgx_corporate_actions.")
+    f_sgxcp.add_argument("--company", default=None,
+                         help="Issuer substring filter (client-side over companyName/ibmCode)")
+    f_sgxcp.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_sgxcp.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full register)")
+    f_sgxca = v.add_parser("sg_sgx_corporate_actions", parents=[g()],
+                           help="SGX corporate-actions event register (corporateactions/v1.0; pagesize cap 250; keyless)",
+                           description="The corporate-actions event register: 40,423 events (anncType "
+                                       "INTEREST/DIVIDEND/BONUS/XOTHERSX ...; particulars like 'Rate: "
+                                       "SGD 0.01  Per Security'; exDate/datePaid epoch ms verbatim; "
+                                       "ibmCode joins the issuer profiles). THE DEAD-PARAM LAW: "
+                                       "anncType/companyName server params answer the untouched "
+                                       "register (probed side by side) — both filters run LOCALLY over "
+                                       "the fetched page. Pagesize caps at 250 (asked 1000, served "
+                                       "250).")
+    f_sgxca.add_argument("--page", type=int, default=1,
+                         help="Page number, 1-based (upstream pagestart = page-1)")
+    f_sgxca.add_argument("--company", default=None,
+                         help="Issuer substring filter (LOCAL over the fetched page)")
+    f_sgxca.add_argument("--annc-type", default=None,
+                         help="Announcement-type exact filter (LOCAL, case-folded; e.g. DIVIDEND)")
+    f_sgxca.add_argument("--limit", type=int, default=20,
+                         help="Rows per page (upstream pagesize 1-250, default 20; total/pages echo the whole register)")
+    f_sgxfr = v.add_parser("sg_sgx_financial_reports", parents=[g()],
+                           help="SGX financial-report document index (financialreports/v1.0; pagesize up to 1000 honored; keyless)",
+                           description="The financial-report document index: 13,728 documents (Annual/"
+                                       "Interim/Quarterly/Sustainability/Disclosure Statement ..., "
+                                       "cross-border issuers included — FNMA rides it). Rows: title/"
+                                       "companyName/securityName/documentDate (epoch ms UTC, carried "
+                                       "verbatim)/url — the url is a links.sgx.com POINTER, carried "
+                                       "and NEVER fetched (the ca_tmx filings law). THE PAGE-CAP LAW "
+                                       "exception: this register honours pagesize up to 1000 (14 "
+                                       "pages whole); the other three register faces cap at 250.")
+    f_sgxfr.add_argument("--page", type=int, default=1,
+                         help="Page number, 1-based (upstream pagestart = page-1; the page-START-IS-A-PAGE-INDEX law)")
+    f_sgxfr.add_argument("--company", default=None,
+                         help="Issuer substring filter (LOCAL over the FETCHED page — the dead-param law: no server filter exists)")
+    f_sgxfr.add_argument("--limit", type=int, default=20,
+                         help="Rows per page (upstream pagesize 1-1000, default 20; total/pages echo the whole register)")
+    f_sgxmm = v.add_parser("sg_sgx_market_metadata", parents=[g()],
+                           help="SGX code-bridge register stockCode/ibmCode/ISIN + chineseName (marketmetadata/v2 single-shot; keyless)",
+                           description="The whole-spectrum metadata register in ONE shot (19,325 rows "
+                                       "x 20 fields; the meta counter is honest here, unlike "
+                                       "securities): stockCode <-> ibmCode <-> isinCode (~19.3k "
+                                       "ISIN-bearing) + issuerName + chineseName + ETF descriptors "
+                                       "(benchmark/fisn/managementStyle/geographicalFocus). assetClass "
+                                       "is mostly null (the non-trading bond tail). ~8.6 MB per fetch, "
+                                       "cached 24h — repeat calls ride the cache.")
+    f_sgxmm.add_argument("--company", default=None,
+                         help="Issuer substring filter (client-side over issuerName/stockCode/ibmCode/chineseName)")
+    f_sgxmm.add_argument("--has-isin", action="store_true", default=None,
+                         help="Keep only rows with a non-empty isinCode (client-side flag)")
+    f_sgxmm.add_argument("--asset-class", default=None,
+                         help="Asset-class exact filter (client-side, case-folded; EQUITIES/BONDS/REITS/COMMODITIES/MONEY_MARKET observed)")
+    f_sgxmm.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_sgxmm.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the filtered count)")
+    f_sgxs = v.add_parser("sg_sgx_securities", parents=[g()],
+                          help="SGX instrument register, identity core only (securities/v1.1 single-shot; keyless)",
+                          description="The whole-board instrument register in ONE shot (1,351 rows "
+                                      "x 53 fields upstream, 14 instrument types on probe day): "
+                                      "code/name/market/sector-code/currency/type/listing-status. "
+                                      "THE META-LIE LAW: meta.totalItems says 1 — the array is the "
+                                      "truth. THE RED LINE: securities/v1.1 is upstream's quote panel "
+                                      "(bid/ask, OHLC, volumes, change, trading_time) — those stay "
+                                      "OUT; the face projects to the identity/status core only. ls: "
+                                      "P = listed, S = the upstream's suspended-candidate flag "
+                                      "(26 rows, semantics inferred — carried verbatim).")
+    f_sgxs.add_argument("--type", default=None,
+                        help="Instrument-type exact filter (client-side; e.g. stocks/dlcertificates/structuredwarrants/etfs/adrs/reits — free string, upstream may add types)")
+    f_sgxs.add_argument("--market", default=None,
+                        help="Market substring filter (client-side; e.g. MAINBOARD)")
+    f_sgxs.add_argument("--company", default=None,
+                        help="Company substring filter (client-side over name/issuer-name/code)")
+    f_sgxs.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_sgxs.add_argument("--limit", type=int, default=20,
+                        help="Rows to return (client-side slice 1-10000, default 20; total echoes the filtered count)")
     f17 = v.add_parser("ted_notices_search", parents=[g()],
                       help="EU procurement notices (TED v3 expert search; --query expert syntax)",
                       description="Tenders Electronic Daily: expert-syntax query via --query (e.g. 'organisation-name-buyer=Siemens* AND organisation-country-buyer=DEU' / classification-cpv=33100000); limit 1-250 is an upstream hard wall")
@@ -1995,6 +2507,203 @@ def register(v, g):
                       help="MERSIS number, exactly 16 digits — the single-record channel (XOR with --name/--segment)")
     f_tr.add_argument("--limit", type=int, default=20,
                       help="Rows to return (local payload wall 1-100, default 20; total_matched echoes the full count)")
+    # —— 0.3.81 E24 TW dual-exchange batch (dictionary slot: tw_* between tr_spk_listed and tx_tdlr_licenses —
+    # 'r'<'w'<'x'; TW the 38th jurisdiction; four providers tw-mops/tw-tpex-openapi/tw-twse/tw-twse-openapi,
+    # ALL declaring ssl='relaxed' — transport extension 12 for THE SKI-LESS CERT LAW: *.twse.com.tw and
+    # www.tpex.org.tw serve certificates lacking the Subject Key Identifier extension) ——
+    f_twmcs = v.add_parser("tw_mops_company_search", parents=[g()],
+                           help="MOPS company keyword search (mops.twse.com.tw Vue-SPA api gateway; keyless)",
+                           description="Resolve a code or name fragment to full company names with "
+                                       "board/industry grouping and the SPA route. THE SECURITY-STUB "
+                                       "PERIMETER: only the /mops/api/* JSON gateway on the main host "
+                                       "is live and keyless (robots.txt itself answers an 833B WAF "
+                                       "stub — a gate, not a declaration; the legacy Struts tree on "
+                                       "mopsov is robots-disallowed, never touched).")
+    f_twmcs.add_argument("--keyword", required=True,
+                         help="Company code or name fragment (required; e.g. '2330' or 'TSMC-name')")
+    f_twmis = v.add_parser("tw_mops_material_info_stream", parents=[g()],
+                           help="MOPS today's material information disclosures (TW's TDnet; keyless)",
+                           description="Today's material-information disclosures — company, subject, "
+                                       "time, and detail join keys. THE SAME-DAY LAW: only the current "
+                                       "trading day is served, no date parameter exists — a missed day "
+                                       "is gone forever (daily harvest obligation after close). THE "
+                                       "DETAIL-404 BOUNDARY: url.parameters are join keys only, the "
+                                       "detail endpoint 302s to a 404 keyless.")
+    f_twmis.add_argument("--market", default="sii", choices=["sii", "otc"],
+                         help="Market board: sii=listed (default) / otc=OTC-quoted")
+    f_twpcp = v.add_parser("tw_tpex_company_profiles", parents=[g()],
+                           help="TPEx company profile register (openapi mopsfin_t187ap03; keyless)",
+                           description="OTC/emerging company profiles (899 + 377 rows on probe day) "
+                                       "— the identity spine. THE ENGLISH-SHELL LAW: the same t187ap "
+                                       "registers wrapped in an English outer shell "
+                                       "(SecuritiesCompanyCode/CompanyName) while line-items stay "
+                                       "Chinese — carried verbatim. Zero-parameter latest-period "
+                                       "snapshot (ROC dates ride the rows).")
+    f_twpcp.add_argument("--market", default="otc", choices=["otc", "emerging"],
+                         help="Market board: otc=OTC quoted (default) / emerging=emerging board")
+    f_twpcp.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twpcp.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
+    f_twpdh = v.add_parser("tw_tpex_director_holdings", parents=[g()],
+                           help="TPEx director/supervisor shareholdings (openapi mopsfin_t187ap11; keyless)",
+                           description="Monthly positional-holdings register (17,658 OTC + 6,947 "
+                                       "emerging rows on probe day): company x title x name x "
+                                       "shares-at-appointment x current x pledged. Names are public "
+                                       "register facts, carried verbatim.")
+    f_twpdh.add_argument("--market", default="otc", choices=["otc", "emerging"],
+                         help="Market board: otc (default) / emerging")
+    f_twpdh.add_argument("--company", default=None,
+                         help="Company substring or code filter (client-side, case-insensitive)")
+    f_twpdh.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twpdh.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
+    f_twpfi = v.add_parser("tw_tpex_financials", parents=[g()],
+                           help="TPEx quarterly financial statements (openapi mopsfin_t187ap06/07; keyless)",
+                           description="Income (06) / balance (07) statements per industry and market "
+                                       "(892+892 OTC ci / 48 emerging ci on probe day; 06/07 answer "
+                                       "identical row counts — the ROW-IDENTITY cross-check). THE "
+                                       "MARKET-CODE LAW: O=OTC, U=emerging financials; the _X "
+                                       "public-offering layer lives on the TWSE host only. THE "
+                                       "KEY-STYLE SOFTENING LAW: the English shell drifts per face "
+                                       "(Year/Season on ap06, Chinese year/season keys on ap07) — "
+                                       "carried verbatim.")
+    f_twpfi.add_argument("--statement", default="income", choices=["income", "balance"],
+                         help="Statement: income=t187ap06 (default) / balance=t187ap07")
+    f_twpfi.add_argument("--market", default="otc", choices=["otc", "emerging"],
+                         help="Market board: otc (default, code O) / emerging (code U)")
+    f_twpfi.add_argument("--industry", default="ci", choices=["basi", "bd", "ci", "fh", "ins", "mim"],
+                         help="Industry register: basi/bd/ci (default)/fh/ins/mim")
+    f_twpfi.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twpfi.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
+    f_twph = v.add_parser("tw_tpex_foreign_holdings", parents=[g()],
+                          help="TPEx foreign & mainland ownership ranking (openapi tpex_3insti_qfii; keyless)",
+                          description="The FULL market foreign-holdings STOCK register (900 rows on "
+                                      "probe day — the www face caps at top-400): rank, shares "
+                                      "issued, available-to-foreign-invest, currently held, "
+                                      "percentage. The trading-flow siblings (net buy/sell) are "
+                                      "market data and stay out by the market-data red line.")
+    f_twph.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twph.add_argument("--limit", type=int, default=20,
+                        help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
+    f_twtcp = v.add_parser("tw_twse_company_profiles", parents=[g()],
+                           help="TWSE company profile register (openapi t187ap03; keyless)",
+                           description="Listed (1,098 rows) / public-offering (301) profiles with "
+                                       "the 8-digit tax id, chairman, general manager, spokesperson, "
+                                       "address, industry code — the identity spine the FIA tax "
+                                       "register joins on. Chinese keys verbatim; latest-period "
+                                       "snapshot. THE X-ONLY-FINANCIALS LAW: the X code is real on "
+                                       "the financial paths only — ap03_X answers the HTML page, so "
+                                       "profiles expose listed/public alone.")
+    f_twtcp.add_argument("--layer", default="listed", choices=["listed", "public"],
+                         help="Layer: listed=L (default) / public=P (X is a financials-only code)")
+    f_twtcp.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twtcp.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
+    f_twtdl = v.add_parser("tw_twse_delisted", parents=[g()],
+                           help="TWSE terminated-listing register (rwd suspendListing; keyless)",
+                           description="The full 2001-2026 delisting history in one shot (266 rows "
+                                       "on probe day, newest first). ROC dates carried verbatim, "
+                                       "never converted.")
+    f_twtdl.add_argument("--start", default=None,
+                         help="Window start YYYYMMDD (default 20010101)")
+    f_twtdl.add_argument("--end", default=None,
+                         help="Window end YYYYMMDD (default 20261231)")
+    f_twtdl.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twtdl.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
+    f_twtdh = v.add_parser("tw_twse_director_holdings", parents=[g()],
+                           help="TWSE director/supervisor shareholdings (openapi t187ap11_L; keyless)",
+                           description="The statutory monthly positional-holdings register (27,501 "
+                                       "rows, 10.4 MB on probe day): company x title x name x "
+                                       "shares-at-appointment x current x pledged-shares/ratio (the "
+                                       "insider pledge column). THE TRAILING-SPACE-KEY LAW: upstream "
+                                       "keys arrive with stray trailing spaces — stripped in shaping.")
+    f_twtdh.add_argument("--company", default=None,
+                         help="Company substring or code filter (client-side, case-insensitive)")
+    f_twtdh.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twtdh.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
+    f_twtdv = v.add_parser("tw_twse_dividends", parents=[g()],
+                           help="TWSE dividend register (openapi t187ap45_L; keyless)",
+                           description="Dividend year/period, board & shareholders-meeting dates, "
+                                       "per-distribution cash/stock lines with resolution (proposed) "
+                                       "progress (1,280 rows on probe day).")
+    f_twtdv.add_argument("--company", default=None,
+                         help="Company substring or code filter (client-side, case-insensitive)")
+    f_twtdv.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twtdv.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
+    f_twtfi = v.add_parser("tw_twse_financials", parents=[g()],
+                           help="TWSE quarterly financial statements (openapi t187ap06/07; keyless)",
+                           description="Income (06) / balance (07) per industry (1,053+1,053 ci rows "
+                                       "on probe day — the ROW-IDENTITY cross-check), layer "
+                                       "listed/public. THE NO-PARAM SNAPSHOT LAW: latest quarter "
+                                       "only, no history parameter exists (ROC dates ride the rows); "
+                                       "the public X layer is currently an honest EMPTY TEMPLATE "
+                                       "(one all-blank row). Full Chinese statement line-items "
+                                       "verbatim.")
+    f_twtfi.add_argument("--statement", default="income", choices=["income", "balance"],
+                         help="Statement: income=t187ap06 (default) / balance=t187ap07")
+    f_twtfi.add_argument("--layer", default="listed", choices=["listed", "public"],
+                         help="Layer: listed=L (default) / public=X (currently an empty template)")
+    f_twtfi.add_argument("--industry", default="ci", choices=["basi", "bd", "ci", "fh", "ins", "mim"],
+                         help="Industry register: basi/bd/ci (default)/fh/ins/mim")
+    f_twtfi.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twtfi.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
+    f_twtlu = v.add_parser("tw_twse_listed_universe", parents=[g()],
+                           help="TWSE listed universe + foreign holdings (rwd MI_QFIIS; keyless)",
+                           description="The whole listed board (1,375 rows x 12 columns on probe "
+                                       "day; drifts daily) with ISIN, issued shares and the "
+                                       "foreign/mainland holding stock and ratio columns in one "
+                                       "shot. THE ALLBUT0999 LAW: selectType=ALL is a decoy (stat "
+                                       "OK, zero rows) — ALLBUT0999 is the universe. THE SAME-DAY "
+                                       "WINDOW LAW: without --date the current trading day is "
+                                       "served, EMPTY before ~14:00 Taipei (honest empty). Numeric "
+                                       "cells arrive as strings with thousands separators, "
+                                       "carried verbatim.")
+    f_twtlu.add_argument("--date", default=None,
+                         help="Session date YYYYMMDD (omit = current trading day — empty before ~14:00 Taipei)")
+    f_twtlu.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twtlu.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
+    f_twtms = v.add_parser("tw_twse_major_shareholders", parents=[g()],
+                           help="TWSE >10%% major shareholders (openapi t187ap02_L; keyless)",  # %% — argparse printf-expands help strings
+                           description="A NAME-list register (no share counts upstream) of every "
+                                       "holder above ten percent, per company (1,072 rows on probe "
+                                       "day).")
+    f_twtms.add_argument("--company", default=None,
+                         help="Company substring or code filter (client-side, case-insensitive)")
+    f_twtms.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twtms.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
+    f_twtmr = v.add_parser("tw_twse_monthly_revenue", parents=[g()],
+                           help="TWSE monthly revenue disclosures (openapi t187ap05_L; keyless)",
+                           description="Current / previous / prior-year-month revenue with MoM and "
+                                       "YoY percent (1,091 rows on probe day), latest-month "
+                                       "snapshot (ROC year-month '11510' rides the rows).")
+    f_twtmr.add_argument("--company", default=None,
+                         help="Company substring or code filter (client-side, case-insensitive)")
+    f_twtmr.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twtmr.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
+    f_twtre = v.add_parser("tw_twse_remuneration", parents=[g()],
+                           help="TWSE remuneration tables (openapi t187ap29 A/B/C/D; keyless)",
+                           description="THE ap29 TRAP LAW: the bare unsuffixed path answers 200 "
+                                       "with an HTML page, never JSON — only A/B/C/D are real. "
+                                       "director=980; supervisor=1 (the institution is extinct "
+                                       "since the 2019 company-law reform — one sole survivor); "
+                                       "director_combined=998 THE TRUE TOTAL (director pay plus "
+                                       "the same persons' employee pay, ~2.2x where directors "
+                                       "dual-hat); supervisor_combined=1. Company-level "
+                                       "aggregates, no individual names; annual snapshot.")
+    f_twtre.add_argument("--table", default="director_combined",
+                         choices=["director", "supervisor", "director_combined", "supervisor_combined"],
+                         help="Table: A=director B=supervisor C=director+employee-pay (TRUE TOTAL, default) D=supervisor+employee-pay")
+    f_twtre.add_argument("--offset", type=int, default=0, help="Row offset (client-side slice, >=0)")
+    f_twtre.add_argument("--limit", type=int, default=20,
+                         help="Rows to return (client-side slice 1-10000, default 20; total echoes the full count)")
     # —— 0.3.48 US state-license Socrata twin batch (dictionary slot: tx_tdlr between tr_spk_listed and usaspending) ——
     f_tx = v.add_parser("tx_tdlr_licenses", parents=[g()],
                         help="Texas TDLR All Licenses register (data.texas.gov Socrata 7358-krk7; keyless)",
@@ -2013,6 +2722,51 @@ def register(v, g):
                       help="Row offset (upstream param: $offset; >=0 — Socrata deep-offset friendly)")
     f_tx.add_argument("--order", default=None,
                       help="Sort column [ASC|DESC] (upstream param: $order; rejects NULLS — e.g. license_number DESC)")
+    # —— 0.3.80 E23 UK FCA short trio (dictionary slot: tx_tdlr_licenses < uk_fca_* < us_sec_* —
+    # 'tx'<'uk'<'us'; block order aggregated < history < reportable; the PUBLICATION host
+    # www.fca.org.uk, distinct from E16's gb_fca api.data.fca.org.uk — robots Disallow /*? =
+    # bare paths only) ——
+    f_ukagg = v.add_parser("uk_fca_short_aggregated", parents=[g()],
+                           help="FCA aggregated net-short CSVs (current 431 live or historic 11,700 from the PS26/5 break)",
+                           description="www.fca.org.uk aggregated net short positions: "
+                                       "scope=current (per-ISIN aggregated LIVE net short) or "
+                                       "historic (positions that went historical; starts at the "
+                                       "2026-05-01 regime change — THE PS26/5 ERA BREAK: "
+                                       "earlier eras live only in uk_fca_short_history). Rows "
+                                       "carry upstream columns verbatim (utf-8-sig BOM "
+                                       "stripped, DD/MM/YYYY as published). THE DUAL-SOURCE LAG "
+                                       "LAW: these CSVs run AHEAD of the daily xlsx")
+    f_ukagg.add_argument("--scope", default="current", choices=["current", "historic"],
+                         help="current = live aggregate; historic = the historical book from 2026-05-01")
+    f_ukhist = v.add_parser("uk_fca_short_history", parents=[g()],
+                            help="FCA daily net-short FULL HISTORY — holder-level xlsx (108,851 rows; 602 holders; 2012 onward)",
+                            description="www.fca.org.uk short positions daily update: THE "
+                                        "NO-QUERYSTRING LAW (robots Disallow /*? — bare paths "
+                                        "only); THE PATH TWO-SURNAME LAW (xlsx rides "
+                                        "/publication/data/, CSVs /publication/documents/); "
+                                        "THE SHEET-STAMP LAW (as_of is the sheet NAME's date — "
+                                        "'Historic Disclosures 10.07.2026' — the file is a "
+                                        "full re-publish); THE DUAL-SOURCE LAG LAW (this xlsx "
+                                        "trails the aggregated CSVs — recent months are "
+                                        "authoritative in uk_fca_short_aggregated); THE DRIFT "
+                                        "LAW (census moves: 108,851 rows / 602 holders / 921 "
+                                        "ISINs on probe day, never pinned)")
+    f_ukhist.add_argument("--offset", type=int, default=0,
+                          help="Row offset after filters (>=0)")
+    f_ukhist.add_argument("--limit", type=int, default=100,
+                          help="Rows per page (1-10000, default 100)")
+    f_ukhist.add_argument("--holder", default=None,
+                          help="Position holder substring filter (case-insensitive, client-side)")
+    f_ukhist.add_argument("--isin", default=None,
+                          help="ISIN exact filter (client-side)")
+    f_ukrep = v.add_parser("uk_fca_short_reportable", parents=[g()],
+                           help="UK reportable shares list — the short-selling-ban-exempt universe (1,365 ISINs)",
+                           description="www.fca.org.uk UK reportable shares: the universe of "
+                                       "shares EXEMPT from the short-selling ban (Share ISIN x "
+                                       "Company x Date added x Main/Other class; 1,365 rows on "
+                                       "probe day — the short-selling universe anchor for the "
+                                       "whole UK short column). Columns verbatim, BOM stripped, "
+                                       "TTL 7d")
     # —— 0.3.66 SEC XBRL structured-facts family (dictionary slots: us_sec_companyconcept <
     # us_sec_companyfacts < us_sec_frames < us_sec_fulltext_search — 'c'<'f'; us_sec_tickers after
     # us_sec_submissions; the us_sec_* block sorts between tx_tdlr and usaspending — '_'<'a')
@@ -2267,6 +3021,17 @@ FLAT = {
     "cz_ares_ekonomicke_subjekty": lambda a: {"ico": a.ico},
     "cz_ares_ekonomicke_subjekty_vyhledat": lambda a: {"obchodni_jmeno": a.obchodni_jmeno,
                                           "pocet": a.pocet, "start": a.start},
+    # 0.3.79 E22 DE Frankfurt universe + EQS disclosure wire (slot: cz_ares_vyhledat <
+    # de_bf_* < de_eqs_* < de_inso_register_lookup)
+    "de_bf_criteria": lambda a: {"section": a.section},
+    "de_bf_equity_universe": lambda a: {"offset": a.offset, "limit": a.limit, "index": a.index},
+    "de_bf_etp_universe": lambda a: {"offset": a.offset, "limit": a.limit},
+    "de_bf_index_ranking": lambda a: {"index": a.index, "mic": a.mic, "limit": a.limit},
+    "de_eqs_article": lambda a: {"url": a.url, "category": a.category, "slug": a.slug,
+                                 "news_uuid": a.news_uuid},
+    "de_eqs_company_feed": lambda a: {"slug": a.slug, "company_uuid": a.company_uuid},
+    "de_eqs_latest": lambda a: {},
+    "de_eqs_search": lambda a: {"q": a.q, "searchtype": a.searchtype, "page": a.page},
     # 0.3.41 DE federal insolvency announcements (dictionary slot: de_inso between cz_ares and fdic)
     "de_inso_register_lookup": lambda a: {"register_court": a.register_court,
                                           "register_type": a.register_type,
@@ -2286,6 +3051,9 @@ FLAT = {
     "de_xetra_newsboard": lambda a: {"venue": a.venue, "event_type": a.event_type,
                                      "isin": a.isin, "limit": a.limit},
     "de_xetra_newsboard_search": lambda a: {"query": a.query, "page": a.page, "limit": a.limit},
+    # 0.3.80 E23 DK short positions (slot: de_xetra_* < dk_ft_short_positions < es_borme_day — 'de'<'dk'<'es')
+    "dk_ft_short_positions": lambda a: {"offset": a.offset, "limit": a.limit, "holder": a.holder,
+                                        "isin": a.isin, "status": a.status},
     "es_borme_day": lambda a: {"date": a.date, "kind": a.kind, "limit": a.limit},
     "es_borme_notice": lambda a: {"notice_id": a.id, "name": a.name, "order": a.order,
                                   "limit": a.limit},
@@ -2318,6 +3086,7 @@ FLAT = {
                             "limit": a.limit},
     "fdic_locations": lambda a: {"filters": a.filters, "fields": a.fields, "limit": a.limit,
                                  "offset": a.offset, "sort_by": a.sort_by, "sort_order": a.sort_order},
+    "fi_finsa_short_positions": lambda a: {"scope": a.scope, "offset": a.offset, "limit": a.limit},
     "fi_ytj_companies": lambda a: {"name": a.name, "business_id": a.business_id},
     # 0.3.58 FR INPI ratios pair (slot: fi_ytj_companies < fr_inpi_ratios < fr_inpi_ratios_sectors < fr_recherche_search)
     "fr_inpi_ratios": lambda a: {"siren": a.siren, "type_bilan": a.type_bilan,
@@ -2410,6 +3179,10 @@ FLAT = {
                                       "document_type": a.document_type,
                                       "row_range": a.row_range, "first": a.first},
     # 0.3.35 IN SEBI registers batch
+    "hk_sfc_short_positions": lambda a: {"date": a.date, "offset": a.offset, "limit": a.limit,
+                                         "stock_code": a.stock_code},
+    "ie_cbi_short_positions": lambda a: {"scope": a.scope, "offset": a.offset, "limit": a.limit,
+                                         "holder": a.holder, "isin": a.isin},
     "in_sebi_default_brokers": lambda a: {},
     "in_sebi_intermediaries": lambda a: {"category": a.category, "search": a.search,
                                          "regno": a.regno},
@@ -2438,6 +3211,16 @@ FLAT = {
     # 0.3.49 US city-license trio (dictionary slot: lacity between kz_gbd_ul and no_brreg — 'k'<'l'<'n')
     "lacity_registrations": lambda a: {"where": a.where, "limit": a.limit, "offset": a.offset,
                                        "order": a.order},
+    # 0.3.83 E26 LuxSE registers (dictionary slot: lacity_registrations < lu_luxse_* <
+    # nasdaq_nordic_company_details — 'a'<'u'<'n'; six faces in dictionary order:
+    # indices < issuer_detail < issuers < programmes < securities < security_detail)
+    "lu_luxse_indices": lambda a: {"offset": a.offset, "limit": a.limit},
+    "lu_luxse_issuer_detail": lambda a: {"slug": a.slug, "issuer_id": a.issuer_id},
+    "lu_luxse_issuers": lambda a: {"offset": a.offset, "limit": a.limit},
+    "lu_luxse_programmes": lambda a: {"offset": a.offset, "limit": a.limit},
+    "lu_luxse_securities": lambda a: {"page": a.page, "isin": a.isin, "offset": a.offset,
+                                      "limit": a.limit},
+    "lu_luxse_security_detail": lambda a: {"isin": a.isin, "security_id": a.security_id},
     # 0.3.77 E20 Nasdaq Nordic exchange family (dictionary slot: lacity_registrations <
     # nasdaq_nordic_* < no_brreg_enheter — 'l'<'n'; ALL ops transport='curl' — the first
     # load-bearing curl-channel batch, the JA3 gate blocks python TLS while curl passes;
@@ -2454,9 +3237,16 @@ FLAT = {
     "nasdaq_nordic_trading_halt": lambda a: {},
     "nasdaq_nordic_universe": lambda a: {"category": a.category, "segment": a.segment,
                                          "market": a.market},
+    "nl_afm_directors_dealings": lambda a: {"offset": a.offset, "limit": a.limit, "issuer": a.issuer},
+    "nl_afm_short_positions": lambda a: {"scope": a.scope, "offset": a.offset, "limit": a.limit,
+                                         "holder": a.holder, "isin": a.isin},
+    "nl_afm_substantial_holdings": lambda a: {"offset": a.offset, "limit": a.limit, "kvk": a.kvk,
+                                              "issuer": a.issuer},
     "no_brreg_enheter": lambda a: {"navn": a.navn, "organisasjonsnummer": a.organisasjonsnummer,
                           "page": a.page, "size": a.size},
     "no_brreg_roller": lambda a: {"organisasjonsnummer": a.organisasjonsnummer},
+    "no_ssr_short_positions": lambda a: {"form": a.form, "offset": a.offset, "limit": a.limit,
+                                         "holder": a.holder, "isin": a.isin},
     # 0.3.49 US city-license trio (dictionary slot: nyc_dcwp between no_brreg_roller and nzco — 'o'<'y'<'z')
     "nyc_dcwp_licenses": lambda a: {"where": a.where, "limit": a.limit, "offset": a.offset,
                                     "order": a.order},
@@ -2480,6 +3270,8 @@ FLAT = {
     # 0.3.77 E20 MFN.se disclosure wire (dictionary slot: ru_cbr_credit_orgs < se_mfn_* <
     # sg_datagovsg — r<s, 'se'<'sg'; server-rendered HTML only, machine feeds robots-banned;
     # SE joins the jurisdiction set — three faces in dictionary order: article < issuer_feed < wire)
+    "se_fi_short_positions": lambda a: {"offset": a.offset, "limit": a.limit, "issuer": a.issuer,
+                                        "lei": a.lei},
     "se_mfn_article": lambda a: {"path": a.path},
     "se_mfn_issuer_feed": lambda a: {"slug": a.slug, "offset": a.offset},
     "se_mfn_wire": lambda a: {"market": a.market},
@@ -2487,6 +3279,20 @@ FLAT = {
     "sg_datagovsg_dataset_download": lambda a: {"dataset_id": a.id},
     "sg_datagovsg_datasets": lambda a: {"page": a.page, "q": a.q, "agency": a.agency,
                                         "fmt": a.fmt, "limit": a.limit},
+    # 0.3.82 E25 SGX six (dictionary slot: sg_datagovsg_datasets < sg_sgx_circulars < sg_sgx_companies
+    # < sg_sgx_corporate_actions < sg_sgx_financial_reports < sg_sgx_market_metadata < sg_sgx_securities
+    # < ted_notices_search — 'cir'<'com'<'cor'<'fin'<'mar'<'sec')
+    "sg_sgx_circulars": lambda a: {"page": a.page, "company": a.company, "limit": a.limit},
+    "sg_sgx_companies": lambda a: {"company": a.company, "offset": a.offset, "limit": a.limit},
+    "sg_sgx_corporate_actions": lambda a: {"page": a.page, "company": a.company,
+                                           "annc_type": a.annc_type, "limit": a.limit},
+    "sg_sgx_financial_reports": lambda a: {"page": a.page, "company": a.company,
+                                           "limit": a.limit},
+    "sg_sgx_market_metadata": lambda a: {"company": a.company, "has_isin": a.has_isin,
+                                         "asset_class": a.asset_class, "offset": a.offset,
+                                         "limit": a.limit},
+    "sg_sgx_securities": lambda a: {"type": a.type, "market": a.market, "company": a.company,
+                                    "offset": a.offset, "limit": a.limit},
     "ted_notices_search": lambda a: {"query": a.query,
                               "fields": a.fields, "limit": a.limit, "page": a.page},
     # 0.3.40 TR BDDK authorised-institution card register (dictionary slot: tr_bddk between ted and tr_spk)
@@ -2501,8 +3307,33 @@ FLAT = {
                                 "mersis": a.mersis, "limit": a.limit},
     # 0.3.48 US state-license Socrata twin batch (dictionary slot: tx_tdlr between tr_spk_listed and usaspending;
     # wa_doh between usaspending and vies_vat — US sub-national faces take the state code prefix, ny_open_data precedent)
+    # 0.3.81 E24 TW dual-exchange (slot: tr_spk_listed < tw_* < tx_tdlr_licenses — 'r'<'w'<'x'; TW 38th jurisdiction)
+    "tw_mops_company_search": lambda a: {"keyword": a.keyword},
+    "tw_mops_material_info_stream": lambda a: {"market": a.market},
+    "tw_tpex_company_profiles": lambda a: {"market": a.market, "offset": a.offset, "limit": a.limit},
+    "tw_tpex_director_holdings": lambda a: {"market": a.market, "company": a.company,
+                                            "offset": a.offset, "limit": a.limit},
+    "tw_tpex_financials": lambda a: {"statement": a.statement, "market": a.market,
+                                     "industry": a.industry, "offset": a.offset, "limit": a.limit},
+    "tw_tpex_foreign_holdings": lambda a: {"offset": a.offset, "limit": a.limit},
+    "tw_twse_company_profiles": lambda a: {"layer": a.layer, "offset": a.offset, "limit": a.limit},
+    "tw_twse_delisted": lambda a: {"start": a.start, "end": a.end,
+                                   "offset": a.offset, "limit": a.limit},
+    "tw_twse_director_holdings": lambda a: {"company": a.company, "offset": a.offset, "limit": a.limit},
+    "tw_twse_dividends": lambda a: {"company": a.company, "offset": a.offset, "limit": a.limit},
+    "tw_twse_financials": lambda a: {"statement": a.statement, "layer": a.layer,
+                                     "industry": a.industry, "offset": a.offset, "limit": a.limit},
+    "tw_twse_listed_universe": lambda a: {"date": a.date, "offset": a.offset, "limit": a.limit},
+    "tw_twse_major_shareholders": lambda a: {"company": a.company, "offset": a.offset, "limit": a.limit},
+    "tw_twse_monthly_revenue": lambda a: {"company": a.company, "offset": a.offset, "limit": a.limit},
+    "tw_twse_remuneration": lambda a: {"table": a.table, "offset": a.offset, "limit": a.limit},
     "tx_tdlr_licenses": lambda a: {"where": a.where, "limit": a.limit, "offset": a.offset,
                                    "order": a.order},
+    # 0.3.80 E23 UK FCA short trio (slot: tx_tdlr_licenses < uk_fca_* < us_sec_* — 'tx'<'uk'<'us'; GB stamp)
+    "uk_fca_short_aggregated": lambda a: {"scope": a.scope},
+    "uk_fca_short_history": lambda a: {"offset": a.offset, "limit": a.limit, "holder": a.holder,
+                                       "isin": a.isin},
+    "uk_fca_short_reportable": lambda a: {},
     # 0.3.75 E17 EDGAR holdings-disclosure family (dictionary slots: us_sec_13dg_stakes < us_sec_13f_holdings <
     # us_sec_companyconcept — '1'<'c'; form4 rides between filing_document and frames — 'fi'<'fo'<'fr')
     "us_sec_13dg_stakes": lambda a: {"cik": a.cik, "limit": a.limit},
@@ -2582,6 +3413,16 @@ COUNTRY = {
     "co_rues_companies": "CO",
     "cz_ares_ekonomicke_subjekty": "CZ",
     "cz_ares_ekonomicke_subjekty_vyhledat": "CZ",
+    # 0.3.79 E22 DE Frankfurt universe + EQS disclosure wire (slot: cz_ares_* < de_bf_* <
+    # de_eqs_* < de_inso_*)
+    "de_bf_criteria": "DE",
+    "de_bf_equity_universe": "DE",
+    "de_bf_etp_universe": "DE",
+    "de_bf_index_ranking": "DE",
+    "de_eqs_article": "DE",
+    "de_eqs_company_feed": "DE",
+    "de_eqs_latest": "DE",
+    "de_eqs_search": "DE",
     "de_inso_register_lookup": "DE",
     "de_inso_search": "DE",
     # 0.3.56 DE Unternehmensregister live search (slot: de_inso_search < de_register_search < es_borme_day)
@@ -2590,6 +3431,8 @@ COUNTRY = {
     "de_xetra_instruments": "DE",
     "de_xetra_newsboard": "DE",
     "de_xetra_newsboard_search": "DE",
+    # 0.3.80 E23 short-selling/holdings vertical (8 providers 12 faces; dk-ft reused from legal)
+    "dk_ft_short_positions": "DK",
     "es_borme_day": "ES",
     "es_borme_notice": "ES",
     "es_cnmv_entities": "ES",
@@ -2607,6 +3450,7 @@ COUNTRY = {
     "fdic_history": "US",
     "fdic_institutions": "US",
     "fdic_locations": "US",
+    "fi_finsa_short_positions": "FI",
     "fi_ytj_companies": "FI",
     # 0.3.58 FR INPI ratios pair (slot: fi_ytj_companies < fr_inpi_ratios < fr_inpi_ratios_sectors < fr_recherche_search)
     "fr_inpi_ratios": "FR",
@@ -2647,6 +3491,8 @@ COUNTRY = {
     "hk_hkexdi_ir_summaries": "HK",
     "hk_hkexnews_document": "HK",
     "hk_hkexnews_search": "HK",
+    "hk_sfc_short_positions": "HK",
+    "ie_cbi_short_positions": "IE",
     "in_sebi_default_brokers": "IN",
     "in_sebi_intermediaries": "IN",
     "it_borsa_quote": "IT",
@@ -2667,6 +3513,13 @@ COUNTRY = {
     "kr_krx_listed": "KR",
     "kz_gbd_ul_companies": "KZ",
     "lacity_registrations": "US",
+    # 0.3.83 E26 LuxSE registers (LU the 39th jurisdiction — first LU faces SDK-wide)
+    "lu_luxse_indices": "LU",
+    "lu_luxse_issuer_detail": "LU",
+    "lu_luxse_issuers": "LU",
+    "lu_luxse_programmes": "LU",
+    "lu_luxse_securities": "LU",
+    "lu_luxse_security_detail": "LU",
     # 0.3.77 E20 Nasdaq Nordic exchange family (slot: lacity < nasdaq_nordic_* < no_brreg;
     # the four venues CPH/STO/HEL/IS are one pan-Nordic anchor — stamped EU per the
     # eu_euronext multi-venue precedent, NOT per-venue country codes)
@@ -2680,8 +3533,12 @@ COUNTRY = {
     "nasdaq_nordic_lookup": "EU",
     "nasdaq_nordic_trading_halt": "EU",
     "nasdaq_nordic_universe": "EU",
+    "nl_afm_directors_dealings": "NL",
+    "nl_afm_short_positions": "NL",
+    "nl_afm_substantial_holdings": "NL",
     "no_brreg_enheter": "NO",
     "no_brreg_roller": "NO",
+    "no_ssr_short_positions": "NO",
     "nyc_dcwp_licenses": "US",
     "nz_nzx_announcements": "NZ",
     "nz_nzx_company": "NZ",
@@ -2693,19 +3550,47 @@ COUNTRY = {
     # 0.3.77 E20 MFN.se disclosure wire (slot: ru_cbr_credit_orgs < se_mfn_* < sg_datagovsg;
     # the source is Modular Finance's Swedish platform — SE joins the jurisdiction set 36→37,
     # the wire face covers SE/DK/FI/NO issuers but stamps the SOURCE's jurisdiction)
+    "se_fi_short_positions": "SE",
     "se_mfn_article": "SE",
     "se_mfn_issuer_feed": "SE",
     "se_mfn_wire": "SE",
     "sg_datagovsg_dataset_download": "SG",
     "sg_datagovsg_datasets": "SG",
+    # 0.3.82 E25 SGX exchange-data family (SG deepening — zero new jurisdictions)
+    "sg_sgx_circulars": "SG",
+    "sg_sgx_companies": "SG",
+    "sg_sgx_corporate_actions": "SG",
+    "sg_sgx_financial_reports": "SG",
+    "sg_sgx_market_metadata": "SG",
+    "sg_sgx_securities": "SG",
     "ted_notices_search": "EU",
     "tr_bddk_institutions": "TR",
     "tr_kap_disclosures": "TR",
     "tr_kap_members": "TR",
     "tr_spk_listed": "TR",
+    # 0.3.81 E24 TW dual-exchange (TW the 38th jurisdiction; tw_* slots between tr and tx — 'w'<'x')
+    "tw_mops_company_search": "TW",
+    "tw_mops_material_info_stream": "TW",
+    "tw_tpex_company_profiles": "TW",
+    "tw_tpex_director_holdings": "TW",
+    "tw_tpex_financials": "TW",
+    "tw_tpex_foreign_holdings": "TW",
+    "tw_twse_company_profiles": "TW",
+    "tw_twse_delisted": "TW",
+    "tw_twse_director_holdings": "TW",
+    "tw_twse_dividends": "TW",
+    "tw_twse_financials": "TW",
+    "tw_twse_listed_universe": "TW",
+    "tw_twse_major_shareholders": "TW",
+    "tw_twse_monthly_revenue": "TW",
+    "tw_twse_remuneration": "TW",
     # 0.3.48 US state-license Socrata twin batch (US sub-national sources keep the US jurisdiction stamp;
     # tx_tdlr slots before usaspending ('tr'<'tx'<'us'), wa_doh is the company tail ('vi'<'wa'))
     "tx_tdlr_licenses": "US",
+    # 0.3.80 E23 UK short trio ('uk' sorts between tx and us_* — 'k'<'s'; GB stamp, house gb_fca precedent)
+    "uk_fca_short_aggregated": "GB",
+    "uk_fca_short_history": "GB",
+    "uk_fca_short_reportable": "GB",
     # 0.3.66 SEC XBRL structured-facts family (us_sec_* slots between tx_tdlr and usaspending — '_'<'a';
     # renamed pre-release 2026-11-17 — the two shipped faces keep deprecated sec_* aliases, removal 0.4.x)
     # 0.3.75 E17 EDGAR holdings-disclosure family (13dg/13f sort before companyconcept — '1'<'c';

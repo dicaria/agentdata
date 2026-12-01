@@ -2814,7 +2814,7 @@ class LegalFaces:
                                 + f" · {x.get('date_display') or x.get('date') or '—'}",
                        "url": x.get("url") or "https://www.finanstilsynet.dk"}
                       for x in rows[:5]],
-            provider_id="dk_ft", metas=[r["_meta"]],
+            provider_id="dk-ft", metas=[r["_meta"]],
             query={"source": "raw", "upstream": p},
         )
 

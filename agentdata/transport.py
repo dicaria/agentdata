@@ -336,8 +336,29 @@ def multipart_json_field(field: str, obj) -> tuple[bytes, str]:
     return head + payload + tail, f"multipart/form-data; boundary={boundary}"
 
 
+_RELAXED_SSL_CTX = None
+
+
+def _relaxed_ssl_context():
+    """extension (12): the ssl='relaxed' op/provider flag builds ONE module-level
+    unverified SSL context (check_hostname off, CERT_NONE). Exists solely for
+    hard-coded government/registry hosts whose legacy certificates lack the
+    Subject Key Identifier extension — Python's OpenSSL rejects those outright
+    (first met by the four TW hosts 2026-11-30, batch E24). Never exposed as a
+    user parameter: only a provider definition in this package can declare it,
+    and the URLs it applies to are hard-coded paths on pinned hosts."""
+    global _RELAXED_SSL_CTX
+    if _RELAXED_SSL_CTX is None:
+        import ssl
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        _RELAXED_SSL_CTX = ctx
+    return _RELAXED_SSL_CTX
+
+
 def http_json(url: str, timeout: float, body: dict | None = None, multipart=None, urlencoded=None,
-              extra_headers: dict | None = None, raw_bytes: bool = False):
+              extra_headers: dict | None = None, raw_bytes: bool = False, ssl_relaxed: bool = False):
     """urllib channel -> {'ok', 'status', 'retry_after', 'json'} (a non-JSON body is left for the status code to judge).
     body not None -> POST JSON; multipart=(bytes, content_type) -> extension (4) form-channel POST;
     urlencoded=bytes -> extension (7) form-urlencoded channel POST (body = standard form encoding)
@@ -345,7 +366,8 @@ def http_json(url: str, timeout: float, body: dict | None = None, multipart=None
     extra_headers -> extension (8) per-request header overrides (merged over the default UA/Accept: UA-fingerprint-gate
     sites override User-Agent, the ASP.NET anti-forgery pairing carries Cookie/RequestVerificationToken — first used
     by the UNGM collection, 0.3.12); the response's set_cookie list comes back in full (the pairing bootstrap needs
-    the session cookie; urllib channel only)."""
+    the session cookie; urllib channel only). ssl_relaxed -> extension (12): ride the unverified context
+    (SKI-less legacy certificates; urllib channel only — the curl subprocess verifies on its own stack)."""
     headers = {"User-Agent": _ua(), "Accept": "application/json"}
     if extra_headers:
         headers.update(extra_headers)
@@ -361,8 +383,9 @@ def http_json(url: str, timeout: float, body: dict | None = None, multipart=None
         headers["Content-Type"] = "application/x-www-form-urlencoded"
     req = urllib.request.Request(url, data=data, headers=headers)
     resp_headers = {}
+    _ctx = _relaxed_ssl_context() if ssl_relaxed else None
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.urlopen(req, timeout=timeout, context=_ctx) as resp:
             status, raw, ra = resp.status, resp.read(), resp.headers.get("Retry-After")
             sc = resp.headers.get_all("Set-Cookie") or []
             resp_headers = dict(resp.headers)
@@ -414,15 +437,19 @@ def curl_json(url: str, timeout: float):
 
 
 def _send(url: str, transport: str, timeout: float, body: dict | None = None, multipart=None,
-          urlencoded=None, extra_headers: dict | None = None, raw_bytes: bool = False):
+          urlencoded=None, extra_headers: dict | None = None, raw_bytes: bool = False,
+          ssl_relaxed: bool = False):
     # extra_headers (ext 8) rides the urllib channel only and is passed as a kwarg only when declared
     # (absent = zero disturbance to the existing four-argument/http_json patch signature — same
     # discipline as multipart/urlencoded); raw_bytes (ext 9) likewise rides only when declared; the curl
     # subprocess has no per-request header surface and text-decodes its body (intercepted before
-    # call_provider for both)
+    # call_provider for both); ssl_relaxed (ext 12) likewise urllib-only — curl verifies on its own
+    # stack, and the TW hosts that need it fail the curl POST handshake regardless.
     kw = {"extra_headers": extra_headers} if extra_headers else {}
     if raw_bytes:
         kw["raw_bytes"] = True
+    if ssl_relaxed:
+        kw["ssl_relaxed"] = True
     if body is not None:  # POST only via the urllib channel (call_provider already intercepts curl+POST)
         return http_json(url, timeout, body, **kw)
     if multipart is not None:  # extension (4) form channel (urllib only as well; curl+POST is intercepted)
@@ -540,6 +567,11 @@ def call_provider(provider, op: str, params=None, cache=None, no_cache: bool = F
                 # patch the four-argument _send signature); extra_headers (ext 8) rides the seventh
                 # argument only when declared (absent = zero disturbance — same discipline as above)
                 send_kw = {"raw_bytes": True} if opdef.get("accept") == "bytes" else {}
+                # extension (12): ssl='relaxed' on the op OR the provider -> the unverified context
+                # (SKI-less legacy certificates; declared only inside this package's provider
+                # definitions — the TW four hosts, batch E24)
+                if opdef.get("ssl") == "relaxed" or provider.get("ssl") == "relaxed":
+                    send_kw["ssl_relaxed"] = True
                 with _host_slot(host, conc):  # (5) host concurrency cap
                     if extra_headers:
                         if opdef.get("transport", "urllib") == "curl":

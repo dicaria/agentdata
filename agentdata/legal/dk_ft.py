@@ -45,7 +45,11 @@ import re
 from ..errors import SdkError
 
 provider = {
-    "id": "dk_ft",
+    # "dk-ft" (hyphen, not the legal-family underscore norm): E23's company face
+    # dk_ft_short_positions REUSES this id — the first cross-domain provider-id
+    # reuse (one www.finanstilsynet.dk host, one politeness bucket beats domain
+    # purity). test_domain_layout maps the id to the dk_ft.py module filename.
+    "id": "dk-ft",
     "baseUrl": "https://www.finanstilsynet.dk",
     "rate": {"rps": 0.25, "burst": 2},
     "concurrency": 1,
@@ -79,16 +83,16 @@ def _config_from_page(page_text):
     """The archive page's data-config attribute → the config object the POST body must carry."""
     m = _DATA_CONFIG.search(page_text or "")
     if not m:
-        raise SdkError("upstream_unavailable", provider="dk_ft",
+        raise SdkError("upstream_unavailable", provider="dk-ft",
                        detail="the archive page carries no data-config attribute — the gbapi "
                               "search configuration is no longer embedded in the page")
     try:
         cfg = json.loads(html.unescape(m.group(1)))
     except ValueError as e:
-        raise SdkError("upstream_unavailable", provider="dk_ft",
+        raise SdkError("upstream_unavailable", provider="dk-ft",
                        detail=f"the archive page's data-config is not parsable JSON: {e}")
     if not isinstance(cfg, dict) or "options" not in cfg:
-        raise SdkError("upstream_unavailable", provider="dk_ft",
+        raise SdkError("upstream_unavailable", provider="dk-ft",
                        detail="the archive page's data-config carries no options object — the "
                               "gbapi body shape may have changed")
     return cfg
@@ -147,16 +151,16 @@ def decisions_raw(term="", *, year=None, page=1, exact_match=None, cache=None, n
     try:
         pg = int(page) if page is not None else 1
     except (TypeError, ValueError):
-        raise SdkError("usage_error", provider="dk_ft", detail=f"page must be an integer >=1, got {page!r}")
+        raise SdkError("usage_error", provider="dk-ft", detail=f"page must be an integer >=1, got {page!r}")
     if pg < 1:
-        raise SdkError("usage_error", provider="dk_ft", detail=f"page is 1-based, got {pg}")
+        raise SdkError("usage_error", provider="dk-ft", detail=f"page is 1-based, got {pg}")
     if year is not None:
         try:
             yr = int(year)
         except (TypeError, ValueError):
-            raise SdkError("usage_error", provider="dk_ft", detail=f"year must be an integer, got {year!r}")
+            raise SdkError("usage_error", provider="dk-ft", detail=f"year must be an integer, got {year!r}")
         if not 1900 <= yr <= 2100:
-            raise SdkError("usage_error", provider="dk_ft", detail=f"year must be a plausible year, got {yr}")
+            raise SdkError("usage_error", provider="dk-ft", detail=f"year must be a plausible year, got {yr}")
     else:
         yr = None
 
@@ -170,7 +174,7 @@ def decisions_raw(term="", *, year=None, page=1, exact_match=None, cache=None, n
                                      "Origin": "https://www.finanstilsynet.dk"})
     doc = r["data"] or {}
     if not isinstance(doc, dict) or "pageHtml" not in doc:
-        raise SdkError("upstream_unavailable", provider="dk_ft",
+        raise SdkError("upstream_unavailable", provider="dk-ft",
                        detail="getPage answered an unexpected shape (no pageHtml — the Referer "
                               "law or the nested userInput body shape may have drifted)")
     counts = doc.get("totalResultCount") or {}

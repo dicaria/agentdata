@@ -4635,6 +4635,290 @@ class CompanyFaces:
             query={"source": "live", "upstream": {"gateway": "https://app-money.tmx.com/graphql",
                                                   "op": "getWSHEventData", "symbols": [r["symbol"]]}},
         )
+    # —— 0.3.79 E22 DE Frankfurt universe + EQS disclosure wire (dictionary slots:
+    # de_bf_* / de_eqs_* between cz_ares_vyhledat and de_inso_register_lookup; TWO new
+    # providers — de-bf rides api.boerse-frankfurt.de Spring REST (THE CORS LAW: never
+    # Origin/Referer; POST search family; recordsTotal moves DAILY — 15,664 -> 14,599
+    # in four days — carried, never pinned) and de-eqs rides www.eqs-news.com (robots:
+    # ~128 named AI-bot UAs Disallow:/, the wildcard group Allows / — the SDK's own
+    # agentdata UA verified passing live 2026-11-27; /search-results/ is the allowed
+    # door, /?s= + /search/ + the admin-ajax family never touched). Red lines hold at
+    # the PROJECTION level: Frankfurt overview/performance quote blocks stripped (ETP
+    # keeps the fund-identity half: AUM/TER/SFDR/venue), ranking member
+    # lastPrice/turnover/indicator stripped; price_information/single + equity_key_data
+    # are EXCLUDED faces — recorded in the research volume, never wrapped) ——
+
+    def de_bf_criteria(self, *, section=None, execution=None, no_cache=None):
+        """company de_bf_criteria: the equity-search criteria dictionary (GET
+        /v1/search/equity_search_criteria_data?lang=en) — six sections (countries/
+        indices/regions/sectors/segments/stockExchanges; indices alone ran 21,502
+        entries on probe day). Entries pass through verbatim ({originalValue,
+        translations} i18n wrappers); without --section all six sections return
+        (a large result — slice with --section for point lookups). The dictionary
+        drifts slowly and is cached 7d."""
+        self._co_only("de_bf_criteria")
+        r = company.de_bf.criteria(section=section, cache=self._c._cache,
+                                   no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        if "section" in result:
+            summary = f"{result['section']}={result['count']} entries"
+            reason = (f"Frankfurt criteria dictionary section {result['section']!r}: "
+                      f"{result['count']} entries (verbatim "
+                      "{originalValue, translations} wrappers; the dictionary drifts "
+                      "slowly — indices 21,499 -> 21,502 in four days)")
+        else:
+            summary = ", ".join(f"{k}={len(v)}" for k, v in sorted(result["sections"].items()))
+            reason = ("Frankfurt criteria dictionary, all six sections: "
+                      + summary + " (large result — slice with --section)")
+        return self._flat_env(
+            tool="de_bf_criteria",
+            input=result["params"],
+            reason=reason, result=result,
+            evidence=[{"quote": "criteria dictionary: " + summary,
+                       "url": "https://api.boerse-frankfurt.de/v1/search/equity_search_criteria_data?lang=en"}],
+            provider_id="de-bf", metas=[r["_meta"]],
+            query={"source": "live", "upstream": result["params"]},
+        )
+
+    def de_bf_equity_universe(self, *, offset=0, limit=25, index=None,
+                              execution=None, no_cache=None):
+        """company de_bf_equity_universe: one page of the Frankfurt equity universe
+        (POST /v1/search/equity_search {lang:"en"}) — identity (isin/wkn/slug/name)
+        + keyData (dividend/EPS/mktcap/ratio fields) + sustainability
+        (esgRiskScore/industryAverage). THE QUOTE-BLOCK STRIP: the upstream row's
+        overview (lastPrice/changeToPrevDay/…) and performance (1Y/3M/6M/3Y/52w)
+        blocks never leave the engine — the red line holds at the projection, not
+        stripped after serving. THE DRIFT LAW: total is the live recordsTotal
+        census (14,599 on 2026-11-27 vs 15,664 four days earlier) — carried per
+        call, never pinned. THE INDEX-FILTER CO-SEND LAW: --index ISIN co-sends
+        stockExchanges:["XFRA"] (robust under either upstream filter behaviour;
+        DAX 40/40 on probe day)."""
+        self._co_only("de_bf_equity_universe")
+        r = company.de_bf.equity_universe(offset=offset, limit=limit, index=index,
+                                          cache=self._c._cache,
+                                          no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        return self._flat_env(
+            tool="de_bf_equity_universe",
+            input=result["params"],
+            reason=(f"Frankfurt equity universe page (offset {result['offset']}, limit "
+                    f"{result['limit']}): {len(rows)} rows · recordsTotal {result['total']} "
+                    "(THE DRIFT LAW: the census moves daily — 15,664 -> 14,599 in four "
+                    "days; carried, never pinned)"
+                    + (f" — top {top.get('slug')} ({top.get('isin')})" if top else "")
+                    + (" · --index co-sent stockExchanges=[XFRA]" if index else "")
+                    + " — overview/performance quote blocks stripped at projection (red line)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('isin')} · wkn {x.get('wkn')} · {x.get('slug')} · "
+                                f"mktcap {(x.get('keyData') or {}).get('marketCapitalisation')} · "
+                                f"esgRisk {(x.get('sustainability') or {}).get('esgRiskScore')}",
+                       "url": "https://api.boerse-frankfurt.de/v1/search/equity_search"}
+                      for x in rows[:5]],
+            provider_id="de-bf", metas=[r["_meta"]],
+            query={"source": "live", "upstream": result["params"]},
+        )
+
+    def de_bf_etp_universe(self, *, offset=0, limit=25, execution=None, no_cache=None):
+        """company de_bf_etp_universe: one page of the Frankfurt ETP universe
+        (POST /v1/search/v2/etp_search; ETFs/ETCs/ETNs) — instrumentType + identity
+        + keyData (benchmark/issuer/replicationMethod/useOfProfits) + the FUND-
+        IDENTITY half of overview (assetsUnderManagement/totalExpenseRatio/sfdr/
+        venue fields). The five quote keys (lastPrice/changeToPrevDay/
+        dateTimeLastPrice/lastPriceIndicator/turnover) and the performance block
+        are stripped — the red line holds while the fund attributes ride."""
+        self._co_only("de_bf_etp_universe")
+        r = company.de_bf.etp_universe(offset=offset, limit=limit, cache=self._c._cache,
+                                       no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        return self._flat_env(
+            tool="de_bf_etp_universe",
+            input=result["params"],
+            reason=(f"Frankfurt ETP universe page (offset {result['offset']}, limit "
+                    f"{result['limit']}): {len(rows)} rows · recordsTotal {result['total']} "
+                    f"(drifting census)"
+                    + (f" — top {top.get('slug')} ({top.get('instrumentType')})"
+                       if top else "")
+                    + " — quote keys + performance stripped; AUM/TER/SFDR ride (fund "
+                      "identity is not market data)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('isin')} · {x.get('instrumentType')} · {x.get('slug')} · "
+                                f"AUM {(x.get('overview') or {}).get('assetsUnderManagement')} · "
+                                f"TER {(x.get('overview') or {}).get('totalExpenseRatio')}",
+                       "url": "https://api.boerse-frankfurt.de/v1/search/v2/etp_search"}
+                      for x in rows[:5]],
+            provider_id="de-bf", metas=[r["_meta"]],
+            query={"source": "live", "upstream": result["params"]},
+        )
+
+    def de_bf_index_ranking(self, *, index, mic="XETR", limit=50,
+                            execution=None, no_cache=None):
+        """company de_bf_index_ranking: one index's ranking blocks (mostTraded/tops/
+        flops) from /v1/data/ranking_data_of_index — DAX DE0008469008 answered
+        40/40/40 on probe day. THE RANKING STRIP: member rows are identity (isin/
+        slug/instrumentName) only — lastPrice/turnover/indicator never leave the
+        engine. index_name keeps the upstream {originalValue, translations} i18n
+        wrapper verbatim; as_of is the envelope's server time string."""
+        self._co_only("de_bf_index_ranking")
+        r = company.de_bf.index_ranking(index=index, mic=mic, limit=limit,
+                                        cache=self._c._cache,
+                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        name = (r.get("index_name") or {}).get("originalValue") or r["index"]
+        return self._flat_env(
+            tool="de_bf_index_ranking",
+            input=result["params"],
+            reason=(f"Frankfurt index ranking {name} ({r['index']} @ {r['mic']}): "
+                    f"mostTraded {len(result['most_traded'])} / tops {len(result['tops'])} / "
+                    f"flops {len(result['flops'])} members as of {r['as_of']}"
+                    + " — member rows are identity-only (lastPrice/turnover/indicator "
+                      "stripped; the red line)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('isin')} · {x.get('slug')} · "
+                                f"{(x.get('instrumentName') or {}).get('originalValue')}",
+                       "url": ("https://api.boerse-frankfurt.de/v1/data/ranking_data_of_index"
+                               f"?isin={r['index']}&mic={r['mic']}&limit={result['params']['limit']}")}
+                      for x in result["most_traded"][:5]],
+            provider_id="de-bf", metas=[r["_meta"]],
+            query={"source": "live", "upstream": result["params"]},
+        )
+
+    def de_eqs_article(self, *, url=None, category=None, slug=None, news_uuid=None,
+                       execution=None, no_cache=None):
+        """company de_eqs_article: one server-rendered EQS disclosure article —
+        title, meta line ("Category | 23 November 2026 08:00"), the h1 company
+        link (slug + company UUID for the feed join), the page's ISIN set, and
+        the body as paragraphs + tables. THE ARTICLE SLICE LAW: body = [news-
+        details__content -> data-news-sidebar), and the body is TABLE-HEAVY —
+        a transaction-in-own-shares note parses to one clean paragraph plus six
+        tables (47-row EUR + 18-row GBP ledgers, an issuer LEI card) — the
+        ledger rides as cell-cleaned data, never flattened text. Pass --url
+        (verbatim from a search row) OR --category/--slug/--uuid."""
+        self._co_only("de_eqs_article")
+        r = company.de_eqs.article(url=url, category=category, slug=slug,
+                                   news_uuid=news_uuid, cache=self._c._cache,
+                                   no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        comp = result.get("company") or {}
+        return self._flat_env(
+            tool="de_eqs_article",
+            input={"url": result["url"]},
+            reason=(f"EQS article: {(result.get('category') or '—')} · "
+                    f"{result.get('published') or '—'} · {result.get('title') or '—'}"
+                    + (f" · issuer {comp.get('name') or comp.get('slug')}" if comp else "")
+                    + f" · isins {result.get('isins') or '—'}"
+                    + f" · {len(result.get('paragraphs') or [])} paragraphs + "
+                      f"{len(result.get('tables') or [])} tables (the body is table-heavy — "
+                      "the ledger rides as data)"),
+            result=result,
+            evidence=[{"quote": f"{result.get('published') or '—'} — "
+                                f"{result.get('title') or '—'}",
+                       "url": result["url"]}],
+            provider_id="de-eqs", metas=[r["_meta"]],
+            query={"source": "live", "upstream": result["params"]},
+        )
+
+    def de_eqs_company_feed(self, *, slug, company_uuid, execution=None, no_cache=None):
+        """company de_eqs_company_feed: one issuer's disclosure feed, page-1 window
+        (/company/{slug}/news/{uuid}). THE FEED WINDOW LAW: a server-rendered
+        30-item window (data-page-limit=30) and NOTHING deeper — deeper pages
+        load via the policy-banned admin-ajax family; sweep over time instead.
+        THE JOIN LAW supplies the coordinates: the search companies section or
+        an article's h1 company link."""
+        self._co_only("de_eqs_company_feed")
+        r = company.de_eqs.company_feed(slug=slug, company_uuid=company_uuid,
+                                        cache=self._c._cache,
+                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        return self._flat_env(
+            tool="de_eqs_company_feed",
+            input={"slug": result["slug"], "company_uuid": result["company_uuid"]},
+            reason=(f"EQS company feed {result['slug']}: {result['count']} items in the "
+                    f"server-rendered window (page_limit {result.get('page_limit')})"
+                    + (f" — latest {top.get('date')} {top.get('category')}" if top else "")
+                    + " (THE FEED WINDOW LAW: page 1 only — deeper pages ride the "
+                      "policy-banned admin-ajax family; sweep over time)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('date')} · {x.get('category')} · "
+                                f"{x.get('company_name')} — {x.get('headline')}",
+                       "url": x.get("url") or ("https://www.eqs-news.com/company/"
+                                               + result["slug"] + "/news/" + result["company_uuid"])}
+                      for x in rows[:5]],
+            provider_id="de-eqs", metas=[r["_meta"]],
+            query={"source": "live", "upstream": result["params"]},
+        )
+
+    def de_eqs_latest(self, execution=None, no_cache=None):
+        """company de_eqs_latest: the home-page disclosure flow — the newest 30
+        items across the six categories (corporate / ad-hoc §15 WpHG /
+        voting-rights §40 / directors-dealings §138 / uk-regulatory / other-CMI).
+        Same 30-item window law as the company feed; the daily sweep is the
+        archival duty."""
+        self._co_only("de_eqs_latest")
+        r = company.de_eqs.latest(cache=self._c._cache,
+                                  no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        cats = sorted({x.get("category") for x in rows if x.get("category")})
+        return self._flat_env(
+            tool="de_eqs_latest",
+            input={},
+            reason=(f"EQS home feed: {result['count']} newest items, categories "
+                    f"{', '.join(cats) or '—'} (the six-category daily disclosure "
+                    "flow; the 30-item window law applies — sweep daily)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('date')} · {x.get('category')} · "
+                                f"{x.get('company_name')} — {x.get('headline')}",
+                       "url": x.get("url") or "https://www.eqs-news.com/"} for x in rows[:5]],
+            provider_id="de-eqs", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"page": "https://www.eqs-news.com/"}},
+        )
+
+    def de_eqs_search(self, *, q, searchtype="all", page=1,
+                      execution=None, no_cache=None):
+        """company de_eqs_search: the EQS disclosure search over /search-results/
+        (?searchword=&searchtype=all|news|company|events). searchtype is a closed
+        4-value set validated LOCALLY — a wrong value silently degrades to 'all'
+        upstream. THE JOIN LAW: an ISIN/WKN searchword resolves directly
+        (DE0007164600 -> sap-se) and the companies section carries the
+        /company/{slug}/news/{uuid} coordinates (empty on searchtype=news by
+        design). THE NOISIN SENTINEL LAW: rows without an ISIN carry
+        data-news-isin="noisin{n}" — surfaced as null. THE MISS LAW: zero hits
+        is an honest empty. Pages 2..N ride the plain GET /search-results/
+        page/{N}/ form."""
+        self._co_only("de_eqs_search")
+        r = company.de_eqs.search(q=q, searchtype=searchtype, page=page,
+                                  cache=self._c._cache,
+                                  no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        return self._flat_env(
+            tool="de_eqs_search",
+            input={"q": result["q"], "searchtype": result["searchtype"],
+                   "page": result["page"]},
+            reason=(f"EQS search {result['q']!r} (searchtype={result['searchtype']}, "
+                    f"page {result['page']}): {len(rows)} rows"
+                    + (f" · {len(result['companies'])} company joins (slug+uuid for "
+                       "company_feed)" if result["companies"] else "")
+                    + (f" · has_next_page={result['has_next_page']}" if rows else " — "
+                       "zero hits is an honest empty (the MISS LAW)")
+                    + (f" — top {top.get('date')} {top.get('category')}: {top.get('headline')}"
+                       if top else "")),
+            result=result,
+            evidence=[{"quote": f"{x.get('date')} · {x.get('category')} · "
+                                f"{x.get('company_name')} · {x.get('isin') or 'no-isin'} — "
+                                f"{x.get('headline')}",
+                       "url": x.get("url") or "https://www.eqs-news.com/search-results/"}
+                      for x in rows[:5]],
+            provider_id="de-eqs", metas=[r["_meta"]],
+            query={"source": "live", "upstream": result["params"]},
+        )
     # —— 0.3.46 SG data.gov.sg open-data platform (dictionary slot: sg_datagovsg after ru_cbr;
     # the ACRA register of record rides the national platform as bulk CSV — no per-company
     # query surface exists, BizFile is a paid wall) ——
@@ -4741,6 +5025,278 @@ class CompanyFaces:
                                                          f"{r['dataset_id']}/initiate-download",
                                                  "minted_via": via,
                                                  "poll_rounds": r["census"]["poll_rounds"]}},
+        )
+
+    # —— 0.3.82 E25 SGX exchange-data family (dictionary slot: sg_sgx_* between sg_datagovsg_* and
+    # ted_notices_search — 'datagovsg'<'sgx'<'ted'; ONE provider sg-sgx on api.sgx.com, SIX faces;
+    # SG deepening, zero new jurisdictions (38 held)) ——
+    def sg_sgx_securities(self, type=None, *, market=None, company=None, offset=0,
+                          limit=20, execution=None, no_cache=None):
+        """company sg_sgx_securities: the exchange instrument register — securities/v1.1
+        answers the WHOLE board in one shot (1,351 rows x 53 fields, 14 instrument
+        types on probe day). THE META-LIE LAW: meta.totalItems says 1 — the array is
+        the truth. THE RED LINE: the upstream is the quote panel; the face projects to
+        the identity/status core (code/name/issuer-name/market/sector/currency/type/
+        listing-status) and drops every price/volume field."""
+        self._co_only("sg_sgx_securities")
+        from . import sg_sgx as _eng  # the company kwarg shadows the package import (line 11) — engine via local import
+        r = _eng.securities_raw(stype=type, market=market, company=company,
+                                          offset=offset, limit=limit,
+                                          cache=self._c._cache,
+                                          no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        flt = []
+        if type:
+            flt.append(f"type=={type!r}")
+        if market:
+            flt.append(f"market contains {market!r}")
+        if company:
+            flt.append(f"company contains {company!r}")
+        fls = ("; filters (all client-side — the upstream takes no params): " + ", ".join(flt)) if flt \
+            else " (no filters — the register as issued)"
+        return self._flat_env(
+            tool="sg_sgx_securities",
+            input={"type": type, "market": market, "company": company,
+                   "offset": result["offset"], "limit": result["limit"]},
+            reason=(f"SGX instrument register — {result['total']:,} rows "
+                    f"projected to the identity core{fls}. THE META-LIE LAW: the "
+                    "upstream's totalItems counter says 1 — the array is the truth "
+                    "(1,351 rows x 53 fields on probe day; drifts daily). THE RED "
+                    "LINE: securities/v1.1 is upstream's quote panel — bid/ask, "
+                    "OHLC/last, volumes, change-vs-prev-close and trading_time are "
+                    "market data and stay OUT; the rows carry code/name/market/"
+                    "sector-code/currency/type/listing-status only (ls: P = listed, "
+                    "S = the upstream's suspended-candidate flag, 26 rows, semantics "
+                    "inferred — carried verbatim)."),
+            result=result,
+            evidence=[{"quote": (f"{x.get('nc') or '—'} {x.get('n') or '—'} · "
+                                 f"{x.get('m') or '—'} · {x.get('type') or '—'} · "
+                                 f"{x.get('cur') or '—'} · ls {x.get('ls') or '—'}"),
+                       "url": "https://api.sgx.com/securities/v1.1"}
+                      for x in rows[:5]],
+            provider_id="sg-sgx", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": "/securities/v1.1",
+                                                  "params": "none (single-shot register)"}},
+        )
+
+    def sg_sgx_companies(self, company=None, *, offset=0, limit=20,
+                         execution=None, no_cache=None):
+        """company sg_sgx_companies: the issuer-profile register — corporateinformation/
+        v1.0, 731 issuers x 15 fields (background = the issuer's own business
+        description, the SG twin of JP's bus_summary; listedDate a string like
+        '08 December 2023 on MAINBOARD'). THE PAGE-CAP LAW + THE PAGE-START-IS-A-
+        PAGE-INDEX LAW: pagesize caps at 250 server-side and pagestart is a 0-based
+        page NUMBER — the face walks all pages client-side (3 fetches, cached 24h)
+        and slices after, so offset/limit address the whole register."""
+        self._co_only("sg_sgx_companies")
+        from . import sg_sgx as _eng  # the company kwarg shadows the package import (line 11) — engine via local import
+        r = _eng.companies_raw(company=company, offset=offset, limit=limit,
+                                         cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        fs = (f"; --company {company!r} (LOCAL contains over companyName/ibmCode)"
+              if company else "")
+        return self._flat_env(
+            tool="sg_sgx_companies",
+            input={"company": company, "offset": result["offset"],
+                   "limit": result["limit"]},
+            reason=(f"SGX issuer profiles — {result['total']:,} issuers walked across "
+                    f"{result['fetched_pages']} server pages (pagesize cap 250, "
+                    f"pagestart is a 0-based page index — probed: pagestart=250&"
+                    "pagesize=250 answers empty). Rows carry the 15-field profile "
+                    "including background = the issuer's own business description "
+                    "and listedDate as issued ('08 December 2023 on MAINBOARD'). "
+                    "ibmCode is the join spine to sg_sgx_market_metadata and "
+                    f"sg_sgx_corporate_actions{fs}."),
+            result=result,
+            evidence=[{"quote": (f"{x.get('companyName') or '—'} · ibmCode "
+                                 f"{x.get('ibmCode') or '—'} · {x.get('market') or '—'} · "
+                                 f"{x.get('country') or '—'} · listed "
+                                 f"{x.get('listedDate') or '—'}"),
+                       "url": "https://api.sgx.com/corporateinformation/v1.0?pagestart=0&pagesize=250"}
+                      for x in rows[:5]],
+            provider_id="sg-sgx", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": "/corporateinformation/v1.0",
+                                                  "pagestart": "0..2 (0-based page index)",
+                                                  "pagesize": 250}},
+        )
+
+    def sg_sgx_market_metadata(self, company=None, *, has_isin=None, asset_class=None,
+                               offset=0, limit=20, execution=None, no_cache=None):
+        """company sg_sgx_market_metadata: the code-bridge register — marketmetadata/v2
+        answers the whole spectrum in ONE shot (19,325 rows x 20 fields; the meta
+        counter is honest here, unlike securities): stockCode <-> ibmCode <->
+        isinCode + issuerName + chineseName + ETF descriptors. ~8.6 MB per fetch,
+        cached 24h — repeat calls ride the cache."""
+        self._co_only("sg_sgx_market_metadata")
+        from . import sg_sgx as _eng  # the company kwarg shadows the package import (line 11) — engine via local import
+        r = _eng.market_metadata_raw(company=company, has_isin=has_isin,
+                                               asset_class=asset_class,
+                                               offset=offset, limit=limit,
+                                               cache=self._c._cache,
+                                               no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        flt = []
+        if company:
+            flt.append(f"company contains {company!r}")
+        if has_isin is not None:
+            flt.append(f"has_isin={has_isin}")
+        if asset_class:
+            flt.append(f"asset_class=={asset_class!r}")
+        fls = ("; filters (client-side): " + ", ".join(flt)) if flt else \
+            " (no filters — the register as issued)"
+        return self._flat_env(
+            tool="sg_sgx_market_metadata",
+            input={"company": company, "has_isin": has_isin,
+                   "asset_class": asset_class, "offset": result["offset"],
+                   "limit": result["limit"]},
+            reason=(f"SGX market metadata — {result['total']:,} rows, the "
+                    "stockCode<->ibmCode<->isinCode bridge (19,256 ISIN-bearing "
+                    "rows at the 11-20 probe) plus chineseName and the ETF "
+                    "descriptor set; assetClass is mostly null (the non-trading "
+                    "bond tail) — filter with --asset-class EQUITIES/BONDS/REITS/"
+                    f"COMMODITIES/MONEY_MARKET when you want the classified "
+                    f"subset{fls}. One ~8.6 MB fetch answers the whole register "
+                    "(cached 24h)."),
+            result=result,
+            evidence=[{"quote": (f"{x.get('stockCode') or '—'} <-> {x.get('ibmCode') or '—'}"
+                                 + (f" <-> {x.get('isinCode')}" if x.get('isinCode') else "")
+                                 + f" · {x.get('issuerName') or '—'}"
+                                 + (f" · {x['chineseName']}" if x.get('chineseName') else "")),
+                       "url": "https://api.sgx.com/marketmetadata/v2"}
+                      for x in rows[:5]],
+            provider_id="sg-sgx", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": "/marketmetadata/v2",
+                                                  "params": "none (single-shot register)"}},
+        )
+
+    def sg_sgx_financial_reports(self, page=1, *, company=None, limit=20,
+                                 execution=None, no_cache=None):
+        """company sg_sgx_financial_reports: the financial-report document index —
+        financialreports/v1.0, 13,728 documents (Annual/Interim/Quarterly/
+        Sustainability/Disclosure Statement..., cross-border issuers included).
+        THE PAGE-CAP LAW exception: this register honours pagesize up to 1000;
+        --page is 1-based. documentDate is epoch ms UTC, carried verbatim; url
+        is a links.sgx.com pointer, carried and NEVER fetched."""
+        self._co_only("sg_sgx_financial_reports")
+        from . import sg_sgx as _eng  # the company kwarg shadows the package import (line 11) — engine via local import
+        r = _eng.financial_reports_raw(page=page, company=company, limit=limit,
+                                                 cache=self._c._cache,
+                                                 no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        fs = (f"; --company {company!r} (LOCAL over the fetched page — the "
+              "DEAD-PARAM LAW: no server filter exists)" if company else
+              " (no company filter)")
+        return self._flat_env(
+            tool="sg_sgx_financial_reports",
+            input={"page": result["page"], "company": company, "limit": result["limit"]},
+            reason=(f"SGX financial-report index — {result['total']:,} documents across "
+                    f"{result['pages']:,} pages at pagesize {result['limit']}; page "
+                    f"{result['page']} fetched server-side (the one register that "
+                    "honours pagesize up to 1000 — the other three cap at 250)"
+                    f"{fs}. Rows: title/companyName/securityName/documentDate (epoch "
+                    "ms UTC, verbatim)/url — the url is a links.sgx.com POINTER, "
+                    "carried and never fetched (the ca_tmx filings law)."),
+            result=result,
+            evidence=[{"quote": (f"{x.get('title') or '—'} · {x.get('companyName') or '—'} · "
+                                 f"documentDate {x.get('documentDate') or '—'}"),
+                       "url": x.get("url") or "https://api.sgx.com/financialreports/v1.0"}
+                      for x in rows[:5]],
+            provider_id="sg-sgx", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": "/financialreports/v1.0",
+                                                  "pagestart": result["page"] - 1,
+                                                  "pagesize": result["limit"]}},
+        )
+
+    def sg_sgx_corporate_actions(self, page=1, *, company=None, annc_type=None,
+                                 limit=20, execution=None, no_cache=None):
+        """company sg_sgx_corporate_actions: the corporate-actions event register —
+        corporateactions/v1.0, 40,423 events (INTEREST/DIVIDEND/BONUS/... x
+        particulars like 'Rate: SGD 0.01  Per Security'; exDate/datePaid epoch ms
+        verbatim; ibmCode joins the issuer profiles). Pagesize caps at 250,
+        --page 1-based; both filters are LOCAL over the fetched page (the
+        DEAD-PARAM LAW: anncType as a server param answers the untouched register
+        — probed side by side)."""
+        self._co_only("sg_sgx_corporate_actions")
+        from . import sg_sgx as _eng  # the company kwarg shadows the package import (line 11) — engine via local import
+        r = _eng.corporate_actions_raw(page=page, company=company,
+                                                 annc_type=annc_type, limit=limit,
+                                                 cache=self._c._cache,
+                                                 no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        flt = []
+        if company:
+            flt.append(f"--company {company!r} (LOCAL)")
+        if annc_type:
+            flt.append(f"--annc-type {annc_type!r} (LOCAL exact)")
+        fls = ("; filters over the FETCHED page: " + ", ".join(flt)) if flt else \
+            " (no filters — the page as issued)"
+        return self._flat_env(
+            tool="sg_sgx_corporate_actions",
+            input={"page": result["page"], "company": company,
+                   "annc_type": annc_type, "limit": result["limit"]},
+            reason=(f"SGX corporate actions — {result['total']:,} events across "
+                    f"{result['pages']:,} pages at pagesize {result['limit']}; page "
+                    f"{result['page']} fetched server-side{fls}. THE DEAD-PARAM LAW: "
+                    "anncType/companyName server params answer the untouched register "
+                    "(probed: nonsense param, plausible company filter and bare ask "
+                    "are byte-similar) — every filter here runs on the fetched page. "
+                    "Dates ride epoch ms verbatim; ibmCode joins sg_sgx_companies."),
+            result=result,
+            evidence=[{"quote": (f"{x.get('anncType') or '—'} · {x.get('name') or '—'} · "
+                                 f"{x.get('particulars') or '—'} · exDate "
+                                 f"{x.get('exDate') or '—'}"),
+                       "url": (f"https://api.sgx.com/corporateactions/v1.0"
+                               f"?pagestart={result['page'] - 1}&pagesize={result['limit']}")}
+                      for x in rows[:5]],
+            provider_id="sg-sgx", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": "/corporateactions/v1.0",
+                                                  "pagestart": result["page"] - 1,
+                                                  "pagesize": result["limit"]}},
+        )
+
+    def sg_sgx_circulars(self, page=1, *, company=None, limit=20,
+                         execution=None, no_cache=None):
+        """company sg_sgx_circulars: the circular document index — circulars/v1.0,
+        25,363 documents (subject / prospectusType / companyName; documentDate
+        epoch ms verbatim; the rows carry no url — the evidence url is the ask
+        pointer). Pagesize caps at 250,
+        --page 1-based; --company filters the fetched page locally (the
+        DEAD-PARAM LAW)."""
+        self._co_only("sg_sgx_circulars")
+        from . import sg_sgx as _eng  # the company kwarg shadows the package import (line 11) — engine via local import
+        r = _eng.circulars_raw(page=page, company=company, limit=limit,
+                                         cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        fs = (f"; --company {company!r} (LOCAL over the fetched page)" if company
+              else " (no company filter)")
+        return self._flat_env(
+            tool="sg_sgx_circulars",
+            input={"page": result["page"], "company": company, "limit": result["limit"]},
+            reason=(f"SGX circulars index — {result['total']:,} documents across "
+                    f"{result['pages']:,} pages at pagesize {result['limit']}; page "
+                    f"{result['page']} fetched server-side (pagesize caps at 250 — "
+                    f"asked 1000, served 250){fs}. Rows: subject/prospectusType/"
+                    "companyName/documentDate (epoch ms verbatim) — the rows carry "
+                    "no url; the evidence url is the upstream ask pointer."),
+            result=result,
+            evidence=[{"quote": (f"{x.get('prospectusType') or '—'} · "
+                                 f"{x.get('companyName') or '—'} · "
+                                 f"{(x.get('subject') or '—')[:80]}"),
+                       "url": (f"https://api.sgx.com/circulars/v1.0"
+                               f"?pagestart={result['page'] - 1}&pagesize={result['limit']}")}
+                      for x in rows[:5]],
+            provider_id="sg-sgx", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": "/circulars/v1.0",
+                                                  "pagestart": result["page"] - 1,
+                                                  "pagesize": result["limit"]}},
         )
 
     # —— 0.3.48 US state-license Socrata twin batch (dictionary slot: tx_tdlr between tr_spk_listed and usaspending,
@@ -5699,4 +6255,1019 @@ class CompanyFaces:
                        "url": out["url"]}],
             provider_id="hk_hkex", metas=[out["_meta"]],
             query={"source": "live", "upstream": {"document": out["url"]}},
+        )
+
+    # —— 0.3.80 E23 short-selling/holdings vertical (TWELVE faces, EIGHT providers:
+    # uk-fca/nl-afm/ie-cbi/no-ssr/dk-ft(reused legal id)/fi-finsa/se-fi/hk-sfc — the
+    # developed-economy holder-level disclosure family; every source live-re-probed
+    # 2026-11-27, evidence tmp/probe-e23/; provider count 191->198, company faces
+    # 153->165, jurisdictions 37 held) ——
+
+    def uk_fca_short_history(self, *, offset=0, limit=100, holder=None, isin=None,
+                             execution=None, no_cache=None):
+        """company uk_fca_short_history: the FCA daily net-short-positions FULL
+        HISTORY — holder-level xlsx (108,851 rows / 602 holders / 921 ISINs /
+        2012-10-31 onward on probe day; THE DRIFT LAW: census moves, never
+        pinned). THE SHEET-STAMP LAW: as_of is the sheet NAME's date
+        ('Historic Disclosures 10.07.2026') — the file is a full re-publish.
+        THE NO-QUERYSTRING LAW: robots Disallow /*? — bare paths only; the
+        xlsx rides /publication/data/ (CSVs ride /publication/documents/ —
+        THE PATH TWO-SURNAME LAW). THE DUAL-SOURCE LAG LAW: this xlsx trails
+        the aggregated CSVs; recent months are authoritative in
+        uk_fca_short_aggregated."""
+        self._co_only("uk_fca_short_history")
+        r = company.uk_fca.short_history(offset=offset, limit=limit, holder=holder, isin=isin,
+                                         cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="uk_fca_short_history",
+            input={"offset": result["offset"], "limit": result["limit"], **result["filters"]},
+            reason=(f"FCA daily net-short history {result['total']:,} rows "
+                    f"(unfiltered {result['total_unfiltered']:,}; as-of {result['as_of']} — "
+                    "the sheet-stamp full re-publish, holder-level back to 2012-10-31)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('holder')} · {x.get('issuer')} · {x.get('isin')} · "
+                                f"{x.get('net_short_pct')}% · {x.get('position_date')}",
+                       "url": "https://www.fca.org.uk/publication/data/short-positions-daily-update.xlsx"}
+                      for x in rows[:5]],
+            provider_id="uk-fca", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"file": "/publication/data/short-positions-daily-update.xlsx"}},
+        )
+
+    def uk_fca_short_aggregated(self, *, scope="current", execution=None, no_cache=None):
+        """company uk_fca_short_aggregated: the FCA aggregated net-short CSVs —
+        scope=current (431 rows on probe day: per-ISIN aggregated LIVE net
+        short) or scope=historic (11,700 rows: positions that went historical;
+        starts at the 2026-05-01 PS26/5 regime change — THE PS26/5 ERA BREAK:
+        earlier eras live only in uk_fca_short_history). Rows carry upstream
+        columns verbatim (utf-8-sig BOM stripped, DD/MM/YYYY as published).
+        THE DUAL-SOURCE LAG LAW: these CSVs run AHEAD of the daily xlsx."""
+        self._co_only("uk_fca_short_aggregated")
+        r = company.uk_fca.short_aggregated(scope=scope, cache=self._c._cache,
+                                            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="uk_fca_short_aggregated",
+            input={"scope": result["scope"]},
+            reason=(f"FCA aggregated net-short {result['scope']} — {result['total']:,} rows "
+                    + ("(the PS26/5-era historical book, 2026-05-01 onward)" if result["scope"] == "historic"
+                       else "(the live per-ISIN aggregate)")),
+            result=result,
+            evidence=[{"quote": " | ".join(str(v) for v in x.values()),
+                       "url": "https://www.fca.org.uk/publication/documents/"
+                              + ("aggregated-historic" if result["scope"] == "historic" else "aggregated-current")
+                              + "-net-short-positions.csv"} for x in rows[:5]],
+            provider_id="uk-fca", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"csv": result["scope"]}},
+        )
+
+    def uk_fca_short_reportable(self, execution=None, no_cache=None):
+        """company uk_fca_short_reportable: the UK reportable shares list — the
+        universe of shares EXEMPT from the short-selling ban (Share ISIN x
+        Company x Date added x Main/Other class; 1,365 rows on probe day). The
+        short-selling universe anchor for the whole UK short column. Columns
+        verbatim, BOM stripped."""
+        self._co_only("uk_fca_short_reportable")
+        r = company.uk_fca.short_reportable(cache=self._c._cache,
+                                            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="uk_fca_short_reportable",
+            input={},
+            reason=f"UK reportable shares list — {result['total']:,} exempt ISINs (the ban-exempt universe)",
+            result=result,
+            evidence=[{"quote": " | ".join(str(v) for v in x.values()),
+                       "url": "https://www.fca.org.uk/publication/documents/uk-reportable-shares-list.csv"}
+                      for x in rows[:5]],
+            provider_id="uk-fca", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"csv": "uk-reportable-shares-list"}},
+        )
+
+    def nl_afm_short_positions(self, *, scope="actueel", offset=0, limit=100,
+                               holder=None, isin=None, execution=None, no_cache=None):
+        """company nl_afm_short_positions: AFM net short positions — scope=actueel
+        (the live register, 737 rows on probe day) or scope=historie (the full
+        disclosure history, 21,949 rows). THE GUID-IDENTITY LAW: every register
+        is the same /export.aspx?type={GUID}&format=csv endpoint — the GUID is
+        the register's identity. THE FOOTER-STAMP LAW: each file ends with a
+        one-field 'Datum laatste update' row — stripped, the stamp rides as
+        updated_at. THE DUAL-FORM LAW: csv form only (xml serves US-style
+        dates). Rows {holder, issuer, isin, net_short_position,
+        position_date} — dot-decimal percent, ISO dates; holder names carry
+        commas ('AQR Capital Management, LLC') — semicolon csv, never
+        comma-split."""
+        self._co_only("nl_afm_short_positions")
+        r = company.nl_afm.short_positions(scope=scope, offset=offset, limit=limit,
+                                           holder=holder, isin=isin,
+                                           cache=self._c._cache,
+                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="nl_afm_short_positions",
+            input={"scope": result["scope"], "offset": result["offset"], "limit": result["limit"],
+                   **result["filters"]},
+            reason=(f"AFM net short {result['scope']} — {result['total']:,} rows "
+                    f"({'live register' if result['scope'] == 'actueel' else 'full disclosure history'}; "
+                    f"updated_at {result['updated_at']})"),
+            result=result,
+            evidence=[{"quote": f"{x.get('holder')} · {x.get('issuer')} · {x.get('isin')} · "
+                                f"{x.get('net_short_position')} · {x.get('position_date')}",
+                       "url": "https://www.afm.nl/export.aspx"} for x in rows[:5]],
+            provider_id="nl-afm", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"register": f"short-{result['scope']}"}},
+        )
+
+    def nl_afm_substantial_holdings(self, *, offset=0, limit=50, kvk=None, issuer=None,
+                                    execution=None, no_cache=None):
+        """company nl_afm_substantial_holdings: the AFM substantial-holdings
+        register (kapitaalbelang) — 311,091 rows x 23 Dutch columns on probe
+        day (114 MB; TTL 7d, sliced client-side). THE COMMA-PERCENT LAW:
+        percentage columns are Dutch-formatted ('4,73 %') — carried verbatim,
+        never floated. Kvk-nr is the register key; --kvk exact / --issuer
+        substring filter before the offset/limit slice."""
+        self._co_only("nl_afm_substantial_holdings")
+        r = company.nl_afm.substantial_holdings(offset=offset, limit=limit, kvk=kvk, issuer=issuer,
+                                                cache=self._c._cache,
+                                                no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="nl_afm_substantial_holdings",
+            input={"offset": result["offset"], "limit": result["limit"], **result["filters"]},
+            reason=(f"AFM substantial holdings — {result['total']:,} rows after filters "
+                    f"({result['updated_at']}; 23 verbatim Dutch columns, comma-percent law)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('Meldingsplichtige')} · {x.get('Uitgevende instelling')} · "
+                                f"KvK {x.get('Kvk-nr')} · {x.get('Totale deelneming')}",
+                       "url": "https://www.afm.nl/export.aspx"} for x in rows[:5]],
+            provider_id="nl-afm", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"register": "substantial-holdings"}},
+        )
+
+    def nl_afm_directors_dealings(self, *, offset=0, limit=100, issuer=None,
+                                  execution=None, no_cache=None):
+        """company nl_afm_directors_dealings: the AFM directors' dealings
+        register (koppositie transacties) — 9,645 rows on probe day, upstream
+        Dutch columns verbatim (Transactie / Uitgevende instelling /
+        Meldingsplichtige / MeldingsPlichtigeAchternaam family). --issuer
+        substring filter; offset/limit slice after filtering."""
+        self._co_only("nl_afm_directors_dealings")
+        r = company.nl_afm.directors_dealings(offset=offset, limit=limit, issuer=issuer,
+                                              cache=self._c._cache,
+                                              no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="nl_afm_directors_dealings",
+            input={"offset": result["offset"], "limit": result["limit"], **result["filters"]},
+            reason=(f"AFM directors' dealings — {result['total']:,} rows after filters "
+                    f"({result['updated_at']})"),
+            result=result,
+            evidence=[{"quote": f"{x.get('Transactie')} · {x.get('Uitgevende instelling')} · "
+                                f"{x.get('Meldingsplichtige')}",
+                       "url": "https://www.afm.nl/export.aspx"} for x in rows[:5]],
+            provider_id="nl-afm", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"register": "directors-dealings"}},
+        )
+
+    def ie_cbi_short_positions(self, *, scope="current", offset=0, limit=100,
+                               holder=None, isin=None, execution=None, no_cache=None):
+        """company ie_cbi_short_positions: the CBI table of significant net
+        short positions — scope=current (51 rows on probe day) or
+        scope=historical (563). THE SFVRSN ROLL LAW: the xlsx href's Sitecore
+        token rolls on every republish (973->977 within the probe week) — the
+        page is re-scraped each call and the full href rides the fetch; pinned
+        tokens serve stale data forever. THE FRACTION-UNIT TRAP: the '%'
+        column stores a FRACTION (0.006 = 0.6%) — rows carry net_short_position
+        (raw) AND net_short_pct (x100). THE STALE-TITLE LAW: the Historical
+        tab's in-sheet title still says 'Current' — the TAB NAME is the scope
+        truth."""
+        self._co_only("ie_cbi_short_positions")
+        r = company.ie_cbi.short_positions(scope=scope, offset=offset, limit=limit,
+                                           holder=holder, isin=isin,
+                                           cache=self._c._cache,
+                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="ie_cbi_short_positions",
+            input={"scope": result["scope"], "offset": result["offset"], "limit": result["limit"],
+                   **result["filters"]},
+            reason=(f"CBI significant net-short {result['scope']} — {result['total']} rows "
+                    f"(sfvrsn {result['sfvrsn']}; fraction-unit percent law surfaced)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('holder')} · {x.get('issuer')} · {x.get('isin')} · "
+                                f"{x.get('net_short_pct')}% ({x.get('net_short_position')} raw) · {x.get('position_date')}",
+                       "url": "https://www.centralbank.ie/regulation/industry-market-sectors/"
+                              "securities-markets/short-selling-regulation/public-net-short-positions"}
+                      for x in rows[:5]],
+            provider_id="ie-cbi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"xlsx": f"sfvrsn={result['sfvrsn']}"}},
+        )
+
+    def no_ssr_short_positions(self, *, form="holders", offset=0, limit=100,
+                               holder=None, isin=None, execution=None, no_cache=None):
+        """company no_ssr_short_positions: the Norwegian short sale register
+        (OpenAPI v2). form=holders — instruments json flattened through THE
+        SCHEMA-DRIFT LAW nest (instrument->events->activePositions; the
+        remembered v1 shape is gone): 10,521 positions x 127 holders on probe
+        day; THE CASE-DUPLICATE LAW: holder names verbatim in both cases
+        ('AQR CAPITAL' vs 'AQR Capital'). form=aggregate — export-csv
+        per-instrument daily aggregates (3,463 rows; THE US-DATE LAW:
+        MM/DD/YYYY as shipped). THE 24-MONTH WINDOW LAW: rolling window, not
+        an archive — full history lives in the FCA/NL faces."""
+        self._co_only("no_ssr_short_positions")
+        r = company.no_ssr.short_positions(form=form, offset=offset, limit=limit,
+                                           holder=holder, isin=isin,
+                                           cache=self._c._cache,
+                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="no_ssr_short_positions",
+            input={"form": result["form"], "offset": result["offset"], "limit": result["limit"],
+                   **result["filters"]},
+            reason=(f"Norwegian short sale register {result['form']} — {result['total']:,} rows "
+                    + ("(holder-level via the v2 events nest)" if result["form"] == "holders"
+                       else "(per-instrument daily aggregates, US dates)")),
+            result=result,
+            evidence=[{"quote": (f"{x.get('holder')} · {x.get('issuer')} · {x.get('isin')} · "
+                                 f"{x.get('short_pct')}% · {x.get('date')}" if result["form"] == "holders"
+                                else " | ".join(str(v) for v in x.values())),
+                       "url": "https://ssr.finanstilsynet.no/api/v2/instruments"} for x in rows[:5]],
+            provider_id="no-ssr", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": f"/api/v2/{'instruments' if result['form'] == 'holders' else 'instruments/export-csv'}"}},
+        )
+
+    def dk_ft_short_positions(self, *, offset=0, limit=100, holder=None, isin=None,
+                              status=None, execution=None, no_cache=None):
+        """company dk_ft_short_positions: the Danish published net short
+        positions — HOLDER-LEVEL full history (9,328 rows in the 2026-10
+        file; history back to 2012-11-01 rides the same monthly file). THE
+        MONTHLY-FILE LAW: the theme page lists exactly the two most recent
+        month-stamped -ss-over-05-pct.xlsx files; the page is re-scraped and
+        the latest href rides the fetch (new month = new cache entry). THE
+        INDEX-MAP LAW: 9 columns map by position (header strings differ per
+        language sheet). THE COMMA-DECIMAL LAW: '1,47' -> 1.47 float plus the
+        raw. Provider id dk-ft is REUSED from the legal domain (one host one
+        politeness bucket beats domain purity)."""
+        self._co_only("dk_ft_short_positions")
+        r = company.dk_ft.short_positions(offset=offset, limit=limit, holder=holder,
+                                                isin=isin, status=status,
+                                                cache=self._c._cache,
+                                                no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="dk_ft_short_positions",
+            input={"offset": result["offset"], "limit": result["limit"], **result["filters"]},
+            reason=(f"Danish net short positions — {result['total']:,} rows after filters "
+                    f"(file month {result['file_month']}; dual-CVR + comma-decimal laws surfaced)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('holder')} · {x.get('issuer')} · {x.get('isin')} · "
+                                f"{x.get('short_pct')}% · {x.get('date')} · {x.get('status')}",
+                       "url": "https://www.finanstilsynet.dk/finansielle-temaer/kapitalmarked/"
+                              "short-selling/offentliggjorte-korte-nettopositioner"} for x in rows[:5]],
+            provider_id="dk-ft", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"xlsx": result["file_month"]}},
+        )
+
+    def fi_finsa_short_positions(self, *, scope="current", offset=0, limit=100,
+                                 execution=None, no_cache=None):
+        """company fi_finsa_short_positions: the Finnish net short positions
+        register — scope=current (the live register, 32 rows on probe day) or
+        scope=all (full holder-level history, 11,059 rows back to 2013). THE
+        PAYLOAD-SHAPE GATE: the datatable endpoint answers only the faithful
+        DataTables server-side state (NAMED column keys + per-column
+        searchable/orderable/search sub-fields + global search + order +
+        draw/start/length + X-Requested-With) — numeric column keys or a bare
+        payload get HTTP 500; no cookie/Referer needed, honest UA passes. THE
+        NATIVE-PAGING LAW: offset/limit map straight onto start/length — the
+        SERVER pages; total rides recordsTotal. Percent values are honest
+        floats (0.51 = 0.51% — contrast the IE fraction trap)."""
+        self._co_only("fi_finsa_short_positions")
+        r = company.fi_finsa.short_positions(scope=scope, offset=offset, limit=limit,
+                                             cache=self._c._cache,
+                                             no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="fi_finsa_short_positions",
+            input={"scope": result["scope"], "offset": result["offset"], "limit": result["limit"]},
+            reason=(f"Finnish net short {result['scope']} — {result['total']:,} rows "
+                    f"({'live register' if result['scope'] == 'current' else 'full history back to 2013'}; "
+                    "server-paged DataTables)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('positionHolder')} · {x.get('issuerName')} · {x.get('isinCode')} · "
+                                f"{x.get('netShortPositionInPercent')}% · {x.get('positionDate')}",
+                       "url": "https://www.finanssivalvonta.fi/api/shortselling/datatable/"
+                              + result["scope"]} for x in rows[:5]],
+            provider_id="fi-finsa", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"datatable": result["scope"]}},
+        )
+
+    def se_fi_short_positions(self, *, offset=0, limit=100, issuer=None, lei=None,
+                              execution=None, no_cache=None):
+        """company se_fi_short_positions: the Swedish net-short AGGREGATE —
+        one row per issuer {issuer, lei, latest_position_date,
+        sum_short_pct} (333 LEIs on probe day; THE COMMA-DECIMAL LAW: '0,56 %'
+        -> 0.56 plus the raw). THE DEAD-ROUTE LAW: the page still renders
+        ~333 Emittent?id={LEI} hrefs but the holder-level detail behind them
+        404s SERVER-SIDE on every variant after FI.SE's re-platform — this
+        face ships the server-rendered aggregate table only; holder-level is
+        excluded until the route returns (re-probe on bumps). Provider is
+        fi.se (Sweden) — not Finland."""
+        self._co_only("se_fi_short_positions")
+        r = company.se_fi.short_positions(offset=offset, limit=limit, issuer=issuer, lei=lei,
+                                          cache=self._c._cache,
+                                          no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="se_fi_short_positions",
+            input={"offset": result["offset"], "limit": result["limit"], **result["filters"]},
+            reason=(f"Swedish net-short aggregate — {result['total']} issuers after filters "
+                    "(server-rendered table; holder detail dead upstream, aggregate only)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('issuer')} · {x.get('lei')} · {x.get('latest_position_date')} · "
+                                f"{x.get('sum_short_pct')}%",
+                       "url": "https://www.fi.se/en/vara-register/fis-marknadsregister/blankning/net-short-positions/"}
+                      for x in rows[:5]],
+            provider_id="se-fi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"page": "/en/vara-register/fis-marknadsregister/blankning/net-short-positions/"}},
+        )
+
+    def hk_sfc_short_positions(self, *, date=None, offset=0, limit=100, stock_code=None,
+                               execution=None, no_cache=None):
+        """company hk_sfc_short_positions: the SFC aggregated reportable short
+        positions for one weekly file — --date YYYYMMDD picks any file in the
+        index (default: the NEWEST — THE NEWEST-FIRST LAW: the index lists
+        newest first, the pick is the max date token, never the last href;
+        742 weekly files = full history back to 2012-08-31). THE
+        DETERMINISTIC-URL LAW: the CSV lives at /-/media/EN/pdf/spr/{Y}/{M}/{D}/
+        Short_Position_Reporting_Aggregated_Data_{YYYYMMDD}.csv and the ?rev=
+        buster is omittable. THE AGGREGATED-ONLY LAW: HK holder-level detail
+        is legally confidential — this is the whole public surface. Rows
+        {date, stock_code (NO leading zeros, verbatim string), stock_name,
+        shares, value_hkd}; DD/MM/YYYY dates as shipped."""
+        self._co_only("hk_sfc_short_positions")
+        r = company.hk_sfc.short_positions(date=date, offset=offset, limit=limit,
+                                           stock_code=stock_code,
+                                           cache=self._c._cache,
+                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="hk_sfc_short_positions",
+            input={"date": result["date"], "offset": result["offset"], "limit": result["limit"],
+                   **result["filters"]},
+            reason=(f"SFC aggregated short positions {result['date']} — {result['total']:,} rows "
+                    f"(index window {result['window']['first']}..{result['window']['last']}, "
+                    f"{result['window']['files']} weekly files)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('stock_code')} {x.get('stock_name')} · "
+                                f"{x.get('shares')} sh · HK$ {x.get('value_hkd')} · {x.get('date')}",
+                       "url": "https://www.sfc.hk/en/Regulatory-functions/Market/Short-position-reporting/"
+                              "Aggregated-reportable-short-positions-of-specified-shares"} for x in rows[:5]],
+            provider_id="hk-sfc", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"csv": result["date"]}},
+        )
+
+
+    # ── 0.3.81 E24 TW dual-exchange batch (TW the 38th jurisdiction; four providers
+    # tw-mops/tw-tpex-openapi/tw-twse/tw-twse-openapi, all ssl='relaxed' — transport
+    # extension 12 for THE SKI-LESS CERT LAW) ──
+
+    def tw_mops_company_search(self, *, keyword, execution=None, no_cache=None):
+        """company tw_mops_company_search: the MOPS company keyword search —
+        resolves a code or name fragment to full company names with
+        board/industry grouping and the SPA route. THE SECURITY-STUB
+        PERIMETER: only the Vue-SPA /mops/api/* JSON gateway on the main
+        host is live and keyless (the robots.txt itself answers an 833B
+        WAF stub — a gate, not a declaration; the legacy Struts tree on
+        mopsov is robots-disallowed, never touched)."""
+        self._co_only("tw_mops_company_search")
+        r = company.tw_mops.company_search(keyword=keyword,
+                                           cache=self._c._cache,
+                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        groups = result["groups"]
+        n = sum(len(g.get("data") or []) for g in groups)
+        ev = [{"quote": str(x.get("result", ""))[:160],
+               "url": "https://mops.twse.com.tw/mops/api/KeywordsQuery"}
+              for g in groups[:3] for x in (g.get("data") or [])[:2]]
+        if not ev:
+            ev = [{"quote": "gateway ok (group shape carried verbatim; no rows quoted)",
+                   "url": "https://mops.twse.com.tw/mops/api/KeywordsQuery"}]
+        return self._flat_env(
+            tool="tw_mops_company_search",
+            input={"keyword": result["keyword"]},
+            reason=(f"MOPS keyword '{result['keyword']}' — {len(groups)} group(s), {n} company row(s) "
+                    "(board/industry grouped, SPA route carried per row)"),
+            result=result,
+            evidence=ev,
+            provider_id="tw-mops", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"gateway": "KeywordsQuery"}},
+        )
+
+    def tw_mops_material_info_stream(self, *, market="sii", execution=None, no_cache=None):
+        """company tw_mops_material_info_stream: today's TW material
+        information disclosures (TW's TDnet) — market sii=listed /
+        otc=OTC-quoted. THE SAME-DAY LAW: the endpoint answers ONLY the
+        current trading day, no date parameter exists — a missed day is
+        gone forever (harvest-side daily archiving obligation after
+        close). THE DETAIL-404 BOUNDARY: each row's url.parameters are
+        carried verbatim as join keys only — the detail endpoint 302s to
+        a 404 keyless. THE SKI-LESS CERT LAW: the host's certificate
+        lacks the Subject Key Identifier extension; curl even fails the
+        POST handshake (schannel exit 35) — the urllib relaxed channel
+        is the only working stack."""
+        self._co_only("tw_mops_material_info_stream")
+        r = company.tw_mops.material_info_stream(market=market,
+                                                 cache=self._c._cache,
+                                                 no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="tw_mops_material_info_stream",
+            input={"market": result["market"]},
+            reason=(f"MOPS material-info stream market={result['market']} — {result['count']} row(s) today "
+                    f"(server {result['server_datetime']}; current trading day only)"),
+            result=result,
+            evidence=[{"quote": (f"{x.get('time', '')} {x.get('companyAbbreviation', '')} · "
+                                 + str(x.get("subject", "")).replace("\r\n", " ")[:90]),
+                       "url": "https://mops.twse.com.tw/mops/api/home_page/t05sr01_1"} for x in rows[:5]],
+            provider_id="tw-mops", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"stream": "t05sr01_1"}},
+        )
+
+    def tw_tpex_company_profiles(self, *, market="otc", offset=0, limit=20,
+                                 execution=None, no_cache=None):
+        """company tw_tpex_company_profiles: the TPEx company profile
+        register — mopsfin_t187ap03 (899 OTC + 377 emerging rows on probe
+        day), the OTC/emerging identity spine. THE ENGLISH-SHELL LAW:
+        this host wraps the same t187ap registers in an English outer
+        shell (Date / SecuritiesCompanyCode / CompanyName) while the
+        line-items stay Chinese — keys carried verbatim. THE NO-PARAM
+        SNAPSHOT LAW: zero-parameter latest-period snapshot (ROC dates
+        ride the rows)."""
+        self._co_only("tw_tpex_company_profiles")
+        r = company.tw_tpex_openapi.company_profiles(market=market, offset=offset, limit=limit,
+                                                     cache=self._c._cache,
+                                                     no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        code = {"otc": "O", "emerging": "R"}[result["market"]]
+        return self._flat_env(
+            tool="tw_tpex_company_profiles",
+            input={"market": result["market"], "offset": result["offset"], "limit": result["limit"]},
+            reason=(f"TPEx company profiles market={result['market']} — {result['total']:,} rows "
+                    "(English outer shell, snapshot register)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('SecuritiesCompanyCode', '')} {x.get('CompanyName', '')}",
+                       "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_" + code} for x in rows[:5]],
+            provider_id="tw-tpex-openapi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"openapi": "mopsfin_t187ap03_" + code}},
+        )
+
+    def tw_tpex_director_holdings(self, *, market="otc", company=None, offset=0, limit=20,
+                                  execution=None, no_cache=None):
+        """company tw_tpex_director_holdings: TPEx director/supervisor
+        shareholdings — mopsfin_t187ap11 (17,658 OTC + 6,947 emerging
+        rows on probe day): company x title x name x
+        shares-at-appointment x current-shares x pledged, the monthly
+        positional-holdings snapshot (names are register facts, carried
+        verbatim). --company filter client-side, slice after filtering."""
+        self._co_only("tw_tpex_director_holdings")
+        from . import tw_tpex_openapi as _eng  # the company kwarg shadows the package import (line 11) — engine via local import
+        r = _eng.director_holdings(market=market, company=company,
+                                   offset=offset, limit=limit,
+                                   cache=self._c._cache,
+                                   no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        code = {"otc": "O", "emerging": "R"}[result["market"]]
+        return self._flat_env(
+            tool="tw_tpex_director_holdings",
+            input={"market": result["market"], "offset": result["offset"], "limit": result["limit"],
+                   **result["filters"]},
+            reason=(f"TPEx director/supervisor holdings market={result['market']} — {result['total']:,} rows "
+                    f"after filters (monthly insider-holdings + pledge register)"),
+            result=result,
+            evidence=[{"quote": " · ".join(str(v) for v in list(x.values())[:5]),
+                       "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap11_" + code} for x in rows[:5]],
+            provider_id="tw-tpex-openapi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"openapi": "mopsfin_t187ap11_" + code}},
+        )
+
+    def tw_tpex_financials(self, *, statement="income", market="otc", industry="ci",
+                           offset=0, limit=20, execution=None, no_cache=None):
+        """company tw_tpex_financials: TPEx quarterly financial statements
+        — mopsfin_t187ap06 (income) / ap07 (balance) per industry, market
+        O=OTC / U=emerging financials (THE MARKET-CODE LAW: the _X
+        public-offering layer lives on the TWSE host only — a bare _X
+        path here answers the 404 HTML page). THE KEY-STYLE SOFTENING
+        LAW: the English shell drifts per face (ap06 answers Year/Season
+        where ap07 answers the Chinese year/season keys for the same
+        cells) — carried verbatim, never assumed. THE ROW-IDENTITY LAW:
+        06/07 answer identical row counts per industry (892+892 OTC ci
+        on probe day) — a cross-check anchor, never pinned."""
+        self._co_only("tw_tpex_financials")
+        r = company.tw_tpex_openapi.financials(statement=statement, market=market, industry=industry,
+                                               offset=offset, limit=limit,
+                                               cache=self._c._cache,
+                                               no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        url = ("https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap"
+               + {"income": "06", "balance": "07"}[result["statement"]]
+               + "_" + {"otc": "O", "emerging": "U"}[result["market"]]
+               + "_" + result["industry"])
+        return self._flat_env(
+            tool="tw_tpex_financials",
+            input={"statement": result["statement"], "market": result["market"],
+                   "industry": result["industry"], "offset": result["offset"], "limit": result["limit"]},
+            reason=(f"TPEx {result['statement']} statement market={result['market']} "
+                    f"industry={result['industry']} — {result['total']:,} rows (latest-quarter snapshot, "
+                    "06/07 row-identity cross-check)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('CompanyName', '')} · {x.get('Year') or x.get('年度') or ''}",
+                       "url": url} for x in rows[:5]],
+            provider_id="tw-tpex-openapi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"openapi": url.rsplit("/", 1)[1]}},
+        )
+
+    def tw_tpex_foreign_holdings(self, *, offset=0, limit=20, execution=None, no_cache=None):
+        """company tw_tpex_foreign_holdings: the TPEx foreign & mainland
+        ownership ranking — tpex_3insti_qfii, the FULL market table (900
+        rows on probe day; the www face caps at top-400): rank /
+        securities code / shares issued / available-to-foreign-invest /
+        currently-held / percentage, verbatim. A holdings STOCK register
+        — the trading-flow siblings (net buy/sell) are market data and
+        stay out of the SDK by the market-data red line."""
+        self._co_only("tw_tpex_foreign_holdings")
+        r = company.tw_tpex_openapi.foreign_holdings(offset=offset, limit=limit,
+                                                     cache=self._c._cache,
+                                                     no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="tw_tpex_foreign_holdings",
+            input={"offset": result["offset"], "limit": result["limit"]},
+            reason=(f"TPEx foreign/mainland holdings ranking — {result['total']:,} rows "
+                    "(full market, not the www top-400)"),
+            result=result,
+            evidence=[{"quote": (f"#{x.get('Rank', '')} {x.get('SecuritiesCompanyCode', '')} "
+                                 f"{x.get('CompanyName', '')}"),
+                       "url": "https://www.tpex.org.tw/openapi/v1/tpex_3insti_qfii"} for x in rows[:5]],
+            provider_id="tw-tpex-openapi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"openapi": "tpex_3insti_qfii"}},
+        )
+
+    def tw_twse_company_profiles(self, *, layer="listed", offset=0, limit=20,
+                                 execution=None, no_cache=None):
+        """company tw_twse_company_profiles: the TWSE company profile
+        register — t187ap03 (1,098 listed / 301 public-offering rows on
+        probe day) with the 8-digit tax id, chairman, general manager,
+        spokesperson, address, industry code: the identity spine the FIA
+        tax register joins on. Chinese keys carried verbatim. THE
+        X-ONLY-FINANCIALS LAW: the X code is real on the financial
+        paths only — ap03_X answers the HTML page (probed), so profiles
+        expose listed/public alone."""
+        self._co_only("tw_twse_company_profiles")
+        r = company.tw_twse_openapi.company_profiles(layer=layer, offset=offset, limit=limit,
+                                                     cache=self._c._cache,
+                                                     no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        code = {"listed": "L", "public": "P"}[result["layer"]]
+        return self._flat_env(
+            tool="tw_twse_company_profiles",
+            input={"layer": result["layer"], "offset": result["offset"], "limit": result["limit"]},
+            reason=(f"TWSE company profiles layer={result['layer']} — {result['total']:,} rows "
+                    "(identity spine: tax id + officers + address)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('公司代號', '')} {x.get('公司名稱', '')}",
+                       "url": "https://openapi.twse.com.tw/v1/opendata/t187ap03_" + code} for x in rows[:5]],
+            provider_id="tw-twse-openapi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"openapi": "t187ap03_" + code}},
+        )
+
+    def tw_twse_delisted(self, *, start=None, end=None, offset=0, limit=20,
+                         execution=None, no_cache=None):
+        """company tw_twse_delisted: the TWSE terminated-listing register
+        — the full 2001-2026 delisting history in one shot (266 rows on
+        probe day, newest first). ROC dates ('115/11/18') carried
+        verbatim, never converted. --start/--end YYYYMMDD window
+        (defaults 20010101..20261231); offset/limit slice client-side."""
+        self._co_only("tw_twse_delisted")
+        r = company.tw_twse.delisted(start=start, end=end, offset=offset, limit=limit,
+                                     cache=self._c._cache,
+                                     no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="tw_twse_delisted",
+            input={"start": result["params"]["startDate"], "end": result["params"]["endDate"],
+                   "offset": result["offset"], "limit": result["limit"]},
+            reason=(f"TWSE terminated listings — {result['total']:,} rows in window "
+                    f"{result['params']['startDate']}..{result['params']['endDate']} (25-year history, "
+                    "one shot)"),
+            result=result,
+            evidence=[{"quote": " · ".join(str(v) for v in list(x.values())[:5]),
+                       "url": "https://www.twse.com.tw/rwd/zh/company/suspendListing"} for x in rows[:5]],
+            provider_id="tw-twse", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"rwd": "suspendListing"}},
+        )
+
+    def tw_twse_director_holdings(self, *, company=None, offset=0, limit=20,
+                                  execution=None, no_cache=None):
+        """company tw_twse_director_holdings: TWSE director/supervisor
+        shareholdings — t187ap11_L (27,501 rows, 10.4 MB on probe day):
+        company x title x name x shares-at-appointment x current-shares
+        x pledged-shares/ratio (the insider pledge column) — the
+        statutory monthly disclosure of positional holdings (names are
+        register facts, carried verbatim). THE TRAILING-SPACE-KEY LAW:
+        upstream keys arrive with stray trailing spaces — stripped in
+        shaping. --company filter client-side."""
+        self._co_only("tw_twse_director_holdings")
+        from . import tw_twse_openapi as _eng  # the company kwarg shadows the package import (line 11) — engine via local import
+        r = _eng.director_holdings(company=company, offset=offset, limit=limit,
+                                   cache=self._c._cache,
+                                   no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="tw_twse_director_holdings",
+            input={"offset": result["offset"], "limit": result["limit"], **result["filters"]},
+            reason=(f"TWSE director/supervisor holdings — {result['total']:,} rows after filters "
+                    "(monthly insider-holdings + pledge register, 10.4 MB snapshot)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('公司代號', '')} {x.get('姓名', '')} {x.get('職稱', '')}",
+                       "url": "https://openapi.twse.com.tw/v1/opendata/t187ap11_L"} for x in rows[:5]],
+            provider_id="tw-twse-openapi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"openapi": "t187ap11_L"}},
+        )
+
+    def tw_twse_dividends(self, *, company=None, offset=0, limit=20,
+                          execution=None, no_cache=None):
+        """company tw_twse_dividends: the TWSE dividend register —
+        t187ap45 (1,280 rows on probe day): dividend year / period /
+        board & shareholders-meeting dates, per-distribution cash/stock
+        lines with the resolution (proposed) progress status.
+        --company filter client-side."""
+        self._co_only("tw_twse_dividends")
+        from . import tw_twse_openapi as _eng  # the company kwarg shadows the package import (line 11) — engine via local import
+        r = _eng.dividends(company=company, offset=offset, limit=limit,
+                           cache=self._c._cache,
+                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="tw_twse_dividends",
+            input={"offset": result["offset"], "limit": result["limit"], **result["filters"]},
+            reason=(f"TWSE dividend register — {result['total']:,} rows after filters "
+                    "(cash/stock distributions with resolution progress)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('公司代號', '')} {x.get('公司名稱', '')} · {x.get('股利年度', '')}",
+                       "url": "https://openapi.twse.com.tw/v1/opendata/t187ap45_L"} for x in rows[:5]],
+            provider_id="tw-twse-openapi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"openapi": "t187ap45_L"}},
+        )
+
+    def tw_twse_financials(self, *, statement="income", layer="listed", industry="ci",
+                           offset=0, limit=20, execution=None, no_cache=None):
+        """company tw_twse_financials: TWSE quarterly financial statements
+        — t187ap06 (income) / t187ap07 (balance) per industry
+        (basi/bd/ci/fh/ins/mim), layer listed / public (X = currently
+        an honest EMPTY TEMPLATE — one all-blank row). THE NO-PARAM
+        SNAPSHOT LAW: latest quarter only, no history parameter exists
+        (ROC dates ride the rows). THE ROW-IDENTITY LAW: 06/07 answer
+        identical row counts per industry (1,053+1,053 ci on probe day)
+        — a cross-check anchor, never pinned. Full Chinese statement
+        line-items verbatim."""
+        self._co_only("tw_twse_financials")
+        r = company.tw_twse_openapi.financials(statement=statement, layer=layer, industry=industry,
+                                               offset=offset, limit=limit,
+                                               cache=self._c._cache,
+                                               no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        url = ("https://openapi.twse.com.tw/v1/opendata/t187ap"
+               + {"income": "06", "balance": "07"}[result["statement"]] + "_"
+               + ("L" if result["layer"] == "listed" else "X") + "_" + result["industry"])
+        return self._flat_env(
+            tool="tw_twse_financials",
+            input={"statement": result["statement"], "layer": result["layer"],
+                   "industry": result["industry"], "offset": result["offset"], "limit": result["limit"]},
+            reason=(f"TWSE {result['statement']} statement layer={result['layer']} "
+                    f"industry={result['industry']} — {result['total']:,} rows (latest-quarter snapshot, "
+                    "06/07 row-identity cross-check)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('公司代號', '')} {x.get('公司名稱', '')}",
+                       "url": url} for x in rows[:5]],
+            provider_id="tw-twse-openapi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"openapi": url.rsplit("/", 1)[1]}},
+        )
+
+    def tw_twse_listed_universe(self, *, date=None, offset=0, limit=20,
+                                execution=None, no_cache=None):
+        """company tw_twse_listed_universe: the TWSE listed-universe +
+        foreign-ownership face — MI_QFIIS answers the whole listed board
+        (1,375 rows x 12 columns on probe day; drifts daily) with ISIN,
+        issued shares and the foreign/mainland holding stock and ratio
+        columns in one shot. THE ALLBUT0999 LAW: selectType=ALL is a
+        decoy (stat OK, zero rows); ALLBUT0999 is the universe. THE
+        SAME-DAY WINDOW LAW: without --date the current trading day is
+        served, EMPTY before ~14:00 Taipei (honest empty, not a
+        failure). THE DUAL-SHAPE DRIFT LAW: tables[].data or top-level
+        data — both accepted. Numeric cells arrive as strings with
+        thousands separators, carried verbatim."""
+        self._co_only("tw_twse_listed_universe")
+        r = company.tw_twse.listed_universe(date=date, offset=offset, limit=limit,
+                                            cache=self._c._cache,
+                                            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        sess = result["params"]["date"] or "current (empty before ~14:00 Taipei)"
+        return self._flat_env(
+            tool="tw_twse_listed_universe",
+            input={"date": result["params"]["date"], "offset": result["offset"],
+                   "limit": result["limit"]},
+            reason=(f"TWSE listed universe + foreign holdings — {result['total']:,} rows "
+                    f"(stat {result['stat']}, session {sess})"),
+            result=result,
+            evidence=[{"quote": (f"{x.get('證券代號', '')} {x.get('證券名稱', '')} · ISIN "
+                                 f"{x.get('國際證券編碼', '')} · foreign ratio "
+                                 f"{x.get('全體外資及陸資持股比率', '')}"),
+                       "url": "https://www.twse.com.tw/rwd/zh/fund/MI_QFIIS?response=json&selectType=ALLBUT0999"}
+                      for x in rows[:5]],
+            provider_id="tw-twse", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"rwd": "MI_QFIIS"}},
+        )
+
+    def tw_twse_major_shareholders(self, *, company=None, offset=0, limit=20,
+                                   execution=None, no_cache=None):
+        """company tw_twse_major_shareholders: the TWSE >10% major
+        shareholders register — t187ap02 (1,072 rows on probe day): a
+        NAME-list register (no share counts upstream) of every holder
+        above ten percent, per company. --company filter client-side."""
+        self._co_only("tw_twse_major_shareholders")
+        from . import tw_twse_openapi as _eng  # the company kwarg shadows the package import (line 11) — engine via local import
+        r = _eng.major_shareholders(company=company, offset=offset, limit=limit,
+                                    cache=self._c._cache,
+                                    no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="tw_twse_major_shareholders",
+            input={"offset": result["offset"], "limit": result["limit"], **result["filters"]},
+            reason=(f"TWSE >10% major shareholders — {result['total']:,} rows after filters "
+                    "(name-list register, no share counts upstream)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('公司代號', '')} · {x.get('主要股東名稱', '')}",
+                       "url": "https://openapi.twse.com.tw/v1/opendata/t187ap02_L"} for x in rows[:5]],
+            provider_id="tw-twse-openapi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"openapi": "t187ap02_L"}},
+        )
+
+    def tw_twse_monthly_revenue(self, *, company=None, offset=0, limit=20,
+                                execution=None, no_cache=None):
+        """company tw_twse_monthly_revenue: the TWSE monthly revenue
+        disclosures — t187ap05 (1,091 rows on probe day): current /
+        previous / prior-year-month revenue with MoM and YoY percent,
+        latest-month snapshot (ROC year-month '11510' rides the rows).
+        --company substring/code filter client-side."""
+        self._co_only("tw_twse_monthly_revenue")
+        from . import tw_twse_openapi as _eng  # the company kwarg shadows the package import (line 11) — engine via local import
+        r = _eng.monthly_revenue(company=company, offset=offset, limit=limit,
+                                 cache=self._c._cache,
+                                 no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="tw_twse_monthly_revenue",
+            input={"offset": result["offset"], "limit": result["limit"], **result["filters"]},
+            reason=(f"TWSE monthly revenue — {result['total']:,} rows after filters "
+                    "(MoM + YoY percent, latest-month snapshot)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('公司代號', '')} {x.get('公司名稱', '')} · {x.get('資料年月', '')}",
+                       "url": "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"} for x in rows[:5]],
+            provider_id="tw-twse-openapi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"openapi": "t187ap05_L"}},
+        )
+
+    def tw_twse_remuneration(self, *, table="director_combined", offset=0, limit=20,
+                             execution=None, no_cache=None):
+        """company tw_twse_remuneration: the TWSE remuneration tables —
+        t187ap29 A/B/C/D. THE ap29 TRAP LAW: the bare unsuffixed path
+        answers 200 with an HTML page, never JSON — only the four
+        suffixed tables are real. director=980; supervisor=1 (the
+        supervisor institution is extinct since the 2019 company-law
+        reform — one sole survivor); director_combined=998 THE TRUE
+        TOTAL (director pay plus the same persons' employee pay, ~2.2x
+        where directors dual-hat); supervisor_combined=1.
+        Company-level aggregates, no individual names; annual
+        snapshot."""
+        self._co_only("tw_twse_remuneration")
+        r = company.tw_twse_openapi.remuneration(table=table, offset=offset, limit=limit,
+                                                 cache=self._c._cache,
+                                                 no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        code = {"director": "A", "supervisor": "B",
+                "director_combined": "C", "supervisor_combined": "D"}[result["table"]]
+        return self._flat_env(
+            tool="tw_twse_remuneration",
+            input={"table": result["table"], "offset": result["offset"], "limit": result["limit"]},
+            reason=(f"TWSE remuneration table {result['table']} — {result['total']:,} rows "
+                    "(company-level aggregates; the bare unsuffixed path is an HTML trap, "
+                    "A/B/C/D only)"),
+            result=result,
+            evidence=[{"quote": " · ".join(str(v) for v in list(x.values())[:5]),
+                       "url": "https://openapi.twse.com.tw/v1/opendata/t187ap29_" + code + "_L"}
+                      for x in rows[:5]],
+            provider_id="tw-twse-openapi", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"openapi": "t187ap29_" + code + "_L"}},
+        )
+
+    # —— 0.3.83 E26 LuxSE registers (LU the 39th jurisdiction; sitemap family +
+    # ld+json detail cards on www.luxse.com) ——
+
+    def lu_luxse_indices(self, *, offset=0, limit=20, execution=None, no_cache=None):
+        """company lu_luxse_indices: the LuxSE index enumeration — /sitemap/INDICE/0.xml,
+        43 index pages on probe day. Identity rows only; index VALUES are quote data
+        and stay out (the red line)."""
+        self._co_only("lu_luxse_indices")
+        from . import lu_luxse as _eng
+        r = _eng.indices_raw(offset=offset, limit=limit, cache=self._c._cache,
+                             no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="lu_luxse_indices",
+            input={"offset": result["offset"], "limit": result["limit"]},
+            reason=(f"LuxSE index enumeration — {result['total']:,} index pages from "
+                    "/sitemap/INDICE/0.xml (the sitemap-is-the-universe law: the "
+                    "family page IS the register; no index query exists). Identity "
+                    "rows only — index values are quote data and stay out."),
+            result=result,
+            evidence=[{"quote": f"luxse-index/{x.get('index_id')} · lastmod {x.get('lastmod') or '—'}",
+                       "url": x.get("url")} for x in rows[:5]],
+            provider_id="lu-luxse", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": "/sitemap/INDICE/0.xml", "params": "none"}},
+        )
+
+    def lu_luxse_issuer_detail(self, slug, issuer_id, *, execution=None, no_cache=None):
+        """company lu_luxse_issuer_detail: the issuer's structured-data card —
+        name / 'LuxSE issuer ID' / leiCode / PostalAddress (the ISIN <-> issuer
+        ID <-> LEI <-> country bridge, GLEIF joins for free). Both args ride the
+        lu_luxse_issuers rows; the slug is the upstream camelCase squeeze and is
+        never re-derived."""
+        self._co_only("lu_luxse_issuer_detail")
+        from . import lu_luxse as _eng
+        r = _eng.issuer_detail_raw(slug=slug, issuer_id=issuer_id, cache=self._c._cache,
+                                   no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        card = result.get("issuer") or {}
+        quote = (f"{card.get('name') or '—'} · issuer {card.get('issuer_id') or '—'}"
+                 f" · LEI {card.get('lei_code') or '—'} · {card.get('country') or '—'}") \
+            if result.get("found") else f"no issuer page for slug/id ({r['_meta'].get('note') or 'honest miss'})"
+        return self._flat_env(
+            tool="lu_luxse_issuer_detail",
+            input={"slug": result["slug"], "issuer_id": result["issuer_id"]},
+            reason=(f"LuxSE issuer card — {'found' if result.get('found') else 'honest miss'}: "
+                    f"{quote}. The ld+json law: the page's single luxse-structured-data "
+                    "block carries the whole card; leiCode + addressCountry ride the "
+                    "Organization node (the LEI bridge). Unknown pairs answer honest "
+                    "404/200-without-card -> found=false, never fabricated."),
+            result=result,
+            evidence=[{"quote": quote,
+                       "url": f"https://www.luxse.com/issuer/{result['slug']}/{result['issuer_id']}"}],
+            provider_id="lu-luxse", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": f"/issuer/{result['slug']}/{result['issuer_id']}",
+                                                  "params": "none (path-keyed page)"}},
+        )
+
+    def lu_luxse_issuers(self, *, offset=0, limit=20, execution=None, no_cache=None):
+        """company lu_luxse_issuers: the issuer enumeration — /sitemap/ISSUER/0.xml
+        answers the whole book in one page (6,342 issuer pages on probe day).
+        Rows {slug, issuer_id, url, lastmod, changefreq}; the (slug, issuer_id)
+        pair keys lu_luxse_issuer_detail."""
+        self._co_only("lu_luxse_issuers")
+        from . import lu_luxse as _eng
+        r = _eng.issuers_raw(offset=offset, limit=limit, cache=self._c._cache,
+                             no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="lu_luxse_issuers",
+            input={"offset": result["offset"], "limit": result["limit"]},
+            reason=(f"LuxSE issuer enumeration — {result['total']:,} issuer pages from "
+                    "/sitemap/ISSUER/0.xml in ONE fetch (~957 KB, cached 1d; offset/limit "
+                    "slice the parsed register). Slugs are upstream camelCase squeezes "
+                    "(GoldmaSachIntBk, BNPParibasIssu) — carried verbatim, never re-derived "
+                    "(the gb_lse RNS slug law)."),
+            result=result,
+            evidence=[{"quote": f"issuer/{x.get('slug')} · id {x.get('issuer_id')} · lastmod {x.get('lastmod') or '—'}",
+                       "url": x.get("url")} for x in rows[:5]],
+            provider_id="lu-luxse", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": "/sitemap/ISSUER/0.xml", "params": "none"}},
+        )
+
+    def lu_luxse_programmes(self, *, offset=0, limit=20, execution=None, no_cache=None):
+        """company lu_luxse_programmes: the debt-programme enumeration —
+        /sitemap/PROGRAMME/0.xml, 2,020 programme pages on probe day. Programmes
+        group bond securities (isRelatedTo on the security's ld+json card)."""
+        self._co_only("lu_luxse_programmes")
+        from . import lu_luxse as _eng
+        r = _eng.programmes_raw(offset=offset, limit=limit, cache=self._c._cache,
+                                no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="lu_luxse_programmes",
+            input={"offset": result["offset"], "limit": result["limit"]},
+            reason=(f"LuxSE debt-programme enumeration — {result['total']:,} programme pages "
+                    "from /sitemap/PROGRAMME/0.xml (slugs like Programme-Romania; the "
+                    "security cards' isRelatedTo references these programme ids)."),
+            result=result,
+            evidence=[{"quote": f"programme/{x.get('slug')} · id {x.get('programme_id')} · lastmod {x.get('lastmod') or '—'}",
+                       "url": x.get("url")} for x in rows[:5]],
+            provider_id="lu-luxse", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": "/sitemap/PROGRAMME/0.xml", "params": "none"}},
+        )
+
+    def lu_luxse_securities(self, *, page=1, isin=None, offset=0, limit=20,
+                            execution=None, no_cache=None):
+        """company lu_luxse_securities: the security enumeration — 16 sitemap pages
+        x 20,000 locs + a 6,439-row tail = 306,439 securities on probe day. --page
+        is 1-based onto the 0-based sitemap segment (the page-n-is-zero-based law);
+        total is PER PAGE (the whole register needs 16 calls — the 20,000/page cap
+        is upstream's). --isin exact-filters the fetched page locally."""
+        self._co_only("lu_luxse_securities")
+        from . import lu_luxse as _eng
+        r = _eng.securities_raw(page=page, isin=isin, offset=offset, limit=limit,
+                                cache=self._c._cache,
+                                no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        fs = f"; --isin {isin!r} (LOCAL exact over the fetched page)" if isin else ""
+        return self._flat_env(
+            tool="lu_luxse_securities",
+            input={"page": result["page"], "isin": isin,
+                   "offset": result["offset"], "limit": result["limit"]},
+            reason=(f"LuxSE security enumeration page {result['page']} — {result['total']:,} rows "
+                    "on this page (probe day: 16 pages x 20,000 + 6,439 = 306,439 securities, "
+                    "ISIN order; the sitemap-is-the-universe law). Rows carry the loc-derived "
+                    f"ISIN/security-id pair that keys lu_luxse_security_detail{fs}."),
+            result=result,
+            evidence=[{"quote": f"{x.get('isin')} · security {x.get('security_id')} · lastmod {x.get('lastmod') or '—'}",
+                       "url": x.get("url")} for x in rows[:5]],
+            provider_id="lu-luxse", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": f"/sitemap/SECURITY/{result['page'] - 1}.xml",
+                                                  "params": "none"}},
+        )
+
+    def lu_luxse_security_detail(self, isin, security_id, *, execution=None, no_cache=None):
+        """company lu_luxse_security_detail: the security's structured-data card —
+        FinancialProduct (name / 'LuxSE security ID' / ISIN) + resolved issuer
+        Organization cards (leiCode + addressCountry, the LEI bridge) + the debt
+        programme. Both args ride the lu_luxse_securities rows."""
+        self._co_only("lu_luxse_security_detail")
+        from . import lu_luxse as _eng
+        r = _eng.security_detail_raw(isin=isin, security_id=security_id, cache=self._c._cache,
+                                     no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        sec = result.get("security") or {}
+        if result.get("found"):
+            iss = result.get("issuers") or []
+            head = (f"{sec.get('name') or '—'} · ISIN {sec.get('isin')} · security "
+                    f"{sec.get('luxse_security_id')} · issuers {len(iss)}")
+            if iss:
+                head += " · LEI " + ", ".join(str(x.get("lei_code") or "—") for x in iss)
+            if result.get("programme"):
+                head += f" · programme {result['programme'].get('name') or '—'}"
+            quote = head
+        else:
+            quote = f"no security page for ISIN/id ({r['_meta'].get('note') or 'honest miss'})"
+        return self._flat_env(
+            tool="lu_luxse_security_detail",
+            input={"isin": result["isin"], "security_id": result["security_id"]},
+            reason=(f"LuxSE security card — {'found' if result.get('found') else 'honest miss'}: "
+                    f"{quote}. The ld+json law: the page's single luxse-structured-data "
+                    "@graph carries FinancialProduct + issuer Organizations + programme; "
+                    "provider[]/isRelatedTo refs are resolved in-graph. Identity only — "
+                    "no prices (the red line)."),
+            result=result,
+            evidence=[{"quote": quote,
+                       "url": f"https://www.luxse.com/security/{result['isin']}/{result['security_id']}"}],
+            provider_id="lu-luxse", metas=[r["_meta"]],
+            query={"source": "live", "upstream": {"api": f"/security/{result['isin']}/{result['security_id']}",
+                                                  "params": "none (path-keyed page)"}},
         )

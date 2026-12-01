@@ -1,15 +1,16 @@
 """company domain package — provider adapters flat layout (one source per file) + faces/cli (0.2.6 per-domain reorg)."""
 from . import (at_wiener, au_asx, br_bacen, br_bndes, ca_cse, ca_osb, ca_tmx, cf, ch_six_fqs, ch_six_onot,  # noqa: F401
                ch_zefix, chi_bacp,
-               co_rues, cz_ares, de_inso, de_register, de_xetra, edgar_arch, edgar_cik, edgar_fts, edgar_ownership,
+               co_rues, cz_ares, de_bf, de_eqs, de_inso, de_register, de_xetra, dk_ft, edgar_arch, edgar_cik, edgar_fts, edgar_ownership,
                edgar_xbrl,
-               es_borme, es_cnmv, es_oepm, eu_eiopa, eu_esef, eu_euronext, fdic_bankfind, fi_ytj,
+               es_borme, es_cnmv, es_oepm, eu_eiopa, eu_esef, eu_euronext, fdic_bankfind, fi_finsa, fi_ytj,
                fr_inpi,
-               fr_recherche, fr_regafi, fts, gb_fca, gb_lse, gg_gfsc, gleif, hk_hkex, hk_hkexdi, in_sebi_intm, it_borsa,
-               je_jfsc, jp_fsa, jp_jplatpat, jp_jpx, kr_hometax, kr_kipris, kr_krx, kz_gbd_ul, lacity,
-               nasdaq_nordic,
-               no_brreg, nyc_dcwp, nz_nzx, nzco, ror, ru_cbr_credit, se_mfn, sg_datagovsg, ted, tr_bddk,
-               tr_kap, tr_spk_borsa, tx_tdlr, usaspending, vies, wa_doh)
+               fr_recherche, fr_regafi, fts, gb_fca, gb_lse, gg_gfsc, gleif, hk_hkex, hk_hkexdi, hk_sfc, ie_cbi, in_sebi_intm, it_borsa,
+               je_jfsc, jp_fsa, jp_jplatpat, jp_jpx, kr_hometax, kr_kipris, kr_krx, kz_gbd_ul, lacity, lu_luxse,
+               nasdaq_nordic, nl_afm,
+               no_brreg, no_ssr, nyc_dcwp, nz_nzx, nzco, ror, ru_cbr_credit, se_fi, se_mfn, sg_datagovsg, sg_sgx, ted, tr_bddk,
+               tr_kap, tr_spk_borsa, tw_mops, tw_tpex_openapi, tw_twse, tw_twse_openapi,
+               tx_tdlr, uk_fca, usaspending, vies, wa_doh)
 # 0.3.43 rider: jp_fsa was missing from this eager-import list (0.3.42) — the attribute only
 # resolved in processes where a test had imported the submodule directly; a fresh interpreter
 # hit AttributeError on company.jp_fsa. Fix-forward, disclosed in the 0.3.43 changelog entry.
@@ -109,3 +110,79 @@ from . import (at_wiener, au_asx, br_bacen, br_bndes, ca_cse, ca_osb, ca_tmx, cf
 # contrast). Red line: the gateway's quote block is stripped at the QUERY level (the 41-field
 # profile selection never asks prices/volumes/ranges) and the filings face is metadata-only
 # (urlToPdf lands on app.quotemedia.com, robots bans /data/ — pointer kept, never fetched).
+# 0.3.79: de_bf/de_eqs added in alphabetical slots (cz_ares < de_bf < de_eqs < de_inso) —
+# E22: the Frankfurt universe family (de-bf — api.boerse-frankfurt.de Spring REST, POST
+# search family, the CORS law bars Origin/Referer, recordsTotal drifts DAILY and is
+# carried never pinned; quote blocks stripped at projection: equity overview/performance
+# gone, ETP keeps the fund-identity half AUM/TER/SFDR, ranking members identity-only;
+# price_information/single + equity_key_data are excluded faces — market data stays out)
+# + the EQS disclosure wire (de-eqs — www.eqs-news.com; robots bans ~128 named AI-bot UAs
+# but the wildcard group Allows / and the SDK's own agentdata UA passes; /search-results/
+# is the allowed door, /?s= + /search/ + the admin-ajax family never touched; the noisin
+# sentinel ISIN law, the 30-item feed window law, the table-heavy article slice law).
+# 0.3.80: dk_ft/fi_finsa/hk_sfc/ie_cbi/nl_afm/no_ssr/se_fi/uk_fca added in alphabetical
+# slots (de_xetra < dk_ft < edgar_arch — 'x'<'k' edge: de_* < dk_*; fdic_bankfind <
+# fi_finsa < fi_ytj — 'f'<'y'; hk_hkexdi < hk_sfc < ie_cbi < in_sebi_intm; nasdaq_nordic <
+# nl_afm < no_brreg — 'a'<'l'<'o'; no_brreg < no_ssr < nyc_dcwp — 'b'<'s'<'y'; ru_cbr_credit
+# < se_fi < se_mfn — 'f'<'m'; tx_tdlr < uk_fca < usaspending — 'k'<'s') — E23: the short-
+# selling/holdings vertical, EIGHT providers TWELVE faces. uk-fca is the PUBLICATION host
+# (www.fca.org.uk — distinct from E16's gb_fca api.data.fca.org.uk; robots Disallow /*? =
+# bare paths only); nl-afm rides the export.aspx GUID-identity law (one endpoint, the
+# register rides ?type=; cp1252+semicolon+footer-stamp); ie-cbi re-scrapes the sfvrsn
+# versioned href (rolls 973->977 within the probe week) and converts the FRACTION-unit
+# percent trap; no-ssr walks the v2 schema-drift nest (instrument->events->activePositions,
+# the remembered v1 shape is gone; 24-month rolling window); dk-ft REUSES the legal-domain
+# provider id (one host one politeness bucket beats domain purity — the first cross-domain
+# id reuse); fi-finsa gates on the DataTables payload SHAPE (named column keys + full
+# server state + X-Requested-With; no cookie needed) and pages natively via start/length;
+# se-fi is aggregate-ONLY (the Emittent?id holder detail 404s server-side after the
+# re-platform — 333 stale hrefs; re-probe on bumps); hk-sfc parses the newest-first weekly
+# index (742 files back to 2012-08-31, the deterministic rev-omittable URL, aggregated
+# level only — HK holder detail is legally confidential).
+# 0.3.81 E24 TW dual-exchange batch: tw_mops / tw_tpex_openapi / tw_twse / tw_twse_openapi (15
+# faces — TW the 38th jurisdiction). All four declare ssl='relaxed' — transport extension 12 for
+# THE SKI-LESS CERT LAW: the TW hosts serve certificates lacking the Subject Key Identifier
+# extension, so Python's OpenSSL rejects them outright while curl-on-schannel passes bare GETs
+# (the MOPS POST dies exit 35 either way); the unverified context rides the urllib channel for
+# these hard-coded hosts only, never a user parameter. tw_twse rides the rwd/zh MI_QFIIS universe
+# (selectType=ALL is a decoy answering stat-OK zero rows — ALLBUT0999 is the universe; the
+# dual-shape drift law: tables[].data OR top-level data, both accepted; no --date = current
+# trading day, empty before ~14:00 Taipei). tw_twse_openapi rides openapi.twse.com.tw t187ap
+# snapshots: no-param latest-period only (ROC dates ride the rows); financials addressed by path
+# codes t187ap{06|07}_{L|X}_{industry} (06/07 row-identity cross-check); THE X-ONLY-FINANCIALS
+# LAW: ap03_X answers the HTML page, profiles expose listed/public alone; ap29 only via its
+# A/B/C/D suffixes (bare = HTML trap); ap11 keys carry trailing spaces (stripped in shaping).
+# tw_tpex_openapi wraps the same registers in an English outer shell whose key style drifts per
+# face (Year/Season vs 年度/季別 — carried verbatim); market codes O=OTC R=emerging, financials
+# use U for emerging, the _X public-offering layer lives on the TWSE host only (bare _X on TPEx
+# = 404 HTML). tw_mops rides the Vue-SPA /mops/api gateway: t05sr01_1 answers ONLY the current
+# trading day (no history parameter — daily harvest obligation); robots.txt is an 833B WAF stub
+# (not a declaration); t05sr01_1_detail is a probed 404 boundary (url.parameters carried as join
+# keys only).
+# 0.3.82: sg_sgx added in alphabetical slot (sg_datagovsg < sg_sgx < ted — 'datagovsg'<'sgx'<'ted')
+# — E25: the SGX exchange-data family, ONE provider id over ONE host (api.sgx.com plain GET,
+# robots 403 = no robots served = no declaration; api2 serves Disallow:/ and is never touched,
+# links.sgx.com pointers carried but never fetched). Six faces: the instrument register
+# (securities/v1.1 single-shot, projected to the identity core — the quote panel stays out, the
+# red line), the issuer profiles (corporateinformation 250-row page walk), the code bridge
+# (marketmetadata/v2 19k rows stockCode<->ibmCode<->isinCode + chineseName), and three document/
+# event indexes (financialreports pagesize 1000 honored; corporateactions + circulars capped at
+# 250). Batch laws: THE META-LIE LAW (securities totalItems says 1 — the array is the truth), THE
+# ENVELOPE-DRIFT LAW (flat list 11-20 -> data.prices 11-30, all accepted), THE DEAD-PARAM LAW
+# (nonsense param, plausible filter and bare ask are byte-similar — all filtering client-side),
+# THE PAGE-START-IS-A-PAGE-INDEX LAW (pagestart is a 0-based page number, NOT a row offset —
+# pagestart=250&pagesize=250 answers empty on a 3-page register).
+# 0.3.83: lu_luxse added in alphabetical slot (lacity < lu_luxse < nasdaq_nordic — 'a'<'u'<'n')
+# — E26: the LuxSE listing registers, ONE provider over ONE host (www.luxse.com keyless Next.js
+# SSR; robots disallows only /pdf-viewer/ + /api/editing/, neither touched; the Edge GraphQL
+# tenant gate stays out). LU the 39th jurisdiction (first LU faces SDK-wide; the batch's other
+# half ATHEX died in the site redesign — json_data_files soft-404 homepages, deferral in the
+# design doc §5). Six faces: the four sitemap families (THE SITEMAP-IS-THE-UNIVERSE LAW —
+# /sitemap/{FAM}/{N}.xml deterministic paths, INDICE 43 / ISSUER 6,342 / PROGRAMME 2,020 /
+# SECURITY 306,439 on 16x20k pages probe day 2026-11-30) + two ld+json detail cards (THE
+# LD+JSON LAW — ONE luxse-structured-data block carries the whole @graph: FinancialProduct
+# identifier 'LuxSE security ID'+'ISIN', provider[]/isRelatedTo resolved in-graph, issuer
+# Organizations carry leiCode+addressCountry — THE LEI BRIDGE joins GLEIF for free). THE
+# PAGE-N-IS-ZERO-BASED LAW: sitemap segment starts at 0, SDK --page 1-based; security total
+# is PER PAGE (20,000/page cap upstream, walking 306k rows would be ~38 MB/sweep). Slugs are
+# upstream camelCase squeezes (GoldmaSachIntBk) — carried verbatim, never re-derived.

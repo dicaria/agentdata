@@ -1287,6 +1287,17 @@ changelog entry 115)
 - `domain-spec.json` carries `version`; CLI `--help` and HTTP `GET /v1/{domain}` expose the spec version; breaking changes bump to `/v2`, running in parallel ≥3 months.
 - Freshness transparency: row-level `source.observed_at` + response-level `coverage_assertion.observed_at` (per source) — freshness judgment is the consumer's responsibility, but the data must be sufficient.
 
+→ **0.3.79, 330 faces** (company +the E22 eight: `de_bf_equity_universe` /
+`de_bf_etp_universe` / `de_bf_index_ranking` / `de_bf_criteria` — the
+api.boerse-frankfurt.de POST search family: THE CORS LAW (no Origin/Referer), the
+quote-block strip at the projection level (the red line), the drift law
+(recordsTotal carried, never pinned), the six-section criteria dictionary +
+`de_eqs_search` / `de_eqs_article` / `de_eqs_company_feed` / `de_eqs_latest` — the
+www.eqs-news.com disclosure wire: the robots stance (wildcard Allow:/ governs the
+honest UA), the item-anchor rows, the table-heavy article ledgers, the 30-item
+feed windows; providers 189→191 (`de-bf` + `de-eqs`), company 145→153; DE pure
+deepening — the 37-stamp set holds; live-probed 2026-11-27 tmp/probe-e22/).
+
 ## 13. API documentation publishing (docs site design)
 
 - **docs-as-code, no second source of truth**: the source of truth = domain master documents (filters/use cases/T layers) + this document + `domain-spec.json`; the site is a pure rendering artifact, generated from spec at build time, never hand-copied.

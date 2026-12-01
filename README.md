@@ -4,15 +4,15 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/dicaria/agentdata/blob/main/LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![MCP](https://img.shields.io/badge/MCP-server-blue)](#install)
-[![Commands](https://img.shields.io/badge/322_commands-9_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
+[![Commands](https://img.shields.io/badge/369_commands-9_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
 
-**One MCP server over 322 public datasets — company registries, sanctions
+**One MCP server over 369 public datasets — company registries, sanctions
 lists, procurement awards, drug approvals — with no API keys and no accounts.**
 
 Government data holds the decisive facts about companies, but it is scattered
-across 189 public APIs, each with its own pagination, rate limits, and
-undocumented quirks. **agentdata puts 322 of those datasets behind one MCP
-server**: a pure-standard-library Python package across 37 jurisdictions. Every
+across 204 public APIs, each with its own pagination, rate limits, and
+undocumented quirks. **agentdata puts 369 of those datasets behind one MCP
+server**: a pure-standard-library Python package across 39 jurisdictions. Every
 upstream gotcha we hit live is already pinned — politeness, rate limiting, and
 caching are built in.
 
@@ -37,7 +37,7 @@ The server exposes ten tools: nine domain tools (`agentdata_company`,
 
 | Plane | Where it runs | Credentials | Cost |
 |---|---|---|---|
-| **Enrichment** (322 faces) | Locally — your machine calls the public government / open-data APIs directly; our cloud is never in the path | none | free |
+| **Enrichment** (369 faces) | Locally — your machine calls the public government / open-data APIs directly; our cloud is never in the path | none | free |
 | **Corpus** (hosted) | dicaria-hosted service — the data exists nowhere else as an API; we ETL it from bulk archives into a queryable corpus | dicaria-issued token | per service agreement |
 
 Enrichment is the bulk of the catalog: no configuration, no keys, no account.
@@ -53,12 +53,12 @@ instead of an agent:
 python -m pip install agentdata
 ```
 
-Pin the release: `pip install agentdata==0.3.78`. Install from a release
+Pin the release: `pip install agentdata==0.3.83`. Install from a release
 tarball, from git, or track the latest release:
 
 ```bash
-python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.78.tar.gz
-python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.78
+python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.83.tar.gz
+python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.83
 python -m pip install --force-reinstall https://github.com/dicaria/agentdata/releases/latest/download/agentdata-latest.tar.gz
 ```
 
@@ -108,23 +108,7 @@ c.economy.wb_wdi_values(country="CHN", indicator="NY.GDP.MKTP.CD", date="2020:20
 c.economy.ecb_fx_rates(currency="USD", start="2026-10-01", end="2026-10-31")  # euro reference rate (1 EUR = X)
 ```
 
-The same commands from the shell — ten entry points, `agentdata` plus one
-per domain:
-
-```bash
-agentdata healthcare rxnav_rxcui_by_name --name atorvastatin
-agentdata company gleif_lei_records_search --filter-entity-legal-name "Siemens" --page-size 3
-agentdata legal csl_screening_list --name "VTB BANK"
-agentdata esg climatetrace_sources --owner-ids E100000001492 --year 2023
-agentdata procurement br_pncp_contracts --data-inicial 20260901 --data-final 20260930 --pagina 1
-agentdata economy wb_wdi_values --country CHN --indicator NY.GDP.MKTP.CD --date 2020:2023
-```
-
-If a domain entry-point command (`company`, `legal`, …) collides with another
-tool on your machine, `python -m agentdata <domain> …` is the equivalent
-invocation.
-
-Corpus commands use the same shape with hosted credentials:
+Corpus calls use the same shape with hosted credentials:
 
 ```python
 c2 = Client(base_url="https://…", api_key="mk_live_…")  # PAT issued by dicaria
@@ -177,7 +161,7 @@ You can — and then you get to rediscover what is already pinned here:
 - **Quirks are pre-solved, not rediscovered.** Every command encodes traps we
   hit against the live API: anti-forgery token dances, Socrata parameters that
   are silently ignored, registries that clamp your page size without an error.
-- **One envelope across all 322 commands.** Query echo, `reason`, `evidence`,
+- **One envelope across all 369 commands.** Query echo, `reason`, `evidence`,
   source metadata, `jurisdiction` — your code parses one shape.
 - **Upstream parameter names, verbatim.** What the official API docs call a
   parameter is what the SDK takes — no invented vocabulary to unlearn.
@@ -188,11 +172,11 @@ You can — and then you get to rediscover what is already pinned here:
 
 ## Coverage
 
-**322 datasets · 189 upstream providers · 37 jurisdictions:** US 68 · global 40 · EU 30 · UK 29 · Canada 27 · Brazil 10 · France 10 · JP 9 · Switzerland 7 · DE 7 · Korea 7 · ES 6 · HK 6 · India 6 · Türkiye 6 · Australia 5 · IT 5 · New Zealand 5 · AT 3 · Colombia 3 · MX 3 · NL 3 · SE 3 · Czechia 2 · EE 2 · Guernsey 2 · Ireland 2 · LV 2 · Norway 2 · PL 2 · RU 2 · SG 2 · UA 2 · DK 1 · Finland 1 · Jersey 1 · Kazakhstan 1.
+**369 datasets · 204 upstream providers · 39 jurisdictions:** US 68 · global 40 · UK 32 · EU 30 · Canada 27 · DE 15 · TW 15 · Brazil 10 · France 10 · JP 9 · SG 8 · Switzerland 7 · HK 7 · Korea 7 · ES 6 · India 6 · LU 6 · NL 6 · Türkiye 6 · Australia 5 · IT 5 · New Zealand 5 · SE 4 · AT 3 · Colombia 3 · Ireland 3 · MX 3 · Norway 3 · Czechia 2 · DK 2 · EE 2 · Finland 2 · Guernsey 2 · LV 2 · PL 2 · RU 2 · UA 2 · Jersey 1 · Kazakhstan 1.
 
 | Domain | Commands | Sources |
 |---|---|---|
-| `company` | 145 | GLEIF, SEC EDGAR (registry, full-text search, the XBRL structured-facts family, the filing-document body fetch & the holdings-disclosure trio: 13F institutional holdings, Form 4 insider transactions, Schedule 13D/G activist stakes), FDIC, USAspending, TED, VIES, UK Contracts Finder & FTS, Zefix (CH), Brreg (NO), YTJ (FI), recherche-entreprises (FR), RUES (CO), Hometax (KR), ROR, NZ Companies Office, ARES (CZ), GFSC (GG), JFSC (JE), GBD_UL (KZ), SEBI intermediaries (IN), SPK public-company register (TR), BDDK licensed institutions (TR), CBR credit institutions (RU), BACEN institutions, branches, verified domains & open-finance API directory (BR), federal insolvency announcements (DE), FSA licensed-institution registers (JP), CCAA restructuring roster (CA), CNMV supervised entities & BORME gazette (ES), data.gov.sg platform (SG), TDLR licenses (TX) & DOH credentials (WA), Chicago BACP business licenses, LA City business register, NYC DCWP licenses, ACPR Regafi financial-sector register (FR), J-PlatPat IP trio & KIPRIS patents (JP/KR), Unternehmensregister register search (DE), KAP members & disclosures (TR), OEPM BOPI gazette index (ES), INPI accounting ratios (FR), EIOPA IORP pension register (EU), BNDES financing operations (BR), NZX SSR listed/issuer/announcements trio (NZ), SIX official notices & detail (CH), Deutsche Börse T7 universe & Newsboard (DE), KRX Global universe & indices (KR), FCA data-API family: NSM search, Official List + daily activity, FIRDS instruments (GB), ESEF filings & facts (EU), the LSE exchange-universe family: sitemap universe, nrdp master, bond/security card, RIC bridge, FTSE index membership, fundamentals, issuer address & IR profile, RNS archive & full-text articles (GB), the TMX Canada family: directory prefix search + recent/delisted/suspended registers (www.tsx.com JSON) + the GraphQL gateway (company profile 41-field selection, short interest, insider ledger & aggregate, index constituents, WSH events, filings metadata, dividends, instrument search) (CA) |
+| `company` | 192 | GLEIF, SEC EDGAR (registry, full-text search, the XBRL structured-facts family, the filing-document body fetch & the holdings-disclosure trio: 13F institutional holdings, Form 4 insider transactions, Schedule 13D/G activist stakes), FDIC, USAspending, TED, VIES, UK Contracts Finder & FTS, Zefix (CH), Brreg (NO), YTJ (FI), recherche-entreprises (FR), RUES (CO), Hometax (KR), ROR, NZ Companies Office, ARES (CZ), GFSC (GG), JFSC (JE), GBD_UL (KZ), SEBI intermediaries (IN), SPK public-company register (TR), BDDK licensed institutions (TR), CBR credit institutions (RU), BACEN institutions, branches, verified domains & open-finance API directory (BR), federal insolvency announcements (DE), FSA licensed-institution registers (JP), CCAA restructuring roster (CA), CNMV supervised entities & BORME gazette (ES), data.gov.sg platform (SG), TDLR licenses (TX) & DOH credentials (WA), Chicago BACP business licenses, LA City business register, NYC DCWP licenses, ACPR Regafi financial-sector register (FR), J-PlatPat IP trio & KIPRIS patents (JP/KR), Unternehmensregister register search (DE), KAP members & disclosures (TR), OEPM BOPI gazette index (ES), INPI accounting ratios (FR), EIOPA IORP pension register (EU), BNDES financing operations (BR), NZX SSR listed/issuer/announcements trio (NZ), SIX official notices & detail (CH), Deutsche Börse T7 universe & Newsboard (DE), KRX Global universe & indices (KR), FCA data-API family: NSM search, Official List + daily activity, FIRDS instruments (GB), ESEF filings & facts (EU), the LSE exchange-universe family: sitemap universe, nrdp master, bond/security card, RIC bridge, FTSE index membership, fundamentals, issuer address & IR profile, RNS archive & full-text articles (GB), the TMX Canada family: directory prefix search + recent/delisted/suspended registers (www.tsx.com JSON) + the GraphQL gateway (company profile 41-field selection, short interest, insider ledger & aggregate, index constituents, WSH events, filings metadata, dividends, instrument search) (CA), the E23 short-selling/holdings vertical: FCA net-short publications (daily history xlsx, aggregated CSV pair, reportable list), AFM short positions + substantial holdings + directors' dealings, Central Bank of Ireland short positions, Norwegian SSR short positions (holder + aggregate), Danish FSA monthly short-position files (dk-ft, the first cross-domain id reuse), Finnish FIN-FSA short positions, Swedish FI.SE net-short register, SFC Hong Kong weekly aggregated shorts (GB/NL/IE/NO/DK/FI/SE/HK), the E24 TW dual-exchange family: the TWSE listed universe + the 25-year delisted register + the t187ap register set (profiles, director holdings, major shareholders, monthly revenue, dividends, financials, remuneration), TPEx OTC/emerging profiles + financials + director holdings + the all-market QFII foreign-holdings register, MOPS keyword company search + the today-only material-info stream (TW), the E25 SGX exchange-data family: the instrument register projected to the identity core (the META-LIE law — the envelope counter lies, the array is the truth), the 731-issuer corporate-information register, the code-bridge market metadata, and the financial-reports / corporate-actions / circulars document indexes (SG), the E26 LuxSE exchange-universe family: the four sitemap-family enumerations (indices 43 / issuers 6,342 / programmes 2,020 / securities 306,439 — sitemap-is-the-universe, --page zero-based wire mapping, totals counted per page) + the ld+json issuer & security detail cards with the camelCase-slug law and the LEI bridge (LU) |
 | `economy` | 18 | World Bank WDI, Eurostat, ECB reference rates, FRED, WHO xMart, UN Comtrade, ILOSTAT, BLS, BIS, IMF, OECD, Comext |
 | `esg` | 8 | Climate TRACE, EITI, EU ETS (EUTL), EPA FRS, UK FSA food-hygiene ratings (FHRS), SGM mining concessions (MX) |
 | `healthcare` | 34 | US FDA approvals & recalls, ClinicalTrials.gov, RxNav, DailyMed, AccessGUDID, UK MHRA alerts, Health Canada DPD & MDALL, EUDAMED, RASFF & Safety Gate (EU), TGA (AU), Europe PMC, MeSH, US NPPES provider organizations, NAVII facility search (JP), CNES facility register (BR) |
@@ -202,31 +186,30 @@ You can — and then you get to rediscover what is already pinned here:
 | `security` | 4 | OSV, CISA KEV, ENISA EUVD |
 | `transportation` | 9 | Canada TC civil aircraft register (CCAR), EU Air Safety List, Paris MoU port-state control, THETIS-MRV (EU shipping), US FMCSA motor-carrier census |
 
-## Full command index
+## Full operation index
 
-> **CLI deprecation (slated 0.4.x):** the shell query commands
-> (`agentdata <domain> <op> …`) are superseded by the MCP server — install it
-> with `claude mcp add agentdata -- uvx agentdata` and the same 322 operations
-> arrive as MCP tools (op names and parameters are identical). `agentdata token`
-> and `agentdata capabilities` stay as setup/diagnostic utilities.
+> **MCP is the interface (since 0.3.83):** the full operation catalog arrives
+> as MCP tools — install once with `claude mcp add agentdata -- uvx agentdata`
+> (`agentdata-mcp` is the same server for any other MCP client). Op names and
+> parameters are identical across both surfaces; the shell form below is a
+> deprecated compatibility surface slated for removal in 0.4.x. `agentdata
+> token` and `agentdata capabilities` stay as setup/diagnostic utilities.
 
-Ten entry points — `agentdata` plus one command per domain — and 322 dataset
-commands under them: one command per upstream dataset, parameters kept under
-their upstream names. The block below is the complete index, grouped by domain
-in `DOMAIN_ORDER` — the order the CLI registers the domains in (the 0.3.10
-ordering ruling).
-Every line is a runnable command.
+One operation per upstream dataset, parameters kept under their upstream
+names — and 369 dataset operations in total. The block below is the complete
+index, grouped by domain in `DOMAIN_ORDER` (the package's registration order,
+the 0.3.10 ordering ruling); each line maps 1:1 to an MCP tool call
+(`agentdata_<domain>` tool, `op` + `params`).
 
-Above them sit two meta-commands that are not dataset faces:
-`agentdata capabilities` (discovery, since 0.3.52 — renders the full face table
-from the command tree: `--format json|md`, `--domain-filter`, `--face`; no key,
-works offline) and the `agentdata hub` family (PAT → short-lived subject JWT,
-see above).
+Two setup utilities sit outside the operation catalog: `agentdata capabilities`
+(discovery, since 0.3.52 — renders the full face table offline; the MCP server
+exposes the same catalog as the `agentdata_capabilities` tool) and the
+`agentdata hub` family (PAT → short-lived subject JWT, see above).
 
 ```bash
 agentdata capabilities --format md
 
-# company (145)
+# company (192)
 agentdata company gleif_lei_records --lei 5493001KJTIIGC8Y1R12
 agentdata company gleif_lei_records_search --filter-entity-legal-name Nestle --filter-entity-jurisdiction CH --page-size 5
 agentdata company gleif_direct_parent --lei 5493001KJTIIGC8Y1R12
@@ -389,7 +372,55 @@ agentdata company nasdaq_nordic_lookup --q Ericsson
 agentdata company se_mfn_wire --market sweden
 agentdata company se_mfn_issuer_feed --slug ambu --offset 48
 agentdata company se_mfn_article --path /nir/a/ambu/transactions-under-ambus-share-buyback-program-eccc77cf
-
+agentdata company de_bf_equity_universe --offset 25 --limit 50
+agentdata company de_bf_equity_universe --index DE0008469008
+agentdata company de_bf_etp_universe --limit 50
+agentdata company de_bf_index_ranking --index DE0008469008 --mic XETR --limit 10
+agentdata company de_bf_criteria --section indices
+agentdata company de_eqs_search --q sap
+agentdata company de_eqs_search --q DE0007164600 --searchtype news --page 2
+agentdata company de_eqs_article --url https://www.eqs-news.com/news/uk-regulatory/cairn-homes-plc-transaction-in-own-shares/7e17e007-5ef4-43c9-a5c6-8980dbafa29c_en
+agentdata company de_eqs_company_feed --slug sap-se --uuid 5b70fd47-ea7c-11e8-902f-2c44fd856d8c
+agentdata company de_eqs_latest
+agentdata company uk_fca_short_history --offset 0 --limit 50 --holder marshall
+agentdata company uk_fca_short_aggregated --scope historic
+agentdata company uk_fca_short_reportable
+agentdata company nl_afm_short_positions --scope historie --offset 0 --limit 50
+agentdata company nl_afm_substantial_holdings --offset 0 --limit 50
+agentdata company nl_afm_directors_dealings --offset 0 --limit 50
+agentdata company ie_cbi_short_positions
+agentdata company no_ssr_short_positions --form aggregate
+agentdata company dk_ft_short_positions --offset 0 --limit 50
+agentdata company fi_finsa_short_positions --scope all --offset 0 --limit 50
+agentdata company se_fi_short_positions --offset 0 --limit 50
+agentdata company hk_sfc_short_positions --date 20261120 --offset 0 --limit 50
+agentdata company tw_mops_company_search --keyword 2330
+agentdata company tw_mops_material_info_stream --market otc
+agentdata company tw_tpex_company_profiles --market emerging
+agentdata company tw_tpex_director_holdings --company 5483
+agentdata company tw_tpex_financials --statement balance --industry bd
+agentdata company tw_tpex_foreign_holdings --limit 5
+agentdata company tw_twse_company_profiles --layer public
+agentdata company tw_twse_delisted --start 20200101 --end 20261130
+agentdata company tw_twse_director_holdings --company 2330
+agentdata company tw_twse_dividends --company 2330
+agentdata company tw_twse_financials --statement balance --layer public
+agentdata company tw_twse_listed_universe --date 20261127
+agentdata company tw_twse_major_shareholders --company 2330
+agentdata company tw_twse_monthly_revenue --company 2330
+agentdata company tw_twse_remuneration --table director
+agentdata company sg_sgx_securities --type stocks --limit 3
+agentdata company sg_sgx_companies --company DBS
+agentdata company sg_sgx_market_metadata --company WILLAS-ARRAY --limit 2
+agentdata company sg_sgx_financial_reports --page 2 --limit 5
+agentdata company sg_sgx_corporate_actions --annc-type DIVIDEND --limit 3
+agentdata company sg_sgx_circulars --limit 3
+agentdata company lu_luxse_indices --limit 5
+agentdata company lu_luxse_issuers --limit 5
+agentdata company lu_luxse_programmes --limit 5
+agentdata company lu_luxse_securities --page 2 --isin FI4000549308
+agentdata company lu_luxse_issuer_detail --slug GoldmaSachIntBk --issuer-id 71091
+agentdata company lu_luxse_security_detail --isin XS3309321639 --security-id 507279
 # economy (18)
 agentdata economy bis_sdmx_series --flow WS_CBPOL --key M.US --start 2026-01-01
 agentdata economy bls_series --series CUUR0000SA0,LNS14000000,CES0000000001 --start-year 2025 --end-year 2026
@@ -619,6 +650,211 @@ runs on the same machine — that is by design.
 The complete batch log — every release back to 0.1.0 — lives in the source
 repo's Chinese README; this public README carries the most recent batches:
 
+**0.3.83 — Batch E26, the LuxSE exchange-universe family: SIX faces on ONE new provider
+(+6 faces born flat, 363→369; 203→204 providers, company 186→192; LUXEMBOURG IS THE SDK's
+39TH JURISDICTION — the first LU faces SDK-wide; keyless, live-probed end-to-end
+2026-11-30 tmp/probe-e26/, 6/6 green)** — the Luxembourg Stock Exchange vertical on
+www.luxse.com (keyless Next.js SSR — no REST or auth surface, everything rides
+server-rendered pages + the public sitemap family; robots.txt answers 200 with ONLY
+/pdf-viewer/ and /api/editing/ disallowed — sitemaps, issuer and security pages all open).
+THE SITEMAP-IS-THE-UNIVERSE LAW: /sitemapIndex.xml enumerates the /sitemap/{FAM}/{N}.xml
+business families (INDICE/ISSUER/PROGRAMME/SECURITY; the 20th entry siteplan.xml is site
+navigation, not a family) and the runtime never fetches the index itself.
+`lu_luxse_indices` (43 rows) enumerates the index pages — the loc targets are
+/market-overview/luxse-index/{id} quote pages and THE MARKET-DATA RED LINE holds:
+identity only (loc/lastmod/changefreq verbatim), points/changes never fetched.
+`lu_luxse_issuers` — THE SINGLE-PAGE-FAMILY LAW: 6,342 issuer pages (~957KB) answer in
+ONE fetch, offset/limit slice locally, rows carry (slug, issuer_id); the
+degrade-transient law (an empty first read re-asks once no-cache before declaring
+upstream_unavailable). `lu_luxse_programmes` — 2,020 bond-issuance programme pages;
+programmes resolve INSIDE the security card (isRelatedTo → programme_id/name), no
+separate detail face. `lu_luxse_securities` — THE PAGE-N-IS-ZERO-BASED LAW (--page is
+1-based, wire page-1) + the per-page-total law (20,000-loc upstream cap; probe day
+16 pages × 20,000 + 6,439 tail = 306,439; a full walk is 16 client-paced fetches ~38MB,
+never summed or parallel); --isin filters the fetched page locally with fail-fast
+pre-wire validation; --page capped at 1000 locally, past-the-end pages answer the
+upstream 404 (honest empty). `lu_luxse_issuer_detail` (/issuer/{slug}/{issuer_id}) —
+THE LD+JSON LAW (the page's single luxse-structured-data block carries the whole card
+in its @graph, Organization #issuer-{id}); THE SLUG LAW (the upstream camelCase squeezes
+ride verbatim, never re-derived — the gb_lse RNS slug law); THE LEI BRIDGE (the
+Organization carries leiCode + address.addressCountry — ISIN↔issuer-ID↔LEI↔country
+joins GLEIF for free; census: GoldmaSachIntBk/71091 = GOLDMAN SACHS INTERNATIONAL BANK,
+LEI N9FYJ29MC81JI74MJE92, GB). `lu_luxse_security_detail`
+(/security/{isin}/{security_id}) — the FinancialProduct node matched by the ISIN +
+'LuxSE security ID' dual identifier key (upstream's own schema.org propertyIDs);
+provider[]/isRelatedTo resolve in-graph to issuers[]/programme; the found=false
+three-path honesty law (honest 404 / 200-without-card after one no-cache re-ask /
+dual-key mismatch — never fabricated; census: XS3309321639/507279 = 'BNPParibasIssu
+04/04/2029 Veolia Environnement', issuer BNP PARIBAS ISSUANCE BV (LEI 7245009UXRIGIRYOBR48,
+NL), programme 14292). Politeness 1/2 (client-declared; no published limit); TTLs sitemap
+faces 1d / detail faces 7d; rate-limits v1.70 (204 providers / 369 faces); offline pins
+tests/test_flat_0383.py (30) — the honest-miss envelope regression (the found=False path
+referenced the stripped _meta and would have KeyError'd — caught pre-ship), the fail-fast
++ degrade-sequence + reference-call-inside-the-mock laws pinned offline. ATHEX (GR)
+deferred live: the json_data_files family soft-404s after the site redesign — re-probe
+trigger = the redesign settles. Acceptance: full live probe (6/6) + the offline suite
+green.**
+**0.3.82 — Batch E25, the SGX exchange-data family: SIX faces on ONE new provider
+(backfilled here — the 0.3.82 ship carried this entry in the Chinese README only)
+(+6 faces born flat, 357→363; 202→203 providers, company 180→186; SG pure deepening,
+zero new jurisdictions, 38 held; keyless, live-probed end-to-end 2026-11-30
+tmp/probe-e25/, 6/6 green)** — the Singapore Exchange vertical on api.sgx.com (plain
+GET, no Origin header needed; api2.sgx.com robots Disallow:/ — NEVER TOUCHED): THE
+META-LIE LAW (securities' meta.totalItems says 1 — the array is the truth), THE
+ENVELOPE-DRIFT LAW (the 11-20 flat list ↔ the 11-30 {meta,data:{prices}} nest — rows
+wherever they sit), THE DEAD-PARAM LAW (server filter params answer the untouched
+register byte-identically — every filter client-side), THE PAGE-START-IS-A-PAGE-INDEX
+LAW (pagestart is a 0-based page number — pagestart=250&pagesize=250 answers empty), THE
+PAGE-CAP LAW (250 on corpinfo/corpact/circulars; financialreports honours 1000); THE
+MARKET-DATA RED LINE holds — securities/v1.1 is upstream's 53-field quote panel,
+projected to the identity core 8 only; TASE (IL) deferred live (api.tase.co.il
+Incapsula-gated on every channel — re-probe on egress change). Politeness 1/2; TTLs
+securities 4h / the rest 1d; offline pins tests/test_flat_0382.py (26).**
+**0.3.81 — Batch E24, the TW dual-exchange first batch: FIFTEEN faces on FOUR new providers
+(+15 faces born flat, 342→357; 198→202 providers, company 165→180; TAIWAN IS THE SDK's 38TH
+JURISDICTION — the first TW faces SDK-wide; all keyless, live-probed end-to-end 2026-11-30
+tmp/probe-e24/, 15/15 green)** — the TWSE + TPEx + MOPS vertical. `tw_twse_listed_universe` /
+`tw_twse_delisted` ride www.twse.com.tw — THE ALLBUT0999 DECOY LAW (selectType=ALL answers stat OK
+with ZERO rows; ALLBUT0999 is the universe), the dual-shape drift law (tables[].data old form or
+top-level data/fields current form, both accepted), the same-day window law (no --date serves the
+current trading day — empty before ~14:00 Taipei is an honest empty, not a failure), the one-shot
+25-year delisted history (266 rows back to 2001, ROC dates verbatim); census: 1,375 rows × 12
+cols with ISIN + issued shares + foreign-ownership ratio. The t187ap register family rides
+openapi.twse.com.tw — `tw_twse_company_profiles` / `tw_twse_director_holdings` /
+`tw_twse_major_shareholders` / `tw_twse_monthly_revenue` / `tw_twse_dividends` /
+`tw_twse_financials` / `tw_twse_remuneration`: THE X-ONLY-FINANCIALS LAW (ap03_X answers HTML —
+profiles expose listed/public only; in financials X is currently an honest empty template), the
+path-code law (06=income 07=balance, L=listed X=public, the six industry codes — all ride the
+path), the no-parameter snapshot law (latest period only, ROC dates ride the rows), the
+trailing-space-key law (one upstream key carries a trailing space — keys are stripped in row
+shaping), THE ap29 TRAP (the bare unsuffixed path returns 200 HTML, only the A/B/C/D tables are
+real: A=directors 980 / B=supervisors 1 (the supervisor institution effectively died with the
+2019 company-law reform) / C=998 the true total / D=1); census: profiles 1,098+301, directors
+27,501 rows / 10.4MB, majors 1,072 (TSMC=0 is an honest empty — no single >10% holder), revenue
+1,091, dividends 1,280, financials ci 1,053×2. TPEx rides www.tpex.org.tw /openapi/v1 —
+`tw_tpex_company_profiles` / `tw_tpex_financials` / `tw_tpex_director_holdings` /
+`tw_tpex_foreign_holdings`: THE ENGLISH-SHELL LAW (English outer keys with Chinese line items),
+the key-style softening law (the income register answers Year/Season while the balance register
+answers the Chinese pair for the same cells — carried verbatim), the market-code law (_O=OTC
+_R=emerging, _U=emerging financials, _X lives on the TWSE host only), the row-identity law (06/07
+answer identical row counts per industry — a cross-check anchor, never pinned), and the
+all-market 900-row QFII foreign-holdings STOCK register (the www face's top-400 cut is the
+contrast; the two exchanges' defaults are OPPOSITE — TPEx omits the category selector entirely);
+census: 899+377 profiles, 17,658+6,947 directors, 892+892 / 48 financials. MOPS rides
+mops.twse.com.tw /mops/api — `tw_mops_company_search` / `tw_mops_material_info_stream`: THE
+SECURITY-STUB PERIMETER (robots.txt itself is an 833-byte WAF stub — the gate is not the
+declaration; the old Struts tree moved to mopsov and is robots-banned, untouched; only
+/mops/api/* lives and is keyless), THE TODAY-ONLY LAW (the material-info stream answers the
+current trading day only — no date parameter, a missed day is lost forever; the daily-file duty
+is the harvest side's), the detail-404 boundary (row url.parameters carried verbatim as join
+keys only — the detail endpoint 302s into a 404). BORN HERE: transport extension (12)
+ssl='relaxed' — THE SKI-LESS CERT LAW: all four TW hosts serve certificates lacking a Subject
+Key Identifier; Python's OpenSSL rejects them outright (CERTIFICATE_VERIFY_FAILED), curl passes
+bare GETs on www.twse.com.tw but the MOPS POST handshake dies exit 35 — urllib + a relaxed
+context (CERT_NONE + check_hostname False, a module-level singleton) is the only working stack,
+landed as a provider-level "ssl": "relaxed" declaration threaded into _send on every call path
+(undeclared providers untouched — not a global downgrade). The market-data red line holds: the
+three-institution daily trading-flow faces are OUT; the QFII holdings register is a disclosure
+fact (E23's short-percentages' sibling) and is IN. Rate limits: tw-twse / tw-twse-openapi /
+tw-tpex-openapi / tw-mops each 1/1; TTLs mops search 1d / stream 10m, tpex profiles/directors/
+financials 1d / qfii 4h, twse profiles/directors/dividends/financials/majors/revenue 1d /
+universe 4h / delisted/remuneration 7d; rate-limits v1.68 (202 providers / 357 faces); offline
+pins tests/test_flat_0381.py — the company-kwarg shadow bug in five faces (a `company=None`
+kwarg lexically shadowing the package import) was caught by these offline tests before ship.
+Acceptance: full live probe (2026-11-30) + the offline suite green.**
+**0.3.80 — Batch E23, the short-selling/holdings vertical: TWELVE faces on seven new providers
+plus the FIRST cross-domain provider id reuse (+12 faces born flat, 330→342; 191→198 providers,
+company 153→165; pure deepening across GB/NL/IE/NO/DK/FI/SE/HK — zero new jurisdictions, the
+37-stamp set holds; the EU Short Selling Regulation 236/2012 + UK SR 2011/1261 holder-level public
+disclosure layer, all keyless, live-probed end-to-end 2026-11-27 tmp/probe-e23/, 18/18 green)** —
+the Atlantic counterpart of the E17 EDGAR holdings family: `uk_fca_short_history` /
+`uk_fca_short_aggregated` / `uk_fca_short_reportable` ride www.fca.org.uk, the PUBLICATION host
+(distinct from E16's api.data.fca.org.uk — one host one provider): THE NO-QUERYSTRING LAW (robots
+Disallow:/*? — every face URL a bare static path), the path two-surname law (xlsx under
+/publication/data/ vs CSVs under /publication/documents/), the sheet-stamp law (the single sheet's
+NAME carries the as-of — a full re-publish, not an append), the dual-source lag (the xlsx trails
+the aggregated CSVs), the PS26/5 era break (historic aggregate starts 2026-05-01), utf-8-sig BOM
++ DD/MM/YYYY verbatim; census: history 108,851 rows / 602 holders / 921 ISINs, aggregate 431 +
+11,700, reportable list 1,365. `nl_afm_short_positions` / `nl_afm_substantial_holdings` /
+`nl_afm_directors_dealings` ride www.afm.nl — THE GUID-IDENTITY LAW (four registers share one
+/export.aspx, the GUID is the register's identity, the transport cache key folds sorted params so
+each caches independently), the cp1252-semicolon law (holder names contain commas — stdlib csv
+reader, never comma-split), the footer-stamp law ('Datum laatste update' row → updated_at), the
+dual-form law (csv ISO vs xml US dates — csv only), the comma-percent law ('4,73 %' verbatim,
+never floated); census: 735 + 21,949 short, 311,091-row 23-col 114MB holdings register (TTL 7d,
+always sliced client-side), 9,645 directors' dealings. `ie_cbi_short_positions` rides
+www.centralbank.ie — the sfvrsn roll law (the xlsx href's Sitecore token rolls on every
+republish, 973→977 within the probe week — the page is re-scraped before every file fetch;
+pinning the token serves stale forever), the stale-title law (the Historical tab's in-sheet title
+still reads 'Current' — the TAB NAME is the scope truth), the fraction-unit trap (the % column
+stores a fraction — 0.006 = 0.6%, rows carry raw + honest percent), the python-stack law (curl
+gets 0B — urllib only); census: current 51 + historical 563. `no_ssr_short_positions` rides
+ssr.finanstilsynet.no (OpenAPI 2.0.0) — the spec-path law (/api/v2/instruments/export-csv; the
+old /api/v2/export-csv 404s), the schema-drift law (v2 nests THREE levels
+instrument→events→activePositions), the 24-month rolling window (not an archive — full history
+lives in the FCA/NL faces); census: 10,521 flattened holder positions × 127 holders + 3,463
+aggregate rows. `dk_ft_short_positions` is the FIRST CROSS-DOMAIN PROVIDER ID REUSE —
+www.finanstilsynet.dk already holds its legal-domain bucket at 0.25 rps / burst 2, and the one
+host one bucket rule beats domain purity: the company module declares the legal module's 0.25/2
+verbatim; its own laws: the monthly-file law (the theme page lists the two most recent
+{yyyy-mm}-ss-over-05-pct.xlsx holder-level files, latest rides the fetch, the -01 aggregate decoy
+never matches), the four-sheet law (English parsed, Dansk fallback), the index-map law (9 columns
+by position), the dual-CVR law, comma-decimal '1,47'→1.47+raw; census: 9,328 rows in the 2026-10
+file back to 2012-11-01. `fi_finsa_short_positions` rides www.finanssivalvonta.fi — THE
+PAYLOAD-SHAPE GATE (the DataTables endpoint answers ONLY the faithful named-column server-side
+state + X-Requested-With; numeric keys or a bare payload get HTTP 500) and the native-paging law
+(offset/limit map to start/length, total rides recordsTotal); census: current 32 + all 11,059
+back to 2013. `se_fi_short_positions` rides www.fi.se — SWEDEN's registrar, not Finland — the
+dead-route law (~333 Emittent?id={LEI} hrefs still render but the holder-level detail behind them
+404s server-side on every variant post-re-platform: aggregate only until FI.SE rebuilds) and the
+LEI-cell law (rows gate on cell[1] matching [A-Z0-9]{20}); census: 333 LEIs.
+`hk_sfc_short_positions` rides www.sfc.hk — the robots-path law (robots bans /dod/ /sfcprd/ but
+ALLOWS /-/media/ — the weekly CSVs are open; the page path is case-sensitive canonical), the
+newest-first law (the pick is the max date token, never the last href — that is the 2012-08-31
+oldest), the deterministic-URL law (the ?rev= buster is omittable), the aggregated-only law (HK
+holder-level is legally confidential); census: 742 weekly files back to 2012-08-31, latest file
+1,269 rows. Rate limits: uk-fca/nl-afm/ie-cbi/no-ssr/fi-finsa/se-fi/hk-sfc each 1/1, dk-ft rides
+the shared legal bucket 0.25/2; TTLs uk-fca history 1d / aggregated 1h / reportable 7d, nl-afm
+short 1h / holdings 7d / directors 1d, ie-cbi/no-ssr/fi-finsa/se-fi 1h, dk-ft/hk-sfc 1d;
+rate-limits v1.67 (198 providers / 342 faces); offline pins tests/test_flat_0380.py (23 tests —
+every engine's transformation laws covered offline; the per-engine test files are CONSCIOUSLY
+SKIPPED this batch — the flat FacesSmoke already pins each engine's laws offline, the E22
+test_de_bf/test_de_eqs pattern is not replicated). Acceptance: full live probe (2026-11-27) + the
+offline suite green.**
+**0.3.79 — Batch E22, the Frankfurt search-family universe + the EQS disclosure wire: eight faces on TWO new
+providers (+8 faces born flat, 322→330; 189→191 providers, company 145→153; DE pure deepening, zero new
+jurisdictions — the 37-stamp set holds; both providers keyless, live-probed end-to-end 2026-11-27
+tmp/probe-e22/, 18/18 green)** — `de_bf_equity_universe` / `de_bf_etp_universe` / `de_bf_index_ranking` /
+`de_bf_criteria` ride api.boerse-frankfurt.de (THE CORS LAW: Origin/Referer NEVER sent — the Spring stack 403s
+cross-origin lookalikes, extra_headers stays None; the POST-search law: {lang,offset,limit} JSON body, GET query
+strings are not the contract; the quote-block strip — the red line at the projection level: equity rows project to
+identity+keyData+sustainability with overview/performance dropped, ETP rows keep the fund-identity half of overview
+(AUM/TER/SFDR/venue) and drop the five quote keys + performance; the drift law: recordsTotal moves daily
+(15,664→14,599 in four days) — carried as total, never pinned; the index-filter co-send law: --index ISIN co-sends
+stockExchanges:["XFRA"], DAX 40/40; the ranking strip: members → {isin,slug,instrumentName}; the public-shell law:
+non-search data endpoints answer 200 with a 2-byte {} — price_information/single + equity_key_data alpha/beta are
+EXCLUDED faces, recorded never wrapped; the criteria dictionary is a 1.86MB six-section list, indices 21,502 —
+slice with --section). `de_eqs_search` / `de_eqs_article` / `de_eqs_company_feed` / `de_eqs_latest` ride
+www.eqs-news.com, a 26-year WordPress disclosure wire (six categories: corporate / ad-hoc §15 WpHG / voting-rights
+§40 / directors-dealings §138 / uk-regulatory / other-CMI) — THE ROBOTS STANCE (~128 named AI-bot UA groups are
+Disallow:/ while the wildcard User-agent: * carries Allow: / — the SDK's honest agentdata UA is NOT a named bot,
+the wildcard governs, verified live; never the admin-ajax POST family, the charts-gateway Bearer door, or the
+tenant static keys); the item-anchor law (rows = <a data-api-type="news"> carrying news/company UUIDs + isin +
+a single-quoted-JSON languages dict; the noisin{n} sentinel → null); searchtype a closed 4-set validated locally
+(wrong values silently degrade to "all" upstream), pagination rides the plain GET /search-results/page/{N}/; the
+join law (an ISIN/WKN searchword resolves directly — DE0007164600 → sap-se; the companies section carries the
+company_feed coordinates); the article slice law (the sidebar marker sits INSIDE an opening tag — the cut lands at
+the last unterminated tag-open); the table-heavy law (a transaction-in-own-shares note = 1 clean paragraph + 6
+tables, a 47-row EUR and an 18-row GBP ledger + the issuer-LEI and ISIN cards — projection = paragraphs +
+cell-cleaned tables, the ledger rides as data); the feed-window law (company_feed/latest are server-rendered
+30-item windows, data-page-limit=30, page 1 only — deeper pages ride the banned admin-ajax; sweep over time); the
+miss law (no-hit = 200 with zero rows, honest empty). Census anchors: equity p1 recordsTotal 14,599, ETP 3,662,
+DAX ranking 40/40/40, criteria indices 21,502, DAX-filtered equity 40/40, the sap search 25 rows + noisin rows,
+the DE0007164600 → sap-se join, the page-2 walk, the Cairn Homes article 6 tables/84 rows with LEI
+635400DPX6WP2KKDOA83, the SAP feed 30/30, the home 30; rate limits de-bf 1/1, de-eqs 1/1; TTLs equity/etp
+search 1d, ranking 1h, criteria 7d (eqs: search 1h, article 1d, feed 1h, latest 10min); rate-limits v1.66 (191
+providers / 330 faces); offline pins tests/test_flat_0379.py (16) + the engine laws test_de_bf.py (12) +
+test_de_eqs.py (19). Acceptance: full live probe (2026-11-27) + the offline suite green.**
 **0.3.78 — Batch E21, the TMX Canada directory + GraphQL gateway family: thirteen
 faces (+13 born flat, 309→322; company 132→145; +1 provider `ca-tmx`, keyless; CA
 pure deepening — zero new jurisdictions, the 37-stamp set holds; live-probed
