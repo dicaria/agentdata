@@ -223,6 +223,15 @@ def main(argv=None) -> int:
     for _s in (sys.stdout, sys.stderr):
         if hasattr(_s, "reconfigure"):
             _s.reconfigure(encoding="utf-8")
+    # MCP-first (2026-11-30): bare `agentdata` (or `agentdata mcp`) starts the MCP stdio server —
+    # the distribution's primary surface. One entry for agents: `claude mcp add agentdata -- uvx agentdata`.
+    # Explicit subcommands (token/capabilities/query verbs) keep working unchanged.
+    bare = argv is None and len(sys.argv) <= 1
+    wants_mcp = (isinstance(argv, (list, tuple)) and len(argv) > 0 and argv[0] == "mcp") \
+        or (argv is None and len(sys.argv) > 1 and sys.argv[1] == "mcp")
+    if bare or wants_mcp:
+        from .mcp import serve
+        return serve()
     parser = build_parser()
     a = _merge_globals(parser.parse_args(argv))
     if a.domain == "capabilities":
