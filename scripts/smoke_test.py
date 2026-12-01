@@ -39,7 +39,9 @@ def main():
     entry_points = {
         entry.name: entry for entry in package.entry_points if entry.group == "console_scripts"
     }
-    assert set(entry_points) == {"agentdata", *DOMAIN_ORDER}, "Missing or unexpected CLI entry points"
+    assert set(entry_points) == {"agentdata", "agentdata-mcp", *DOMAIN_ORDER}, (
+        "Missing or unexpected CLI entry points"
+    )
     scripts = Path(sysconfig.get_path("scripts"))
     suffix = ".exe" if sys.platform == "win32" else ""
     for name, entry in entry_points.items():

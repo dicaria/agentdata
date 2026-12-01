@@ -3,63 +3,72 @@
 [![PyPI](https://img.shields.io/pypi/v/agentdata)](https://pypi.org/project/agentdata/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/dicaria/agentdata/blob/main/LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
+[![MCP](https://img.shields.io/badge/MCP-server-blue)](#install)
 [![Commands](https://img.shields.io/badge/322_commands-9_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
 
-**One Python client and CLI over 322 public datasets — company registries,
-sanctions lists, procurement awards, drug approvals — with no API keys and no
-accounts.**
+**One MCP server over 322 public datasets — company registries, sanctions
+lists, procurement awards, drug approvals — with no API keys and no accounts.**
 
 Government data holds the decisive facts about companies, but it is scattered
-across 189 public APIs, each with its own pagination, rate
-limits, and undocumented quirks. **agentdata puts 322 of those datasets behind
-one interface**: a pure-standard-library client and CLI across 37 jurisdictions. Every upstream gotcha we hit live is already pinned — politeness
-and caching are built in.
+across 189 public APIs, each with its own pagination, rate limits, and
+undocumented quirks. **agentdata puts 322 of those datasets behind one MCP
+server**: a pure-standard-library Python package across 37 jurisdictions. Every
+upstream gotcha we hit live is already pinned — politeness, rate limiting, and
+caching are built in.
 
-## Install
+## Install (one line, one MCP entry)
+
+```bash
+claude mcp add agentdata -- uvx agentdata
+```
+
+Bare `agentdata` starts the MCP server (stdio) — that is the package's primary
+surface. Claude Desktop / Cursor / Windsurf: one JSON block, same command.
+Python must be reachable via [uv](https://docs.astral.sh/uv/) (uv downloads a
+managed Python if missing). Prefer pip? `pip install agentdata` then run
+`agentdata-mcp`.
+
+The server exposes ten tools: nine domain tools (`agentdata_company`,
+`agentdata_healthcare`, … — each takes an `op` plus parameters) and
+`agentdata_capabilities` (lists every op and its exact parameter names). Set
+`AGENTDATA_API_KEY` (a dicaria-issued token) to unlock the hosted corpus tools.
+
+## Two execution planes
+
+| Plane | Where it runs | Credentials | Cost |
+|---|---|---|---|
+| **Enrichment** (322 faces) | Locally — your machine calls the public government / open-data APIs directly; our cloud is never in the path | none | free |
+| **Corpus** (hosted) | dicaria-hosted service — the data exists nowhere else as an API; we ETL it from bulk archives into a queryable corpus | dicaria-issued token | per service agreement |
+
+Enrichment is the bulk of the catalog: no configuration, no keys, no account.
+Corpus tools appear automatically when `AGENTDATA_API_KEY` is set — contact
+**contact@dicaria.com** for a token.
+
+## Install the Python library (for scripts and pipelines)
+
+The same package is a zero-dependency library if you drive data from code
+instead of an agent:
 
 ```bash
 python -m pip install agentdata
 ```
 
-For a reproducible install, pin the release: `python -m pip install agentdata==0.3.78`.
-
-Prefer not to touch PyPI? Install straight from a release tarball:
+Pin the release: `pip install agentdata==0.3.78`. Install from a release
+tarball, from git, or track the latest release:
 
 ```bash
 python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.78.tar.gz
-```
-
-Or via git (pin a tag for reproducible installs):
-
-```bash
 python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.78
-```
-
-Or track the latest release (convenience for agents and scripts — a fresh
-release does not trigger a reinstall under the same URL, so pass
-`--force-reinstall` when you want the new one):
-
-```bash
 python -m pip install --force-reinstall https://github.com/dicaria/agentdata/releases/latest/download/agentdata-latest.tar.gz
 ```
 
-## Two API families
-
-| Family | Where it runs | Credentials | Cost |
-|---|---|---|---|
-| **Enrichment** | Locally — the SDK calls public government / open-data APIs from your machine | none | free |
-| **Corpus** | Hosted service operated by dicaria | credentials issued by dicaria | per service agreement |
-
-Most commands are enrichment: they need no configuration, no keys, no account.
-Corpus commands are marked in the docs and require credentials issued by
-dicaria under a separate service agreement — contact **contact@dicaria.com**.
-
 ## What can you ask it?
 
-Commands follow `<domain> <source>_<dataset>` — one command per upstream
-dataset, parameters kept under their upstream names. Every row below works as
-`agentdata <domain> <command> …` from the shell, or
-`c.<domain>.<command>(…)` from Python.
+Operations follow `<domain> <source>_<dataset>` — one op per upstream dataset,
+parameters kept under their upstream names. Through the MCP server every row
+below is one tool call: `agentdata_<domain>` with
+`op="<source>_<dataset>"` and the op's parameters. From Python the same call is
+`c.<domain>.<op>(…)`.
 
 | Question | Commands |
 |---|---|
@@ -77,6 +86,9 @@ dataset, parameters kept under their upstream names. Every row below works as
 | Convert an EUR amount, or read a bilateral trade flow | `economy ecb_fx_rates` · `economy un_comtrade_trade` |
 
 ## Quick start
+
+Through the MCP server the same calls are one tool invocation per row; the
+block below drives the Python library directly (scripts and pipelines):
 
 ```python
 from agentdata import Client
@@ -191,6 +203,12 @@ You can — and then you get to rediscover what is already pinned here:
 | `transportation` | 9 | Canada TC civil aircraft register (CCAR), EU Air Safety List, Paris MoU port-state control, THETIS-MRV (EU shipping), US FMCSA motor-carrier census |
 
 ## Full command index
+
+> **CLI deprecation (slated 0.4.x):** the shell query commands
+> (`agentdata <domain> <op> …`) are superseded by the MCP server — install it
+> with `claude mcp add agentdata -- uvx agentdata` and the same 322 operations
+> arrive as MCP tools (op names and parameters are identical). `agentdata token`
+> and `agentdata capabilities` stay as setup/diagnostic utilities.
 
 Ten entry points — `agentdata` plus one command per domain — and 322 dataset
 commands under them: one command per upstream dataset, parameters kept under
