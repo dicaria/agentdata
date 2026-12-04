@@ -3,8 +3,9 @@
 face counts must match the live reflection of the very tree being shipped.
 
 Pure stdlib, no node, no service tree — runs from the repository root of the OSS
-mirror (where sdk/python has been re-rooted to /, so agentdata/ and README.en.md sit
-next to scripts/). Monorepo-side, the equivalent machine gate is the pytest
+mirror (where sdk/python has been re-rooted to /, so agentdata/ sits next to scripts/;
+the README is README.md there — the export materializes README.en.md under that name).
+Monorepo-side, the equivalent machine gate is the pytest
 tests/test_meta_faces_freshness.py plus `node service/shared/gateway/gen-meta-faces.mjs
 --check` (field-level, registry-joined); this script is the mirror's own tripwire.
 """
@@ -59,7 +60,15 @@ def main() -> None:
         if stale:
             fail(f"_aliases.json points at faces absent from the live catalog (renamed faces?): {stale}")
 
-    readme = (ROOT / "README.en.md").read_text(encoding="utf-8")
+    # README resolves per layout: the monorepo keeps README.en.md beside the package;
+    # the OSS export re-roots it to the repo root as README.md (the zh README never
+    # exports). Both carry the same commands badge (export ALIGN keeps them equal).
+    # 0.3.87: the export-layout miss fired red on the v0.3.86 tag CI — this gate must
+    # run green in BOTH layouts before any tag is pushed.
+    readme_path = ROOT / "README.en.md"
+    if not readme_path.exists():
+        readme_path = ROOT / "README.md"
+    readme = readme_path.read_text(encoding="utf-8")
     badge = re.search(r"badge/(\d+)_commands-(\d+)_domains", readme)
     if not badge:
         fail("README.en.md commands badge anchor not found — the count-check pattern drifted, "

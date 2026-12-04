@@ -53,12 +53,12 @@ instead of an agent:
 python -m pip install agentdata
 ```
 
-Pin the release: `pip install agentdata==0.3.86`. Install from a release
+Pin the release: `pip install agentdata==0.3.87`. Install from a release
 tarball, from git, or track the latest release:
 
 ```bash
-python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.86.tar.gz
-python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.86
+python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.87.tar.gz
+python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.87
 python -m pip install --force-reinstall https://github.com/dicaria/agentdata/releases/latest/download/agentdata-latest.tar.gz
 ```
 
@@ -669,6 +669,15 @@ runs on the same machine — that is by design.
 
 The complete batch log — every release back to 0.1.0 — lives in the source
 repo's Chinese README; this public README carries the most recent batches:
+
+**0.3.87 — the release-repair batch: 0 new faces, 374 unchanged.** The v0.3.86 tag's
+CI died in `scripts/check_catalog.py` — the gate hard-read `README.en.md`, a name that
+only exists in the monorepo layout; the OSS export materializes that file as `README.md`
+at the repo root. The tag stood (never force-rewritten), so 0.3.86 never reached PyPI —
+this batch fixes the gate to run green in BOTH layouts, and per the release ceremony any
+gate that ships in `release.yml` must first be proven in the export layout locally. Also
+backfills the api.md changelog entries the 0.3.85/0.3.86 batches owed, and regenerates
+the dual face catalogs after the bump (ordering law).
 
 **0.3.86 — the research discovery repair (DX2): ONE new face + the openalex_works repair
 (+1 face born flat, 373→374; providers 207 unchanged — Europe PMC is the healthcare provider
