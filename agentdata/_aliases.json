@@ -1,32 +1,229 @@
 {
-  "note": "Discovery aliases (0.3.84): common translated and market-shorthand names the reflected English summaries do not carry. Alias-keyed; every face MUST exist in the live catalog (tests/test_discovery_query.py pins this — a renamed face turns the stale alias red). Hand-curated, ships as wheel package-data, consumed by capabilities --query. 0.3.86 DX2: research rows added, and the face-list order IS a rank — the FIRST face of a matched alias floats to the top of a query-filtered view (the 论文 → openalex_works entry-point law; see capabilities._alias_primary_faces).",
+  "note": "Discovery aliases (0.3.84): common translated and market-shorthand names the reflected English summaries do not carry. Alias-keyed; every face MUST exist in the live catalog (tests/test_discovery_query.py pins this — a renamed face turns the stale alias red). Hand-curated, ships as wheel package-data, consumed by capabilities --query. 0.3.86 DX2: research rows added, and the face-list order IS a rank — the FIRST face of a matched alias floats to the top of a query-filtered view (the 论文 → openalex_works entry-point law; see capabilities._alias_primary_faces). 0.3.88 E28: reading faces ride the search ranks (epmc_fulltext/ar5iv_fulltext_html) and 全文/fulltext alias the read layer.",
   "aliases": {
-    "港交所": ["hk_hkex_securities", "hk_hkexdi_corp_list", "hk_hkexdi_form", "hk_hkexdi_ir_summaries", "hk_hkexnews_document", "hk_hkexnews_search"],
-    "香港交易所": ["hk_hkex_securities", "hk_hkexdi_corp_list", "hk_hkexdi_form", "hk_hkexdi_ir_summaries", "hk_hkexnews_document", "hk_hkexnews_search"],
-    "披露易": ["hk_hkexnews_document", "hk_hkexnews_search"],
-    "台证所": ["tw_twse_listed_universe", "tw_twse_delisted", "tw_twse_company_profiles", "tw_twse_director_holdings", "tw_twse_major_shareholders", "tw_twse_monthly_revenue", "tw_twse_dividends", "tw_twse_financials", "tw_twse_remuneration"],
-    "台湾证交所": ["tw_twse_listed_universe", "tw_twse_delisted", "tw_twse_company_profiles", "tw_twse_director_holdings", "tw_twse_major_shareholders", "tw_twse_monthly_revenue", "tw_twse_dividends", "tw_twse_financials", "tw_twse_remuneration"],
-    "台灣證券交易所": ["tw_twse_listed_universe", "tw_twse_delisted", "tw_twse_company_profiles", "tw_twse_director_holdings", "tw_twse_major_shareholders", "tw_twse_monthly_revenue", "tw_twse_dividends", "tw_twse_financials", "tw_twse_remuneration"],
-    "柜买中心": ["tw_tpex_company_profiles", "tw_tpex_financials", "tw_tpex_director_holdings", "tw_tpex_foreign_holdings"],
-    "櫃買中心": ["tw_tpex_company_profiles", "tw_tpex_financials", "tw_tpex_director_holdings", "tw_tpex_foreign_holdings"],
-    "公开资讯观测站": ["tw_mops_company_search", "tw_mops_material_info_stream"],
-    "公開資訊觀測站": ["tw_mops_company_search", "tw_mops_material_info_stream"],
-    "伦敦证交所": ["gb_lse_universe", "gb_lse_security_master", "gb_lse_ric_lookup", "gb_lse_index_membership", "gb_lse_fundamentals", "gb_lse_issuer_address", "gb_lse_bond_details", "gb_lse_rns_archive", "gb_lse_rns_article", "gb_lse_issuer_profile"],
-    "伦交所": ["gb_lse_universe", "gb_lse_security_master", "gb_lse_ric_lookup", "gb_lse_index_membership", "gb_lse_fundamentals", "gb_lse_issuer_address", "gb_lse_bond_details", "gb_lse_rns_archive", "gb_lse_rns_article", "gb_lse_issuer_profile"],
-    "新交所": ["sg_sgx_securities", "sg_sgx_companies", "sg_sgx_market_metadata", "sg_sgx_financial_reports", "sg_sgx_corporate_actions", "sg_sgx_circulars"],
-    "新加坡交易所": ["sg_sgx_securities", "sg_sgx_companies", "sg_sgx_market_metadata", "sg_sgx_financial_reports", "sg_sgx_corporate_actions", "sg_sgx_circulars"],
-    "多伦多证交所": ["ca_tmx_directory_search", "ca_tmx_recent_listings", "ca_tmx_delisted", "ca_tmx_suspended", "ca_tmx_company_profile", "ca_tmx_short_interest", "ca_tmx_insider_transactions", "ca_tmx_insider_activities", "ca_tmx_index_constituents", "ca_tmx_wsh_events", "ca_tmx_filings", "ca_tmx_dividends", "ca_tmx_instrument_search"],
-    "法兰克福交易所": ["de_bf_criteria", "de_bf_equity_universe", "de_bf_etp_universe", "de_bf_index_ranking"],
-    "卢森堡证交所": ["lu_luxse_indices", "lu_luxse_issuers", "lu_luxse_programmes", "lu_luxse_securities", "lu_luxse_issuer_detail", "lu_luxse_security_detail"],
-    "空头持仓": ["uk_fca_short_history", "uk_fca_short_aggregated", "uk_fca_short_reportable", "nl_afm_short_positions", "ie_cbi_short_positions", "no_ssr_short_positions", "dk_ft_short_positions", "fi_finsa_short_positions", "se_fi_short_positions", "hk_sfc_short_positions"],
-    "淡仓": ["uk_fca_short_history", "uk_fca_short_aggregated", "uk_fca_short_reportable", "nl_afm_short_positions", "ie_cbi_short_positions", "no_ssr_short_positions", "dk_ft_short_positions", "fi_finsa_short_positions", "se_fi_short_positions", "hk_sfc_short_positions"],
-    "论文": ["openalex_works", "crossref_works", "epmc_literature", "biorxiv_details"],
-    "文献": ["openalex_works", "epmc_literature", "crossref_works"],
-    "学术": ["openalex_works", "openalex_institutions", "crossref_works", "epmc_literature"],
-    "预印本": ["openalex_works", "biorxiv_details", "epmc_literature"],
-    "paper": ["openalex_works", "crossref_works", "epmc_literature"],
-    "literature": ["openalex_works", "epmc_literature", "crossref_works"],
-    "scholar": ["openalex_works", "openalex_institutions"],
-    "preprint": ["openalex_works", "biorxiv_details"]
+    "港交所": [
+      "hk_hkex_securities",
+      "hk_hkexdi_corp_list",
+      "hk_hkexdi_form",
+      "hk_hkexdi_ir_summaries",
+      "hk_hkexnews_document",
+      "hk_hkexnews_search"
+    ],
+    "香港交易所": [
+      "hk_hkex_securities",
+      "hk_hkexdi_corp_list",
+      "hk_hkexdi_form",
+      "hk_hkexdi_ir_summaries",
+      "hk_hkexnews_document",
+      "hk_hkexnews_search"
+    ],
+    "披露易": [
+      "hk_hkexnews_document",
+      "hk_hkexnews_search"
+    ],
+    "台证所": [
+      "tw_twse_listed_universe",
+      "tw_twse_delisted",
+      "tw_twse_company_profiles",
+      "tw_twse_director_holdings",
+      "tw_twse_major_shareholders",
+      "tw_twse_monthly_revenue",
+      "tw_twse_dividends",
+      "tw_twse_financials",
+      "tw_twse_remuneration"
+    ],
+    "台湾证交所": [
+      "tw_twse_listed_universe",
+      "tw_twse_delisted",
+      "tw_twse_company_profiles",
+      "tw_twse_director_holdings",
+      "tw_twse_major_shareholders",
+      "tw_twse_monthly_revenue",
+      "tw_twse_dividends",
+      "tw_twse_financials",
+      "tw_twse_remuneration"
+    ],
+    "台灣證券交易所": [
+      "tw_twse_listed_universe",
+      "tw_twse_delisted",
+      "tw_twse_company_profiles",
+      "tw_twse_director_holdings",
+      "tw_twse_major_shareholders",
+      "tw_twse_monthly_revenue",
+      "tw_twse_dividends",
+      "tw_twse_financials",
+      "tw_twse_remuneration"
+    ],
+    "柜买中心": [
+      "tw_tpex_company_profiles",
+      "tw_tpex_financials",
+      "tw_tpex_director_holdings",
+      "tw_tpex_foreign_holdings"
+    ],
+    "櫃買中心": [
+      "tw_tpex_company_profiles",
+      "tw_tpex_financials",
+      "tw_tpex_director_holdings",
+      "tw_tpex_foreign_holdings"
+    ],
+    "公开资讯观测站": [
+      "tw_mops_company_search",
+      "tw_mops_material_info_stream"
+    ],
+    "公開資訊觀測站": [
+      "tw_mops_company_search",
+      "tw_mops_material_info_stream"
+    ],
+    "伦敦证交所": [
+      "gb_lse_universe",
+      "gb_lse_security_master",
+      "gb_lse_ric_lookup",
+      "gb_lse_index_membership",
+      "gb_lse_fundamentals",
+      "gb_lse_issuer_address",
+      "gb_lse_bond_details",
+      "gb_lse_rns_archive",
+      "gb_lse_rns_article",
+      "gb_lse_issuer_profile"
+    ],
+    "伦交所": [
+      "gb_lse_universe",
+      "gb_lse_security_master",
+      "gb_lse_ric_lookup",
+      "gb_lse_index_membership",
+      "gb_lse_fundamentals",
+      "gb_lse_issuer_address",
+      "gb_lse_bond_details",
+      "gb_lse_rns_archive",
+      "gb_lse_rns_article",
+      "gb_lse_issuer_profile"
+    ],
+    "新交所": [
+      "sg_sgx_securities",
+      "sg_sgx_companies",
+      "sg_sgx_market_metadata",
+      "sg_sgx_financial_reports",
+      "sg_sgx_corporate_actions",
+      "sg_sgx_circulars"
+    ],
+    "新加坡交易所": [
+      "sg_sgx_securities",
+      "sg_sgx_companies",
+      "sg_sgx_market_metadata",
+      "sg_sgx_financial_reports",
+      "sg_sgx_corporate_actions",
+      "sg_sgx_circulars"
+    ],
+    "多伦多证交所": [
+      "ca_tmx_directory_search",
+      "ca_tmx_recent_listings",
+      "ca_tmx_delisted",
+      "ca_tmx_suspended",
+      "ca_tmx_company_profile",
+      "ca_tmx_short_interest",
+      "ca_tmx_insider_transactions",
+      "ca_tmx_insider_activities",
+      "ca_tmx_index_constituents",
+      "ca_tmx_wsh_events",
+      "ca_tmx_filings",
+      "ca_tmx_dividends",
+      "ca_tmx_instrument_search"
+    ],
+    "法兰克福交易所": [
+      "de_bf_criteria",
+      "de_bf_equity_universe",
+      "de_bf_etp_universe",
+      "de_bf_index_ranking"
+    ],
+    "卢森堡证交所": [
+      "lu_luxse_indices",
+      "lu_luxse_issuers",
+      "lu_luxse_programmes",
+      "lu_luxse_securities",
+      "lu_luxse_issuer_detail",
+      "lu_luxse_security_detail"
+    ],
+    "空头持仓": [
+      "uk_fca_short_history",
+      "uk_fca_short_aggregated",
+      "uk_fca_short_reportable",
+      "nl_afm_short_positions",
+      "ie_cbi_short_positions",
+      "no_ssr_short_positions",
+      "dk_ft_short_positions",
+      "fi_finsa_short_positions",
+      "se_fi_short_positions",
+      "hk_sfc_short_positions"
+    ],
+    "淡仓": [
+      "uk_fca_short_history",
+      "uk_fca_short_aggregated",
+      "uk_fca_short_reportable",
+      "nl_afm_short_positions",
+      "ie_cbi_short_positions",
+      "no_ssr_short_positions",
+      "dk_ft_short_positions",
+      "fi_finsa_short_positions",
+      "se_fi_short_positions",
+      "hk_sfc_short_positions"
+    ],
+    "论文": [
+      "openalex_works",
+      "crossref_works",
+      "epmc_literature",
+      "biorxiv_details",
+      "epmc_fulltext",
+      "ar5iv_fulltext_html"
+    ],
+    "文献": [
+      "openalex_works",
+      "epmc_literature",
+      "crossref_works",
+      "epmc_fulltext",
+      "ar5iv_fulltext_html"
+    ],
+    "学术": [
+      "openalex_works",
+      "openalex_institutions",
+      "crossref_works",
+      "epmc_literature"
+    ],
+    "预印本": [
+      "openalex_works",
+      "biorxiv_details",
+      "epmc_literature"
+    ],
+    "paper": [
+      "openalex_works",
+      "crossref_works",
+      "epmc_literature",
+      "epmc_fulltext",
+      "ar5iv_fulltext_html"
+    ],
+    "literature": [
+      "openalex_works",
+      "epmc_literature",
+      "crossref_works",
+      "epmc_fulltext",
+      "ar5iv_fulltext_html"
+    ],
+    "scholar": [
+      "openalex_works",
+      "openalex_institutions"
+    ],
+    "preprint": [
+      "openalex_works",
+      "biorxiv_details"
+    ],
+    "全文": [
+      "ar5iv_fulltext_html",
+      "epmc_fulltext",
+      "unpaywall_doi"
+    ],
+    "fulltext": [
+      "ar5iv_fulltext_html",
+      "epmc_fulltext",
+      "unpaywall_doi"
+    ]
   }
 }

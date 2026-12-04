@@ -480,6 +480,29 @@ def cache_key_for(op: str, params: dict, scope: str | None = None) -> str:
     return json.dumps(head + sorted(params.items()), ensure_ascii=False)
 
 
+def _upstream_error_head(r) -> str | None:
+    """0.3.90: the upstream's own 4xx explanation, if its body carries one — OpenAlex puts the
+    select closed set in `message`, gate families put reasons in `error`/`detail`. Single
+    line, capped at 200 chars: enough to attribute the wall, never the whole body. JSON error
+    keys are probed in the order small providers actually use them; body_head (the raw
+    non-JSON head) is the fallback so WAF banners still surface."""
+    j = r.get("json")
+    text = None
+    if isinstance(j, dict):
+        for k in ("message", "error", "detail", "errorMessage", "msg"):
+            v = j.get(k)
+            if isinstance(v, str) and v.strip():
+                text = v.strip()
+                break
+    elif isinstance(j, str) and j.strip():
+        text = j.strip()
+    if not text:
+        text = (r.get("body_head") or "").strip() or None
+    if not text:
+        return None
+    return " ".join(text.split())[:200]
+
+
 def call_provider(provider, op: str, params=None, cache=None, no_cache: bool = False,
                   extra_headers: dict | None = None):
     """-> {'ok', 'data', 'from_cache', 'fetched_at', 'provider'}; a cache hit does zero network work; a pass-through is stored under the op TTL."""
@@ -488,6 +511,18 @@ def call_provider(provider, op: str, params=None, cache=None, no_cache: bool = F
     if opdef is None:
         from .errors import SdkError
         raise SdkError("op_unknown", provider=provider["id"], detail=f"Undeclared op: {op}")
+
+    # extension (8b, 0.3.88 E28): op-level request headers — an op whose upstream content-
+    # negotiates on Accept (Europe PMC fullTextXML 406s on the default application/json) declares
+    # its own. Merged UNDER the caller's extra_headers (the caller wins), riding the same
+    # urllib-only channel — a curl op declaring headers is refused (no per-request header surface).
+    op_headers = opdef.get("headers")
+    if op_headers:
+        if opdef.get("transport", "urllib") == "curl":
+            from .errors import SdkError
+            raise SdkError("usage_error", provider=provider["id"],
+                           detail=f"op '{op}' declares headers but rides the curl subprocess (no per-request header surface)")
+        extra_headers = {**op_headers, **(extra_headers or {})}
 
     ttl = opdef.get("ttl", provider.get("ttl", {}).get(op))
     cache_key = cache_key_for(op, params, scope=provider.get("baseUrl") or provider["id"])
@@ -645,8 +680,10 @@ def call_provider(provider, op: str, params=None, cache=None, no_cache: bool = F
                                detail=(f"Upstream {r['status']} (401/403 not retried — usually a WAF bot gate or auth rather than rate limiting; "
                                        "verify via another network egress or check the parameters; blind retries may escalate into an IP block)"))
             if r["status"] not in RETRYABLE:
+                head = _upstream_error_head(r)
                 raise SdkError("upstream_unavailable", provider=provider["id"], status=r["status"],
-                               detail=f"Upstream {r['status']}")
+                               detail=(f"Upstream {r['status']} — upstream says: {head}"
+                                       if head else f"Upstream {r['status']}"))
             last_was_limited = r["status"] in (429, 503)
             last_err = OSError(f"Upstream {r['status']}")
             if i < attempts:

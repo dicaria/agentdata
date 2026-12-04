@@ -4,14 +4,14 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/dicaria/agentdata/blob/main/LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![MCP](https://img.shields.io/badge/MCP-server-blue)](#install)
-[![Commands](https://img.shields.io/badge/374_commands-9_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
+[![Commands](https://img.shields.io/badge/382_commands-9_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
 
-**One MCP server over 374 public datasets — company registries, sanctions
+**One MCP server over 382 public datasets — company registries, sanctions
 lists, procurement awards, drug approvals — with no API keys and no accounts.**
 
 Government data holds the decisive facts about companies, but it is scattered
-across 207 public APIs, each with its own pagination, rate limits, and
-undocumented quirks. **agentdata puts 374 of those datasets behind one MCP
+across 212 public APIs, each with its own pagination, rate limits, and
+undocumented quirks. **agentdata puts 382 of those datasets behind one MCP
 server**: a pure-standard-library Python package across 39 jurisdictions. Every
 upstream gotcha we hit live is already pinned — politeness, rate limiting, and
 caching are built in.
@@ -37,7 +37,7 @@ The server exposes ten tools: nine domain tools (`agentdata_company`,
 
 | Plane | Where it runs | Credentials | Cost |
 |---|---|---|---|
-| **Enrichment** (374 faces) | Locally — your machine calls the public government / open-data APIs directly; our cloud is never in the path | none | free |
+| **Enrichment** (382 faces) | Locally — your machine calls the public government / open-data APIs directly; our cloud is never in the path | none | free |
 | **Corpus** (hosted) | dicaria-hosted service — the data exists nowhere else as an API; we ETL it from bulk archives into a queryable corpus | dicaria-issued token | per service agreement |
 
 Enrichment is the bulk of the catalog: no configuration, no keys, no account.
@@ -53,12 +53,12 @@ instead of an agent:
 python -m pip install agentdata
 ```
 
-Pin the release: `pip install agentdata==0.3.87`. Install from a release
+Pin the release: `pip install agentdata==0.3.90`. Install from a release
 tarball, from git, or track the latest release:
 
 ```bash
-python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.87.tar.gz
-python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.87
+python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.90.tar.gz
+python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.90
 python -m pip install --force-reinstall https://github.com/dicaria/agentdata/releases/latest/download/agentdata-latest.tar.gz
 ```
 
@@ -162,7 +162,7 @@ You can — and then you get to rediscover what is already pinned here:
 - **Quirks are pre-solved, not rediscovered.** Every command encodes traps we
   hit against the live API: anti-forgery token dances, Socrata parameters that
   are silently ignored, registries that clamp your page size without an error.
-- **One envelope across all 374 commands.** Query echo, `reason`, `evidence`,
+- **One envelope across all 382 commands.** Query echo, `reason`, `evidence`,
   source metadata, `jurisdiction` — your code parses one shape.
 - **Upstream parameter names, verbatim.** What the official API docs call a
   parameter is what the SDK takes — no invented vocabulary to unlearn.
@@ -173,7 +173,7 @@ You can — and then you get to rediscover what is already pinned here:
 
 ## Coverage
 
-**374 datasets · 207 upstream providers · 39 jurisdictions:** US 72 · global 41 · UK 32 · EU 30 · Canada 27 · DE 15 · TW 15 · Brazil 10 · France 10 · JP 9 · SG 8 · Switzerland 7 · HK 7 · Korea 7 · ES 6 · India 6 · LU 6 · NL 6 · Türkiye 6 · Australia 5 · IT 5 · New Zealand 5 · SE 4 · AT 3 · Colombia 3 · Ireland 3 · MX 3 · Norway 3 · Czechia 2 · DK 2 · EE 2 · Finland 2 · Guernsey 2 · LV 2 · PL 2 · RU 2 · UA 2 · Jersey 1 · Kazakhstan 1.
+**382 datasets · 212 upstream providers · 39 jurisdictions:** US 72 · global 49 · UK 32 · EU 30 · Canada 27 · DE 15 · TW 15 · Brazil 10 · France 10 · JP 9 · SG 8 · Switzerland 7 · HK 7 · Korea 7 · ES 6 · India 6 · LU 6 · NL 6 · Türkiye 6 · Australia 5 · IT 5 · New Zealand 5 · SE 4 · AT 3 · Colombia 3 · Ireland 3 · MX 3 · Norway 3 · Czechia 2 · DK 2 · EE 2 · Finland 2 · Guernsey 2 · LV 2 · PL 2 · RU 2 · UA 2 · Jersey 1 · Kazakhstan 1.
 
 | Domain | Commands | Sources |
 |---|---|---|
@@ -183,7 +183,7 @@ You can — and then you get to rediscover what is already pinned here:
 | `healthcare` | 34 | US FDA approvals & recalls, ClinicalTrials.gov, RxNav, DailyMed, AccessGUDID, UK MHRA alerts, Health Canada DPD & MDALL, EUDAMED, RASFF & Safety Gate (EU), TGA (AU), Europe PMC, MeSH, US NPPES provider organizations, NAVII facility search (JP), CNES facility register (BR) |
 | `legal` | 89 | US consolidated screening list, eCFR, Federal Register, LDA filings, CourtListener, DG COMP, UK CMA cases, UK Electoral Commission, The Gazette, Irish Revenue defaulters, US OCC enforcement, TNA case law, SIPRI, SIC sanctions (CO), MDB debarment rosters (WB/AfDB/IDB), Canada SEMA, CFPB consumer complaints, SEBI enforcement orders (IN), SPK administrative fines & trading bans (TR), CBR illegal-finance warning register (RU), BACEN special regimes & complaint rankings (BR), RIS case law & consolidated federal law (AT), FERC eLibrary (US), French competition-authority fines (FR), Italian ARERA decisions (IT), CFTC enforcement actions (US), Irish lobbying register (IE), Estonian party-finance disclosures (EE), Ukrainian party-asset register (UA), CNBV sanctions & disciplined servants (MX), Rechtspraak case law (NL), KR statutes & court precedents, BOE gazette table of contents (ES), ASC enforcement & BCSC disciplined (CA), AMF sanctions & transactions (FR), CJEU case-law search (EU), KNAB party finance (LV), EFK party financings & FINMA enforcement news (CH), India Code (IN), Federal Register of Legislation (AU), CADE competition cases (BR), CBSA advance rulings (CA), Bundestag lobby register (DE), Danish FSA supervision archive, AGCM proceedings trio (IT), UOKiK decisions (PL), CBP CROSS rulings (US), administrative-courts judgment archives (FR), OCC EASearch enforcement database (US), ACM publications (NL), CNMV sanctions (ES), FSS sanctions (KR), JFTC decision database (JP), CCI antitrust orders & combinations registers (IN), ACCC actions feed (AU), NMW naming-scheme rounds & single-round dossiers (UK), CFTC RED List & reparation decisions (US), CFTC OGC opinions & adjudicatory orders (US), BIS Entity List + UVL/MEU screening (US) |
 | `procurement` | 7 | PNCP (BR), SECOP II (CO), UNGM, World Bank, New York Authorities / MTA / OGS (US) |
-| `research` | 11 | OpenAlex, NIH RePORTER, NSF, Crossref, UKRI GtR, iCite, bioRxiv, OpenCitations, Europe PMC literature search (core records with abstracts) |
+| `research` | 19 | OpenAlex (works/institutions/sources), NIH RePORTER, NSF, Crossref, UKRI GtR, iCite, bioRxiv/medRxiv, OpenCitations, Europe PMC (literature search with abstracts, full-text section maps, citing lists), ar5iv arXiv full-text section maps, DataCite DOIs, DOAJ articles, Hugging Face daily papers, Unpaywall OA copies |
 | `security` | 4 | OSV, CISA KEV, ENISA EUVD |
 | `transportation` | 9 | Canada TC civil aircraft register (CCAR), EU Air Safety List, Paris MoU port-state control, THETIS-MRV (EU shipping), US FMCSA motor-carrier census |
 
@@ -197,7 +197,7 @@ You can — and then you get to rediscover what is already pinned here:
 > token` and `agentdata capabilities` stay as setup/diagnostic utilities.
 
 One operation per upstream dataset, parameters kept under their upstream
-names — and 374 dataset operations in total. The block below is the complete
+names — and 382 dataset operations in total. The block below is the complete
 index, grouped by domain in `DOMAIN_ORDER` (the package's registration order,
 the 0.3.10 ordering ruling); each line maps 1:1 to an MCP tool call
 (`agentdata_<domain>` tool, `op` + `params`).
@@ -608,18 +608,26 @@ agentdata procurement ny_mta_procurements --where "upper(vendor_name) like '%SKA
 agentdata procurement ungm_contract_awards --supplier DELTA
 agentdata procurement ny_ogs_payments --where "upper(vendor) like '%HIGHLAND%'" --limit 5
 
-# research (11)
+# research (19)
 agentdata research nih_reporter_projects --org-name "Stanford University" --fiscal-year 2024 --limit 3
 agentdata research nih_reporter_publications --appl-ids 10491636
 agentdata research nsf_awards --keyword "rare earth" --rpp 3
 agentdata research openalex_institutions --search pfizer --per-page 3
 agentdata research openalex_works --search aspirin --per-page 3
+agentdata research openalex_sources --search nature --per-page 3
 agentdata research crossref_works --funder 10.13039/100000001 --award-number OAC-1730655
 agentdata research epmc_literature --query "transformer attention" --page-size 3
+agentdata research epmc_citations --id PMC8371605 --page-size 3
+agentdata research epmc_fulltext --pmcid PMC13227603
 agentdata research gb_gtr_projects --q lithium --s 10
 agentdata research icite_pubs --pmid 26017442
-agentdata research biorxiv_details --from-date 2026-10-01 --to-date 2026-10-07
+agentdata research biorxiv_details --from-date 2026-10-01 --to-date 2026-10-07 --server medrxiv
 agentdata research opencitations_citations --doi 10.1038/nature12373
+agentdata research ar5iv_fulltext_html --arxiv-id 2409.05591v2
+agentdata research datacite_dois --query climate --page-size 3
+agentdata research doaj_articles --query vaccine --page-size 3
+agentdata research hf_papers_daily
+agentdata research unpaywall_doi --doi 10.1038/nature12373
 
 # security (4)
 agentdata security cisa_kev_catalog --limit 5
@@ -670,6 +678,85 @@ runs on the same machine — that is by design.
 The complete batch log — every release back to 0.1.0 — lives in the source
 repo's Chinese README; this public README carries the most recent batches:
 
+<<<<<<< HEAD
+**0.3.90 — the research usage-drill repair: 0 new faces (382 faces / 212 providers / 39
+jurisdictions all held; rides past the merged-but-unreleased 0.3.89 (the ctgov
+param-repair batch) and 0.3.88 (E28) — PyPI live is v0.3.87).
+The drill (tmp/probe-research-0289/, ten artifacts) reproduced the user-reported
+openalex_works failures; four laws landed:**
+THE PROJECTION-IS-ADDITIVE LAW — `--select` accepts the row's own friendly names as ALIASES
+(abstract→abstract_inverted_index, venue→primary_location — they used to pass through
+verbatim and 400) and refuses unknown keys LOCALLY against upstream's own closed set (69
+fields, captured verbatim from the select-400 error text — the work_type evidence
+discipline) · THE OA-COPY PROJECTION — rows carry `pdf_url` (best_oa_location.pdf_url: a
+direct pdf link on gold-OA rows, an honest null on closed rows; the landing page stays in
+open_access.oa_url) and `relevance_score` (selected only alongside a `search`) ·
+THE SEARCH-x-SORT LAW — `--search` alone ranks by upstream relevance (drill P1: on-topic
+top-5 for a finance query); stacking `--sort cited_by_count` over the fuzzy full-text pool
+surfaces mega-cited unrelated papers (drill P2: the EHT Sagittarius A* black-hole paper
+answered the same finance query at #3 with 3,137 citations); ranking classics =
+`--title-search` × `--sort cited_by_count` (drill P4: 10/10 on-topic) · THE TRANSPORT 4xx
+BODY PASSTHROUGH — generic to all providers: a non-retryable upstream status carries the
+upstream's own explanation head in the SdkError detail (the select-400 used to surface as a
+bare "Upstream 400" with the explaining body discarded; single line, capped at 200 chars).
+Offline pins tests/test_flat_0389.py (14 tests); acceptance: full offline suite green + live
+re-drill (alias select 200, pdf_url/relevance_score in rows, bogus select refused before the
+wire).
+
+**0.3.89 — the ctgov param-repair batch: 0 new faces, 382 unchanged (renumbered after the E28 same-version collision).** A real-use defect
+report (2026-12-04) fixed at three layers, probed live (tmp/probe-ctgov/): (1) status and
+start_date were null on EVERY ctgov row — the projection read `statusModule` top-level while
+upstream nests it under `protocolSection`; (2) `--fields` died as upstream 400 for both natural
+attempts — upstream takes COMMA-separated tokens only (a space is not a separator: "invalid
+field name: 'NCTId BriefTitle'") and SDK column names are not upstream tokens ("incorrect
+format") — separators (comma/pipe/whitespace) now normalize and SDK synonyms translate locally
+before the wire (status→OverallStatus, start_date→StartDate, phase→Phase, sponsor→
+LeadSponsorName, nct_id→NCTId, title→BriefTitle; full camelCase paths and v1 short IDs ride
+verbatim; 'url' is locally synthesized and refused with a hint); (3) with `--fields` the rows
+are the upstream-slimmed studies VERBATIM (the docstring always claimed this; the code forced
+the 8-column projection) — evidence is dual-shape and says so honestly when a slim dropped
+NCTId. The batch also founds the param-census ledger (sdk/python/param-census.md): every batch
+audits a rotating slice of faces' params against the live upstreams, defect-reported faces jump
+the queue. Dual face catalogs regenerated after the bump (ordering law).
+
+**0.3.88 — Batch E28, the research READ + ENRICHMENT layer: eight faces / five providers
+(+8 faces born flat, 374→382; providers 207→212: ar5iv, unpaywall, datacite, doaj, hf — all
+keyless, all GLOBAL, 39 jurisdictions held; research 11→19; biorxiv_details gains
+`--server biorxiv|medrxiv` — zero new faces; live-probed 2026-12-04 tmp/probe-research-e28/,
+offline pins tests/test_flat_0387.py)** — the completion pass over 册748 (whose robots
+triage had a reading bug: blanket `Disallow: /` hosts were leaking INTO the allowed pool —
+re-scan confirms export.arxiv.org stays OUT and adds a NEW negative: eutils.ncbi.nlm.nih.gov
+is blanket-banned, so pubmed_search is dead on arrival; Europe PMC remains the PubMed gate).
+**Read layer (7d TTL)**: `ar5iv_fulltext_html` — the COMPLIANT arXiv reading gate (ar5iv,
+the arXiv Foundation's own LaTeXML conversion, robots-clean where arXiv itself is blanket-
+banned; returns a SECTION MAP — title/abstract/h2 headings — never the 283 KB body,
+html_url hands over the whole page; two id shapes: YYMM.NNNNN[vN] and old-style
+category/NNNNNNN[vN] incl. subcategory forms math.GT/0309136; path_safe="/" carries the
+slash); `epmc_fulltext` (Europe PMC JATS XML parsed HERE with stdlib ElementTree — title/
+journal/year/abstract + one {heading, text} row per body sec, one call reads the paper;
+THE NON-OA 500 LAW: no-fulltext articles answer a DETERMINISTIC 500 — an article-level
+honest miss no retry fixes; unknown PMCIDs join the 500 family (direct probes PMC123/PMC00000001 both 500); THE
+CONTENT-NEGOTIATION LAW: fullTextXML answers 406 on the transport-default Accept:
+application/json, so the op declares op-level request headers {"Accept": "*/*"} —
+transport extension 8b, merged UNDER the caller's extra_headers, urllib-only)); `epmc_citations`
+(THE ID-FORM LAW: bare digits → MED/{digits}, PMC\d+ → PMC/PMC\d+; a WRONG form answers a
+SILENT hitCount=0 upstream — /PMC/8371605 → 0 vs /PMC/PMC8371605 → 36,206 for the same
+AlphaFold paper — so the mix is refused locally). **Enrichment layer (24h TTL)**:
+`openalex_sources` (the venue facet; issn_l joins unpaywall's journal_issn_l and DOAJ's
+journal.issns — the ISSN-L THREE-KEY spine; Nature is_in_doaj=false carried honest);
+`unpaywall_doi` (THE EMAIL LAW: email is REQUIRED upstream, 422 without — a documented
+placeholder ships by default; best_oa is the one link that resolves, six keys);
+`datacite_dois` (datasets/software/preprints/images — the outputs Crossref does not mint;
+bracket pagination page[size]+page[number], %5B%5D live-accepted); `doaj_articles` (query is
+a PATH segment; THE CLAMP LAW: pageSize=101 answers 200 with pageSize 50 SILENT — local
+wall 1-50; bibjson quirks served: typed identifier list, nested journal block, fulltext
+link pulled from link[]); `hf_papers_daily` (THE TWO-DAY WINDOW LAW: the fixed current
+~50-row window, NO pagination/history — a count IS the whole answer; upvotes = the social
+signal no scholarly index carries, ai_summary verbatim). Rates: ar5iv 1/2, doaj 1/2,
+unpaywall 2/4, datacite 2/4, hf 2/4; the epmc twins ride the shared 2/4 bucket,
+openalex_sources rides the openalex 5/5 main bucket. Aliases: new 全文/fulltext keys
+(ar5iv_fulltext_html FIRST — the rank law), 论文/文献/paper/literature tails gain the
+read layer. rate-limits v1.73 (212 providers / 382 faces).
 **0.3.87 — the release-repair batch: 0 new faces, 374 unchanged.** The v0.3.86 tag's
 CI died in `scripts/check_catalog.py` — the gate hard-read `README.en.md`, a name that
 only exists in the monorepo layout; the OSS export materializes that file as `README.md`

@@ -1,8 +1,8 @@
 {
- "sdk_version": "0.3.87",
+ "sdk_version": "0.3.90",
  "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider).",
  "counts": {
-  "faces": 374,
+  "faces": 382,
   "domains": 9,
   "by_domain": {
    "company": 194,
@@ -11,7 +11,7 @@
    "healthcare": 34,
    "legal": 89,
    "procurement": 7,
-   "research": 11,
+   "research": 19,
    "security": 4,
    "transportation": 9
   }
@@ -2468,11 +2468,18 @@
    "summary": "World Bank procurement notices (keyless)"
   },
   {
+   "face": "ar5iv_fulltext_html",
+   "domain": "research",
+   "provider": "ar5iv",
+   "jurisdiction": "GLOBAL",
+   "summary": "arXiv full text via the ar5iv LaTeXML conversion (section map)"
+  },
+  {
    "face": "biorxiv_details",
    "domain": "research",
    "provider": "biorxiv",
    "jurisdiction": "GLOBAL",
-   "summary": "bioRxiv preprint metadata window stream"
+   "summary": "bioRxiv/medRxiv preprint metadata window stream"
   },
   {
    "face": "crossref_works",
@@ -2480,6 +2487,34 @@
    "provider": "crossref",
    "jurisdiction": "GLOBAL",
    "summary": "Crossref works search with funder bridge"
+  },
+  {
+   "face": "datacite_dois",
+   "domain": "research",
+   "provider": "datacite",
+   "jurisdiction": "GLOBAL",
+   "summary": "DataCite DOI metadata search (datasets/software/preprints)"
+  },
+  {
+   "face": "doaj_articles",
+   "domain": "research",
+   "provider": "doaj",
+   "jurisdiction": "GLOBAL",
+   "summary": "DOAJ open-access-journal article search"
+  },
+  {
+   "face": "epmc_citations",
+   "domain": "research",
+   "provider": "epmc",
+   "jurisdiction": "GLOBAL",
+   "summary": "Europe PMC citing list for one record"
+  },
+  {
+   "face": "epmc_fulltext",
+   "domain": "research",
+   "provider": "epmc",
+   "jurisdiction": "GLOBAL",
+   "summary": "Europe PMC full-text section map (JATS XML, parsed)"
   },
   {
    "face": "epmc_literature",
@@ -2494,6 +2529,13 @@
    "provider": "gb_gtr",
    "jurisdiction": "GB",
    "summary": "UK UKRI Gateway to Research projects"
+  },
+  {
+   "face": "hf_papers_daily",
+   "domain": "research",
+   "provider": "hf",
+   "jurisdiction": "GLOBAL",
+   "summary": "Hugging Face daily papers (social-signal corpus)"
   },
   {
    "face": "icite_pubs",
@@ -2531,6 +2573,13 @@
    "summary": "Research-institution candidate search"
   },
   {
+   "face": "openalex_sources",
+   "domain": "research",
+   "provider": "openalex",
+   "jurisdiction": "GLOBAL",
+   "summary": "Journal/venue candidate search (OpenAlex)"
+  },
+  {
    "face": "openalex_works",
    "domain": "research",
    "provider": "openalex",
@@ -2543,6 +2592,13 @@
    "provider": "opencitations",
    "jurisdiction": "GLOBAL",
    "summary": "OpenCitations COCI citing-DOI list"
+  },
+  {
+   "face": "unpaywall_doi",
+   "domain": "research",
+   "provider": "unpaywall",
+   "jurisdiction": "GLOBAL",
+   "summary": "Unpaywall open-access copy lookup by DOI"
   },
   {
    "face": "cisa_kev_catalog",

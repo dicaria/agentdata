@@ -317,9 +317,7 @@ class HealthcareFaces:
             reason=reason,
             result={"total": r["total"], "count": len(rows), "rows": rows,
                     "next_page_token": r.get("next_page_token"), "page_size": r["page_size"]},
-            evidence=[{"quote": f"{x['nct_id']} {x['title']}", "url": x["url"],
-                       "status": x["status"], "phase": x["phase"], "sponsor": x["sponsor"]}
-                      for x in rows[:5]],
+            evidence=healthcare.ctgov.evidence_rows(rows, fields_set=bool(fields)),
             provider_id="ctgov", metas=[r["_meta"]],
             query=quartet,
         )

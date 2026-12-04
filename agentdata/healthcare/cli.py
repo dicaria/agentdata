@@ -80,7 +80,7 @@ def register(v, g):
     f7.add_argument("--query.cond", dest="query_cond", default=None, help="Condition search (upstream param: query.cond; combinable)")
     f7.add_argument("--filter.advanced", dest="filter_advanced", default=None, help="Advanced filter, AREA[…] syntax (upstream param: filter.advanced; combinable)")
     f7.add_argument("--agg-filters", dest="agg_filters", default=None, help="Facet filter (upstream param: aggFilters; numeric enum values, e.g. phase:3 — PHASE3 → 0 hits)")
-    f7.add_argument("--fields", default=None, help="Row slimming, comma-separated (upstream param: fields; e.g. NCTId,BriefTitle)")
+    f7.add_argument("--fields", default=None, help="Row slimming: upstream-slimmed studies come back verbatim as rows. Comma/pipe/space all accepted locally (upstream wants commas); SDK column names are translated (status,start_date,phase,sponsor,nct_id,title); full paths and v1 short IDs pass through, e.g. NCTId,BriefTitle or protocolSection.statusModule.overallStatus")
     f7.add_argument("--page-size", dest="page_size", type=int, default=20, help="Rows per page (upstream param: pageSize; default 20, no enforced cap)")
     f7.add_argument("--page-token", dest="page_token", default=None, help="Pagination token (upstream param: pageToken; feed next_page_token)")
     f7.add_argument("--sort", default=None, help="Sort (upstream param: sort; e.g. EnrollmentCount:desc)")

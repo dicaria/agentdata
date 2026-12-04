@@ -308,22 +308,26 @@ class ResearchFaces:
             query={"source": "raw", "upstream": r["params"]},
         )
 
-    def biorxiv_details(self, *, from_date=None, to_date=None, cursor=0, execution=None, no_cache=None):
-        """research biorxiv_details: bioRxiv preprint interval metadata stream
-        (/details/biorxiv/{from}/{to}/{cursor} verbatim name; authors is a semicolon-joined
-        string, jatsxml = a full-text XML link, not inline — the full-text bulk path goes
-        through jatsxml_url, this face is metadata only; the messages count strings are already
+    def biorxiv_details(self, *, from_date=None, to_date=None, cursor=0, server="biorxiv",
+                        execution=None, no_cache=None):
+        """research biorxiv_details: bioRxiv/medRxiv preprint interval metadata stream
+        (/details/{server}/{from}/{to}/{cursor} verbatim name; 0.3.88 E28 parameterizes the
+        server segment — closed set biorxiv|medrxiv; authors is a semicolon-joined string,
+        jatsxml = a full-text XML link, not inline — the full-text bulk path goes through
+        jatsxml_url, this face is metadata only; the messages count strings are already
         normalized)."""
         self._research_only("biorxiv_details")
-        r = research.biorxiv.details_raw(from_date, to_date, cursor=cursor,
+        r = research.biorxiv.details_raw(from_date, to_date, cursor=cursor, server=server,
                                           cache=self._c._cache,
                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
         result = {k: x for k, x in r.items() if k != "_meta"}
         top = (result["rows"] or [None])[0]
+        sv = r["params"]["server"]
         return self._flat_env(
             tool="biorxiv_details",
-            input={"from_date": from_date, "to_date": to_date, "cursor": r["params"]["cursor"]},
-            reason=(f"bioRxiv: {from_date}→{to_date} interval holds {result['total']:,} papers, "
+            input={"from_date": from_date, "to_date": to_date, "cursor": r["params"]["cursor"],
+                   "server": sv},
+            reason=(f"{sv}: {from_date}→{to_date} interval holds {result['total']:,} papers, "
                     f"cursor {r['params']['cursor']} page has {result['count']} rows"
                     + (" (a non-empty page may not be the end — continue with --cursor)" if result.get("has_more") else " (empty page = interval exhausted)")
                     + (f", top hit {top['title'] or '—'} ({top['category'] or '—'}, "
@@ -334,7 +338,8 @@ class ResearchFaces:
                        "url": f"https://doi.org/{x['doi']}"}
                       for x in result["rows"][:5]],
             provider_id="biorxiv", metas=[r["_meta"]],
-            query={"source": "raw", "upstream": {"from_date": from_date, "to_date": to_date,
+            query={"source": "raw", "upstream": {"server": sv, "from_date": from_date,
+                                                 "to_date": to_date,
                                                  "cursor": r["params"]["cursor"]}},
         )
 
@@ -397,6 +402,235 @@ class ResearchFaces:
                        "url": w.get("url") or (f"https://doi.org/{w['doi']}" if w.get("doi") else None)}
                       for w in result["rows"][:5]],
             provider_id="epmc", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    # ---------- 0.3.88 E28: the read layer + the enrichment quartet ----------
+
+    def epmc_fulltext(self, *, pmcid=None, execution=None, no_cache=None):
+        """research epmc_fulltext: Europe PMC full-text section map (GET /{PMCID}/fullTextXML
+        → JATS XML parsed HERE with stdlib ElementTree — title/journal/year/abstract plus one
+        {heading, text} entry per body <sec>; one call reads the paper). THE NON-OA 500 LAW:
+        articles without a fulltext on record answer a deterministic upstream 500 (probed
+        PMC11492715 — not transient, a retry cannot fix it); unknown PMCIDs join the
+        500 family too (2026-12-04 direct probes: PMC123/PMC00000001 both 500) →
+        upstream_unavailable — the op's notFound:[404] stays as a defensive pin only."""
+        self._research_only("epmc_fulltext")
+        r = research.epmc.fulltext_raw(pmcid, cache=self._c._cache,
+                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        return self._flat_env(
+            tool="epmc_fulltext",
+            input={"pmcid": result["pmcid"]},
+            reason=(f"Europe PMC fulltext: {result['pmcid']} — '{result['title'] or '—'}' "
+                    f"({result['journal'] or '—'}, {result['year'] or '—'}), "
+                    f"{result['n_sections']} sections, {result['body_chars']:,} chars of body text"
+                    + (f", abstract {len(result['abstract'])} chars" if result.get("abstract") else ", no abstract block")),
+            result=result,
+            evidence=[{"quote": f"{s['heading']} — {s['text'][:160]}",
+                       "url": result["html_url"]}
+                      for s in result["sections"][:5]],
+            provider_id="epmc", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def epmc_citations(self, *, id=None, page_size=25, offset=0, execution=None, no_cache=None):
+        """research epmc_citations: Europe PMC citing list for one record (GET
+        /{SRC}/{ID}/citations?format=json). THE ID-FORM LAW: bare digits → MED/{digits},
+        PMC\\d+ → PMC/PMC\\d+; a WRONG form answers a SILENT hitCount=0 upstream (probed:
+        /PMC/8371605 → 0 while /PMC/PMC8371605 → 36,206), so the PMC-vs-bare-digits mix is
+        refused locally."""
+        self._research_only("epmc_citations")
+        r = research.epmc.citations_raw(id, page_size=page_size, offset=offset,
+                                         cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="epmc_citations",
+            input={"id": f"{result['source']}/{result['ext_id']}",
+                   "page_size": result["page_size"], "offset": result["offset"]},
+            reason=(f"Europe PMC citations: {result['source']}/{result['ext_id']} cited "
+                    f"{result['hitCount']:,} times, {result['count']} rows this page"
+                    + (f", top citing {top['title'] or '—'} ({top['source']}, {top['pub_year'] or '—'})"
+                       if top else " — zero citations is a legitimate answer")),
+            result=result,
+            evidence=[{"quote": f"{x['title'] or '—'} ({x['journal_abbreviation'] or '—'}, "
+                                f"{x['pub_year'] or '—'}, cited {x['cited_by_count'] or 0})",
+                       "url": x["url"]}
+                      for x in result["rows"][:5]],
+            provider_id="epmc", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def ar5iv_fulltext_html(self, *, arxiv_id=None, execution=None, no_cache=None):
+        """research ar5iv_fulltext_html: arXiv full text via the ar5iv LaTeXML conversion
+        (GET /html/{arxiv_id} → HTML parsed HERE into a section map: title + abstract +
+        h2 headings — the COMPLIANT arXiv reading gate, ar5iv robots-clean where arXiv
+        itself is blanket-banned). THE SECTION MAP, not the body (283 KB live — the
+        html_url hands the raw page to whoever needs it whole). Two id shapes: new-style
+        YYMM.NNNNN[vN], old-style category/NNNNNNN[vN] (cs/0112017)."""
+        self._research_only("ar5iv_fulltext_html")
+        r = research.ar5iv.fulltext_html_raw(arxiv_id, cache=self._c._cache,
+                                              no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        return self._flat_env(
+            tool="ar5iv_fulltext_html",
+            input={"arxiv_id": result["arxiv_id"]},
+            reason=(f"ar5iv: {result['arxiv_id']} — '{result['title'] or '—'}', "
+                    f"{result['n_sections']} sections (headings map below), "
+                    f"{result['html_bytes']:,} bytes of HTML upstream"
+                    + (f", abstract {len(result['abstract'])} chars" if result.get("abstract") else ", no abstract block")),
+            result=result,
+            evidence=[{"quote": s, "url": result["html_url"]}
+                      for s in result["sections"][:8]],
+            provider_id="ar5iv", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def openalex_sources(self, *, search=None, per_page=25, execution=None, no_cache=None):
+        """research openalex_sources: journal/venue candidate search (/sources?search=
+        verbatim name; issn_l joins back to unpaywall's journal_issn_l and DOAJ's
+        journal.issns; works_count/cited_by_count gauge venue weight; is_in_doaj marks the
+        DOAJ-indexed OA journals — a doaj_articles companion)."""
+        self._research_only("openalex_sources")
+        r = research.openalex.sources_raw(search, per_page=per_page,
+                                           cache=self._c._cache,
+                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="openalex_sources",
+            input={"search": search, "per_page": r["params"]["per-page"]},
+            reason=(f"OpenAlex venues: '{search}' hit {result['total']:,}, {result['count']} rows this page"
+                    + (f", top {top['display_name']} ({top['issn_l']}, {top['country_code']} "
+                       f"{top['type']}, {top['works_count']:,} works"
+                       + (", in DOAJ" if top.get("is_in_doaj") else "") + ")"
+                       if top else ", zero hits")),
+            result=result,
+            evidence=[{"quote": f"{i['display_name']} ({i['issn_l'] or '—'}, {i['country_code'] or '—'} "
+                                f"{i['type'] or '—'}, {i['works_count']:,} works, cited {i['cited_by_count']:,})",
+                       "url": i["homepage_url"] or i["id"]}
+                      for i in result["rows"][:5]],
+            provider_id="openalex", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def unpaywall_doi(self, *, doi=None, email=None, execution=None, no_cache=None):
+        """research unpaywall_doi: open-access copy lookup by DOI (GET /{doi}?email=; THE
+        EMAIL LAW — the email parameter is REQUIRED upstream (422 without), a documented
+        placeholder ships by default, pass your own for volume use). best_oa carries the one
+        link that resolves (url/url_for_pdf/license/version/evidence/host_type); journal_issn_l
+        joins back to openalex_sources; unknown DOIs answer upstream_not_found (not indexed
+        is a real answer)."""
+        self._research_only("unpaywall_doi")
+        r = research.unpaywall.doi_raw(doi, email=email, cache=self._c._cache,
+                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        best = result["best_oa"] or {}
+        return self._flat_env(
+            tool="unpaywall_doi",
+            input={"doi": result["doi"], "email": r["params"]["email"]},
+            reason=(f"Unpaywall: {result['doi']} — '{result['title'] or '—'}' "
+                    f"({result['journal_name'] or '—'}) is "
+                    + ("OPEN ACCESS" if result.get("is_oa") else "not open access")
+                    + (f" ({result['oa_status']})" if result.get("oa_status") else "")
+                    + (f", best copy {best.get('version') or '?'} @ {best.get('host_type') or '?'}"
+                       f" license {best.get('license') or '—'}" if best else "")
+                    + (f", {result['n_oa_locations']} copies total" if result.get("n_oa_locations") else "")),
+            result=result,
+            evidence=[{"quote": (f"{result['title'] or result['doi']} — OA status "
+                                 f"{result['oa_status'] or '—'}"
+                                 + (f", best {best.get('url')}" if best else "")),
+                       "url": (best.get("url") or result["doi"] and f"https://doi.org/{result['doi']}") or None}],
+            provider_id="unpaywall", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def datacite_dois(self, *, query=None, page_size=25, page=1, execution=None, no_cache=None):
+        """research datacite_dois: DataCite DOI metadata search (GET /dois?query=&page[size]=&
+        page[number]= — the bracket pagination is upstream verbatim; datasets/software/
+        preprints/images, the outputs Crossref does not mint; creators[].affiliation rides the
+        rows). query required (a bare /dois walk spans the whole registry — bulk semantics);
+        page_size 1-1000 upstream wall."""
+        self._research_only("datacite_dois")
+        r = research.datacite.dois_raw(query, page_size=page_size, page=page,
+                                        cache=self._c._cache,
+                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="datacite_dois",
+            input={"query": query, "page_size": r["params"]["page[size]"], "page": r["params"]["page[number]"]},
+            reason=(f"DataCite: '{query}' — {result['total']:,} DOIs hit, {result['count']} rows this page"
+                    + (f", top {top['doi']} '{(top['title'] or '—')[:60]}' "
+                       f"({top['resource_type'] or '—'}, {top['publication_year'] or '—'})"
+                       if top else ", zero hits")
+                    + (f" — continue with --page {result['next_page']}" if result.get("next_page") else "")),
+            result=result,
+            evidence=[{"quote": f"{x['doi']} = {(x['title'] or '—')[:80]} "
+                                f"({x['resource_type'] or '—'}, {x['publisher'] or '—'}, "
+                                f"{x['publication_year'] or '—'})",
+                       "url": x["url"] or (f"https://doi.org/{x['doi']}" if x["doi"] else None)}
+                      for x in result["rows"][:5]],
+            provider_id="datacite", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def doaj_articles(self, *, query=None, page_size=25, page=1, execution=None, no_cache=None):
+        """research doaj_articles: DOAJ article search (GET /api/search/articles/{q}?pageSize=
+        &page= — the query is a PATH segment, verbatim upstream shape). THE CLAMP LAW:
+        pageSize=101 requested answers 200 with pageSize 50 — upstream clamps silently, so
+        the local wall is 1-50; bibjson quirks served (identifiers typed doi/pissn/eissn,
+        journal nested block, fulltext link pulled out of link[] type=fulltext)."""
+        self._research_only("doaj_articles")
+        r = research.doaj.articles_raw(query, page_size=page_size, page=page,
+                                        cache=self._c._cache,
+                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="doaj_articles",
+            input={"query": query, "page_size": r["params"]["pageSize"], "page": r["params"]["page"]},
+            reason=(f"DOAJ: '{query}' — {result['total']:,} articles hit, {result['count']} rows this page"
+                    + (f", top {top['doi'] or '—'} '{(top['title'] or '—')[:60]}' "
+                       f"({top['journal']['title'] or '—'}, {top['year'] or '—'})"
+                       if top else ", zero hits")),
+            result=result,
+            evidence=[{"quote": f"{x['title'] or '—'} ({x['journal']['title'] or '—'}, "
+                                f"{x['year'] or '—'}, {x['journal']['country'] or '—'})",
+                       "url": x["fulltext_url"] or (f"https://doi.org/{x['doi']}" if x["doi"] else None)}
+                      for x in result["rows"][:5]],
+            provider_id="doaj", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def hf_papers_daily(self, *, q=None, execution=None, no_cache=None):
+        """research hf_papers_daily: Hugging Face daily papers (GET /api/papers?q= — the
+        social-signal corpus: upvotes = what the AI community is actually reading, a facet
+        no scholarly index carries; ai_summary is HF's own gloss, carried verbatim). THE
+        TWO-DAY WINDOW LAW: the response is the fixed current window (~50 rows), NO
+        pagination, NO history walk — a count IS the whole answer."""
+        self._research_only("hf_papers_daily")
+        r = research.hf.papers_raw(q, cache=self._c._cache,
+                                    no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="hf_papers_daily",
+            input={"q": q},
+            reason=(f"HF daily papers: {result['count']} rows in the current window"
+                    + (f", filtered '{q}'" if q else ", unfiltered")
+                    + (" (the window is fixed — no history walk upstream)" if not q else "")
+                    + (f", top {top['arxiv_id']} '{(top['title'] or '—')[:60]}' ({top['upvotes']} upvotes)"
+                       if top else ", zero rows")),
+            result=result,
+            evidence=[{"quote": f"{x['title'] or '—'} ({x['upvotes']} upvotes, "
+                                f"{', '.join(x['authors'][:2]) or '—'})"
+                                + (f" — {(x['ai_summary'] or '')[:140]}" if x.get("ai_summary") else ""),
+                       "url": x["url"]}
+                      for x in result["rows"][:5]],
+            provider_id="hf", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
         )
 

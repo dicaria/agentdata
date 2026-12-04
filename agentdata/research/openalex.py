@@ -18,6 +18,19 @@ face returned neither, so a paper could be found but not read. Both are now forc
 into the core select and projected as `abstract` (text rebuilt from the inverted index) and
 `venue` (the source's display_name). The face also gained the narrowing filters the audit
 found missing: a publication-date window, upstream's work-type vocabulary, and a sort order.
+
+0.3.90 research fix (the 2026-12-04 usage drill, tmp/probe-research-0289/): THE PROJECTION-IS-
+ADDITIVE LAW — row names are conveniences layered ON TOP of the upstream record, never a wall
+in front of it. Concretely: (1) `select` accepts the row's own friendly names as ALIASES
+(abstract->abstract_inverted_index, venue->primary_location — they used to 400 verbatim) and
+refuses unknown keys LOCALLY with upstream's own closed set (68 fields, captured verbatim from
+the upstream 400 text); (2) rows gain `pdf_url` (best_oa_location.pdf_url — the one OA copy
+that resolves; landing stays in open_access.oa_url) and `relevance_score` (returned only
+alongside a `search`, the transparency for the ranking); (3) THE SEARCH-x-SORT LAW: --search
+ranks by upstream relevance when no sort is sent (drill P1: on-topic top-5) — stacking
+--sort cited_by_count over the fuzzy full-text pool surfaces mega-cited unrelated papers
+(drill P2: the EHT black-hole paper answered a finance query at #3); to rank classics, pair
+--title-search (precise pool) with --sort cited_by_count.
 """
 provider = {
     "id": "openalex",
@@ -26,16 +39,47 @@ provider = {
     "ops": {
         "works": {"path": "/works", "method": "GET", "idempotent": True},
         "institutions": {"path": "/institutions", "method": "GET", "idempotent": True},
+        # 0.3.88 E28: the venue facet (journals as entities — issn_l is the join key back
+        # to unpaywall's journal_issn_l and DOAJ's journal.issns)
+        "sources": {"path": "/sources", "method": "GET", "idempotent": True},
     },
-    "ttl": {"works": 24 * 3600, "institutions": 24 * 3600},
+    "ttl": {"works": 24 * 3600, "institutions": 24 * 3600, "sources": 24 * 3600},
 }
 
 _PER_PAGE_CAP = 200  # per-page>200 gets an explicit upstream 400 (probe 2026-10-26)
 # 0.3.86 DX2: abstract_inverted_index + primary_location joined the force-merged core — the
 # projection gap (works rows carried 8 fields, abstract and venue never returned though
 # upstream has both) was diagnosis-layer 2 of the 2026-12-04 research-line audit.
+# 0.3.90: best_oa_location joins too — its pdf_url is the one downloadable OA copy a row can
+# hand back (probe 2026-12-04: the key selects 200, gold-OA rows carry a direct pdf link,
+# closed rows carry null — an honest answer, not an absence).
 _CORE_FIELDS = ("id,doi,display_name,publication_year,type,cited_by_count,"
-                "open_access,authorships,abstract_inverted_index,primary_location")
+                "open_access,authorships,abstract_inverted_index,primary_location,"
+                "best_oa_location")
+
+# 0.3.90: the row's friendly names alias THROUGH to the upstream select keys — they used to
+# be passed verbatim and 400'd (usage drill P3: --select abstract answered "Upstream 400" with
+# the explanation body discarded). Aliases, never renames: the upstream keys stay first-class.
+_SELECT_ALIASES = {"abstract": "abstract_inverted_index", "venue": "primary_location"}
+
+# 0.3.90: upstream's OWN select closed set, captured verbatim from the 400 error text
+# (probe 2026-12-04, tmp/probe-research-0289/p3_select_closed_set.py: select=bogus_key_xyz ->
+# "'bogus_key_xyz' is not a valid select field. Valid fields for select are: ...").
+_SELECT_FIELDS = frozenset((
+    "id", "doi", "title", "display_name", "alternate_titles", "relevance_score", "rerank_score",
+    "publication_year", "publication_date", "publication_date_precision", "ids", "language",
+    "primary_location", "parent_works", "lineage", "child_works_count", "pull_notice_works",
+    "sources", "type", "is_traditional", "type_crossref", "indexed_in", "open_access",
+    "authorships", "institution_assertions", "institutions", "countries_distinct_count",
+    "institutions_distinct_count", "corresponding_author_ids", "corresponding_institution_ids",
+    "apc_list", "apc_paid", "fwci", "is_authors_truncated", "has_fulltext", "fulltext_origin",
+    "cited_by_count", "reviewed_by_count", "citation_normalized_percentile",
+    "cited_by_percentile_year", "biblio", "is_retracted", "is_pulled", "is_paratext", "is_xpac",
+    "primary_topic", "topics", "keywords", "concepts", "mesh", "locations_count", "locations",
+    "best_oa_location", "sustainable_development_goals", "study_designs", "awards", "funders",
+    "datasets", "versions", "has_content", "content_urls", "referenced_works_count",
+    "referenced_works", "related_works", "abstract_inverted_index", "cited_by_api_url",
+    "counts_by_year", "updated_date", "created_date"))
 
 # 0.3.86 DX2: upstream's OWN closed vocabulary, captured from the 400 error text (probe
 # 2026-12-04, tmp/probe-dx2-research/p5_vocab.py: type:bogus → "'bogus' is not a work type.
@@ -120,11 +164,17 @@ def _abstract_from_inverted(inv):
 
 def _work_row(w):
     loc = w.get("primary_location") or {}
+    oa = w.get("best_oa_location") or {}
     return {
         "id": w.get("id"), "doi": w.get("doi"), "display_name": w.get("display_name"),
         "publication_year": w.get("publication_year"), "type": w.get("type"),
         "cited_by_count": w.get("cited_by_count"),
         "open_access": w.get("open_access") or {},
+        # 0.3.90: the downloadable OA copy (null on closed rows — an honest answer); the
+        # landing page stays in open_access.oa_url. relevance_score rides only when a
+        # `search` ran (upstream computes it for that query alone).
+        "pdf_url": oa.get("pdf_url"),
+        "relevance_score": w.get("relevance_score"),
         "abstract": _abstract_from_inverted(w.get("abstract_inverted_index")),
         "venue": (loc.get("source") or {}).get("display_name"),
         "authorships": [{"position": a.get("author_position"),
@@ -152,7 +202,15 @@ def works_raw(search=None, *, ror=None, doi=None, title_search=None,
     and sort (relevance_score|publication_date|publication_year|cited_by_count :asc|desc);
     per_page 1-200 (explicit upstream 400 wall); cursor=meta.next_cursor to continue (it
     encodes paging only, the constraint parameters must be re-sent unchanged); select is
-    force-merged with the core fields."""
+    force-merged with the core fields, accepts the row's friendly names as aliases
+    (abstract/venue) and refuses unknown keys locally against upstream's own closed set
+    (0.3.90 — they used to pass through verbatim and 400 with the explanation discarded).
+
+    THE SEARCH-x-SORT LAW (0.3.90 usage drill): `search` alone ranks by upstream relevance —
+    never stack a citation/date sort on the fuzzy full-text pool (mega-cited unrelated papers
+    surface; the EHT black-hole paper answered a finance query at #3). Ranking classics =
+    title_search (precise pool) x sort=cited_by_count. Rows carry pdf_url (the OA copy) and
+    relevance_score (search-time) since 0.3.90."""
     from ..transport import call_provider
     from ..errors import SdkError
 
@@ -204,7 +262,19 @@ def works_raw(search=None, *, ror=None, doi=None, title_search=None,
         params["cursor"] = cur
     sel = {x.strip() for x in (select if isinstance(select, (list, tuple))
                                else str(select or "").split(",")) if x and str(x).strip()}
-    params["select"] = ",".join(sorted(sel | set(_CORE_FIELDS.split(","))))
+    sel = {_SELECT_ALIASES.get(x, x) for x in sel}
+    unknown = sel - _SELECT_FIELDS
+    if unknown:
+        raise SdkError("usage_error", provider="openalex",
+                       detail=(f"unknown select field(s) {sorted(unknown)} — the closed set is "
+                               f"upstream's own ({len(_SELECT_FIELDS)} fields, captured verbatim "
+                               "from the upstream 400 error text, probed 2026-12-04); the row's "
+                               "friendly names alias through: abstract->abstract_inverted_index, "
+                               "venue->primary_location"))
+    core = set(_CORE_FIELDS.split(","))
+    if q:
+        core.add("relevance_score")   # upstream computes the score only alongside a search
+    params["select"] = ",".join(sorted(sel | core))
     r = call_provider(provider, "works", params, cache=cache, no_cache=no_cache)
     data = r["data"] or {}
     meta = data.get("meta") or {}
@@ -245,5 +315,48 @@ def institutions_raw(search, *, per_page=25, cache=None, no_cache=False):
     data = r["data"] or {}
     meta = data.get("meta") or {}
     rows = [_institution_row(i) for i in data.get("results") or []]
+    return {"total": meta.get("count"), "count": len(rows), "rows": rows,
+            "params": params, "_meta": r}
+
+
+# ---------- 0.3.88 E28: the venue facet ----------
+
+def _source_row(s):
+    return {
+        "id": s.get("id"), "issn_l": s.get("issn_l"), "issn": s.get("issn"),
+        "display_name": s.get("display_name"),
+        "host_organization_name": s.get("host_organization_name"),
+        "country_code": s.get("country_code"), "type": s.get("type"),
+        "works_count": s.get("works_count"), "cited_by_count": s.get("cited_by_count"),
+        "is_oa": s.get("is_oa"), "is_in_doaj": s.get("is_in_doaj"),
+        "homepage_url": s.get("homepage_url"),
+        "first_publication_year": s.get("first_publication_year"),
+        "last_publication_year": s.get("last_publication_year"),
+        "alternate_titles": s.get("alternate_titles"),
+    }
+
+
+def sources_raw(search, *, per_page=25, cache=None, no_cache=False):
+    """→ {total, count, rows, params, _meta}; /sources?search= direct, verbatim name.
+    search required (local wall, same candidate-search semantics as institutions); per_page
+    1-200 (same wall as works). Rows = journal/venue cards — issn_l joins back to unpaywall's
+    journal_issn_l and DOAJ's journal.issns; works_count/cited_by_count gauge the venue's
+    weight; is_in_doaj marks the DOAJ-indexed OA journals (a doaj_articles companion)."""
+    from ..transport import call_provider
+    from ..errors import SdkError
+
+    q = str(search or "").strip()
+    if not q:
+        raise SdkError("usage_error", provider="openalex",
+                       detail="openalex_sources requires search (journal/venue name)")
+    pp = int(per_page)
+    if not 1 <= pp <= _PER_PAGE_CAP:
+        raise SdkError("usage_error", provider="openalex",
+                       detail=f"per_page must be 1-{_PER_PAGE_CAP} (explicit upstream 400 wall)")
+    params = {"search": q, "per-page": pp}
+    r = call_provider(provider, "sources", params, cache=cache, no_cache=no_cache)
+    data = r["data"] or {}
+    meta = data.get("meta") or {}
+    rows = [_source_row(i) for i in data.get("results") or []]
     return {"total": meta.get("count"), "count": len(rows), "rows": rows,
             "params": params, "_meta": r}
