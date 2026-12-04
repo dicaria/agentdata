@@ -1164,7 +1164,7 @@ The CLI is the first shell of the same contract; the HTTP shell only does transp
   live post-fix: post_shares 38,963 on the Upstart row); volume pins 2026-10-01..11-23: 13F-HR 9,606 / SCHEDULE 13D 496 +
   13D/A 366 + 13G 2,545 + 13G/A 1,826 / Form 4 ~270 per trading day; rate-limits
   v1.62 (no new bucket — the edition bump carries the face counts only); offline nails
-  `tests/test_flat_0375.py`; see changelog entry 112)
+  `tests/test_flat_0375.py`; see changelog entry 112 in `docs/domains/api-changelog.md`)
 
 → **0.3.76, 296 faces** (company +the E18 ten: `gb_lse_universe` /
   `gb_lse_security_master` / `gb_lse_ric_lookup` / `gb_lse_index_membership` /

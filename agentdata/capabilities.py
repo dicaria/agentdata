@@ -118,6 +118,39 @@ def _face(domain, name, parser, help_text, jurisdiction):
     }
 
 
+def _noop_globals():
+    """Parent parser with no flags — the lazy assembly's stand-in for cli._leaf_globals.
+
+    The renderer filters global flags out by dest/option-string anyway
+    (_GLOBAL_DESTS/_GLOBAL_OPTION_STRINGS), so face params render identically with or
+    without the real globals; using the real ones would mean importing the aggregate
+    cli module — exactly the cascade collect_lazy exists to avoid."""
+    return argparse.ArgumentParser(add_help=False)
+
+
+def register_corpus_verbs(v, g):
+    """Register the hosted corpus verbs (search/read) on one domain's verb parser.
+
+    Lived inline in cli.build_parser until 0.3.84; extracted so collect_lazy can render
+    the identical corpus family per domain without importing the aggregate cli module —
+    one registration source, two assemblers, zero drift."""
+    s = v.add_parser("search", parents=[g()], help="Corpus search (hosted)",
+                     description="Corpus search (hosted, PAT required): filters/record_kind/level/pagination")
+    s.add_argument("--filter", action="append", default=[], metavar="K=V", help="Filter K=V (repeatable)")
+    s.add_argument("--record-kind", default=None, help="Record kind (closed set from the domain spec)")
+    s.add_argument("--facets", default=None, help="Comma-separated fields (facet counts)")
+    s.add_argument("--level", default="tier1", choices=["tier1", "tier2", "tier3"], help="T-layer depth (default tier1)")
+    s.add_argument("--limit", type=int, default=50, help="Page size (default 50, ≤1000)")
+    s.add_argument("--cursor", default=None, help="Pagination cursor (feed next_cursor from the response)")
+    s.add_argument("--mode", default=None, choices=["screen"], help="Special mode (screen: batch screening; requires --input)")
+    s.add_argument("--input", default=None, help="Input JSONL file for batch-screening mode (--mode screen)")
+
+    rd = v.add_parser("read", parents=[g()], help="Corpus record (hosted)",
+                      description="Corpus single-record read (hosted): id + T-layer depth")
+    rd.add_argument("--id", required=True, help="Subject id")
+    rd.add_argument("--level", default="tier1", choices=["tier1", "tier2", "tier3"], help="T-layer depth (default tier1)")
+
+
 def collect(parser, flat_faces, jurisdiction=None):
     """Render the capability surface.
 
@@ -153,14 +186,78 @@ def collect(parser, flat_faces, jurisdiction=None):
             "domains": len(domains),
             "corpus_domains": len(corpus),
         },
+        # The catalog watermark (2026-12-03 discovery batch): one self-describing block that
+        # answers "which wheel am I talking to" without reading anything else, and — unlike
+        # counts, which filter_caps recomputes for filtered views — describes the GLOBAL
+        # catalog of this run, so a filtered answer still carries the whole-plane stamp.
+        # scope stays "complete" unless a domain package failed to import (collect_lazy).
+        "catalog": {
+            "sdk_version": __version__,
+            "face_count": sum(len(d["faces"]) for d in domains),
+            "domains": [d["domain"] for d in domains],
+            "scope": "complete",
+            "missing_domains": [],
+        },
         "realtime": domains,
         "corpus": corpus,
     }
 
 
-def filter_caps(caps, domain=None, face=None):
+def collect_lazy():
+    """The same surface as collect(), assembled from per-domain lazy imports.
+
+    Importing the aggregate agentdata.cli pulls all nine domain packages at once, so one
+    broken domain takes the whole discovery surface down with it — while _domain_tables
+    (per-domain try/except) keeps the run tools alive. A degraded discovery answer is
+    worse than a dead one: it reads as "the SDK cannot do X" (the 2026-12-02 HKEX
+    false-negative). This assembly imports each domain's cli separately; failures are
+    recorded in catalog.missing_domains/domain_errors and the healthy domains answer.
+
+    Returns (caps, errors): errors is {} when every domain imported.
+    """
+    import importlib
+    import pathlib
+
+    p = argparse.ArgumentParser(prog="agentdata")
+    sub = p.add_subparsers(dest="domain", required=True)
+    flat, juris, errors = {}, {}, {}
+    import agentdata
+    pkg = pathlib.Path(agentdata.__file__).parent
+    names = sorted(sp.name for sp in pkg.iterdir()
+                   if sp.is_dir() and (sp / "__init__.py").exists())
+    for name in names:
+        try:
+            mod = importlib.import_module(f".{name}.cli", package="agentdata")
+        except Exception as e:
+            errors[name] = f"{type(e).__name__}: {e}"
+            continue
+        d = sub.add_parser(name)
+        v = d.add_subparsers(dest="verb", required=True)
+        mod.register(v, _noop_globals)
+        register_corpus_verbs(v, _noop_globals)
+        flat.update(getattr(mod, "FLAT", {}))
+        juris.update(getattr(mod, "COUNTRY", {}))
+    caps = collect(p, flat_faces=set(flat), jurisdiction=juris)
+    if errors:
+        caps["catalog"]["scope"] = "partial"
+        caps["catalog"]["missing_domains"] = sorted(errors)
+        caps["catalog"]["domain_errors"] = errors
+    return caps, errors
+
+
+def filter_caps(caps, domain=None, face=None, query=None):
     """Narrow the listing. The counts are recomputed — a filtered view that kept the global
-    counts would be a small lie."""
+    counts would be a small lie.
+
+    query (0.3.84): free text, whitespace-separated terms AND-ed. Each term matches the
+    face's searchable text (name/domain/jurisdiction/summary/description) by substring or
+    4+-char latin token prefix in either direction ("disclosures" ~ "disclosure-grade"),
+    or a curated alias by containment in either direction ("港交所披露" contains the alias
+    港交所 — CJK does not split on whitespace). Within a domain block the faces stay
+    alphabetical (0.3.10 ordering law) EXCEPT the curated entry point of a matched alias
+    family floats first (0.3.86 DX2 — the 论文 → openalex_works law). The catalog
+    watermark is NEVER narrowed: scope describes domain-load health only, a filtered view
+    is not a partial catalog."""
     realtime, corpus = caps["realtime"], caps["corpus"]
     if domain:
         realtime = [d for d in realtime if d["domain"] == domain]
@@ -169,6 +266,22 @@ def filter_caps(caps, domain=None, face=None):
         realtime = [{"domain": d["domain"], "faces": [f for f in d["faces"] if f["face"] == face]}
                     for d in realtime]
         realtime = [d for d in realtime if d["faces"]]
+    if query:
+        terms = _query_predicate(query)
+        primary = _alias_primary_faces(query)
+
+        def _narrow(d):
+            faces = [f for f in d["faces"] if _query_face_matches(terms, f, d["domain"])]
+            if primary and len(faces) > 1:
+                # 0.3.86 DX2: the curated entry point of a matched alias family floats to
+                # the top of its domain block (stable sort — domain order and the
+                # alphabetical face order ride underneath).
+                faces.sort(key=lambda f: 0 if f["face"] in primary else 1)
+            return {"domain": d["domain"], "faces": faces}
+
+        realtime = [_narrow(d) for d in realtime]
+        realtime = [d for d in realtime if d["faces"]]
+        corpus = [c for c in corpus if _query_corpus_matches(terms, c)]
     out = dict(caps)
     out["realtime"] = realtime
     out["corpus"] = corpus
@@ -177,7 +290,128 @@ def filter_caps(caps, domain=None, face=None):
         "domains": len(realtime),
         "corpus_domains": len(corpus),
     }
+    # Zero-hit honesty (0.3.84): an empty filtered view names the wheel that answered and
+    # the exact filter scope, so "no such face" verdicts carry their evidence with them.
+    # Sits OUTSIDE the catalog block — an empty filter result is not a degraded catalog.
+    # (face/query filters narrow realtime only-or-first, so the corpus may still ride along;
+    # the block fires on the FACE side being empty, which is what the caller asked about.)
+    if (domain or face or query) and out["counts"]["realtime_faces"] == 0:
+        out["zero_hits"] = {
+            "sdk_version": caps.get("sdk_version"),
+            "scope": {"domain": domain, "face": face, "query": query},
+            "note": "no faces match this filter in this wheel's catalog; the catalog block names "
+                    "the full coverage. Terms are AND-ed — widen the query, drop --domain/--face, "
+                    "or (if the docs claim more faces than this catalog version holds) upgrade: "
+                    "pip install -U agentdata",
+        }
     return out
+
+
+def ensure_query_local(query, remote):
+    """query x remote is rejected explicitly (0.3.84), never silently ignored: --remote is the
+    hosted-meta view (index + drift or one full hosted record) and has no server-side query;
+    free-text search runs against THIS wheel's local table."""
+    if query and remote:
+        from .errors import SdkError
+        raise SdkError("usage_error", detail=(
+            "--query searches the LOCAL catalog; the --remote view (hosted index + drift, or one "
+            "hosted record via --face) has no query param. Re-run without --remote to search "
+            "locally, or without --query for the hosted view."))
+
+
+_ALIAS_CACHE = None
+_ALIAS_RAW_CACHE = None
+
+
+def _aliases_raw():
+    """alias -> [face, …] verbatim from the hand-curated _aliases.json next to this module.
+
+    The face-list order is a RANK (0.3.86 DX2): the first face is the curated entry point
+    for that query family (论文 → openalex_works), the rest ride along. The reflected
+    summaries are English; common translated and market-shorthand names (港交所, 台证所,
+    空头持仓, 论文, …) live here instead. Ships as wheel package-data; a missing or
+    unreadable file degrades to no aliases — never an error (an older wheel simply
+    answers without them)."""
+    global _ALIAS_RAW_CACHE
+    if _ALIAS_RAW_CACHE is None:
+        try:
+            import pathlib
+            raw = json.loads(pathlib.Path(__file__).with_name("_aliases.json")
+                             .read_text(encoding="utf-8"))
+            _ALIAS_RAW_CACHE = {str(k): [str(f) for f in (v or [])]
+                                for k, v in (raw.get("aliases") or {}).items()}
+        except Exception:
+            _ALIAS_RAW_CACHE = {}
+    return _ALIAS_RAW_CACHE
+
+
+def _aliases():
+    """face -> [alias, …] — the inversion of _aliases_raw (the summary matcher's view)."""
+    global _ALIAS_CACHE
+    if _ALIAS_CACHE is None:
+        inverted = {}
+        for alias, faces in _aliases_raw().items():
+            for face in faces:
+                inverted.setdefault(face, []).append(alias)
+        _ALIAS_CACHE = inverted
+    return _ALIAS_CACHE
+
+
+def _alias_primary_faces(query):
+    """Faces that are the curated FIRST target of any alias a query term matches
+    (0.3.86 DX2). Same per-term containment rule as _query_predicate (alias in term or
+    term in alias) — those faces float to the top of the query-filtered view, so the entry
+    point is the first row, not just somewhere inside the matched set (the acceptance:
+    query 论文 → openalex_works 首位)."""
+    terms = str(query or "").lower().split()
+    if not terms:
+        return set()
+    primary = set()
+    for alias, faces in _aliases_raw().items():
+        a = alias.lower()
+        if any(a in t or t in a for t in terms) and faces:
+            primary.add(faces[0])
+    return primary
+
+
+def _query_predicate(query):
+    """Compile a query into per-term matchers: each term matches by raw substring, by
+    4+-char latin token prefix (either direction, for plural/compound drift), or by
+    alias containment (either direction, for unspaced CJK)."""
+    import re
+
+    def compile_term(term):
+        term = term.lower()
+
+        def matches(text, face_aliases):
+            if term in text:
+                return True
+            for token in re.findall(r"[a-z0-9]{4,}", text):
+                if token.startswith(term) or term.startswith(token):
+                    return True
+            for alias in face_aliases:
+                alias = alias.lower()
+                if alias in term or term in alias:
+                    return True
+            return False
+
+        return matches
+
+    return [(t, compile_term(t)) for t in query.split()]
+
+
+def _query_face_matches(terms, face, domain):
+    text = " ".join([face["face"], domain, face.get("jurisdiction") or "",
+                     face.get("summary") or "", face.get("description") or ""]).lower()
+    face_aliases = _aliases().get(face["face"], [])
+    return all(match(text, face_aliases) for _term, match in terms)
+
+
+def _query_corpus_matches(terms, entry):
+    text = " ".join([entry["domain"]] + entry.get("commands", []) +
+                    [entry.get("summary") or ""] +
+                    [v.get("description") or "" for v in (entry.get("verbs") or {}).values()]).lower()
+    return all(match(text, []) for _term, match in terms)
 
 
 def _corpus_face(domain, corpus_verbs):
@@ -232,6 +466,12 @@ def _md(caps):
     out.append("Generated from the command tree: nothing on this page is maintained by hand, so it "
                "cannot drift from the commands it describes.")
     out.append("")
+    if caps.get("zero_hits"):
+        zh = caps["zero_hits"]
+        out.append(f"> **zero hits** at sdk_version {zh['sdk_version']} — scope "
+                   f"domain={zh['scope'].get('domain')} face={zh['scope'].get('face')} "
+                   f"query={zh['scope'].get('query')!r}. {zh['note']}")
+        out.append("")
     for domain in caps["realtime"]:
         out.append(f"## {domain['domain']}")
         out.append("")
@@ -317,8 +557,11 @@ def hosted_meta_fetch(path, api_key=None, timeout=15.0):
         except Exception:
             doc = {}
         message = (doc.get("error") or {}).get("message") or e.reason
+        # status rides along (0.3.84): the remote verdict must stay machine-readable through
+        # the MCP/CLI pass-through — a single-face 404 is "not in the HOSTED catalog at its
+        # version" (the gateway message carries that version), never "the SDK lacks this face".
         raise SdkError("usage_error" if e.code < 500 else "upstream_error",
-                       detail=f"meta endpoint {path} -> HTTP {e.code}: {message}")
+                       detail=f"meta endpoint {path} -> HTTP {e.code}: {message}", status=e.code)
     except urllib.error.URLError as e:
         raise SdkError("upstream_error", detail=f"meta endpoint unreachable: {getattr(e, 'reason', e)}")
 

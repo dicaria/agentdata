@@ -1,0 +1,2639 @@
+{
+ "sdk_version": "0.3.86",
+ "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider).",
+ "counts": {
+  "faces": 374,
+  "domains": 9,
+  "by_domain": {
+   "company": 194,
+   "economy": 18,
+   "esg": 8,
+   "healthcare": 34,
+   "legal": 89,
+   "procurement": 7,
+   "research": 11,
+   "security": 4,
+   "transportation": 9
+  }
+ },
+ "faces": [
+  {
+   "face": "at_wiener_borse_listed",
+   "domain": "company",
+   "provider": "at_wiener",
+   "jurisdiction": "AT",
+   "summary": "Wiener Börse listed equities (AT prime 47 + standard ~26, the segment tables)"
+  },
+  {
+   "face": "au_asx_listed",
+   "domain": "company",
+   "provider": "au_asx",
+   "jurisdiction": "AU",
+   "summary": "ASX listed companies (AU — the exchange's own CSV, 2,060 rows probe day)"
+  },
+  {
+   "face": "br_bacen_branches",
+   "domain": "company",
+   "provider": "br_bacen",
+   "jurisdiction": "BR",
+   "summary": "Brazil branch register, whole 13,590-row panel (BACEN Olinda Informes_Agencias)"
+  },
+  {
+   "face": "br_bacen_dasfn",
+   "domain": "company",
+   "provider": "br_bacen",
+   "jurisdiction": "BR",
+   "summary": "Brazil open-data/open-finance API participation directory (BACEN Olinda DASFN)"
+  },
+  {
+   "face": "br_bacen_domains",
+   "domain": "company",
+   "provider": "br_bacen",
+   "jurisdiction": "BR",
+   "summary": "Brazil verified-domains register — the anti-phishing edge (BACEN Olinda DominiosVerificados)"
+  },
+  {
+   "face": "br_bacen_institutions",
+   "domain": "company",
+   "provider": "br_bacen",
+   "jurisdiction": "BR",
+   "summary": "Brazil authorised-institutions register, four families merged (BACEN Olinda Instituicoes_em_funcionamento)"
+  },
+  {
+   "face": "br_bndes_financiamento",
+   "domain": "company",
+   "provider": "br_bndes",
+   "jurisdiction": "BR",
+   "summary": "Brazil BNDES financing operations — the client-side contract/disbursement panel (gateway.apis.bndes.gov.br)"
+  },
+  {
+   "face": "ca_ccaa_records",
+   "domain": "company",
+   "provider": "ca_osb",
+   "jurisdiction": "CA",
+   "summary": "Canada CCAA large-company restructuring roster — cumulative 2009→2026, 730 proceedings (OSB open data)"
+  },
+  {
+   "face": "ca_cse_company",
+   "domain": "company",
+   "provider": "ca_cse",
+   "jurisdiction": "CA",
+   "summary": "CSE issuer market card (thecse.com /api/webapi/company/ — quote/trades/depth/CSE2 twin)"
+  },
+  {
+   "face": "ca_cse_listed",
+   "domain": "company",
+   "provider": "ca_cse",
+   "jurisdiction": "CA",
+   "summary": "CSE listed universe (thecse.com /api/webapi/listed-companies/ — 739 rows, snake_case verbatim)"
+  },
+  {
+   "face": "ca_tmx_company_profile",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX issuer master card (app-money GraphQL; 41-field selection)"
+  },
+  {
+   "face": "ca_tmx_delisted",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX delisting event window (rolling ~12 weeks, no pagination)"
+  },
+  {
+   "face": "ca_tmx_directory_search",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX listed-company directory prefix search (www.tsx.com keyless JSON)"
+  },
+  {
+   "face": "ca_tmx_dividends",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX dividend history, paginated (app-money GraphQL)"
+  },
+  {
+   "face": "ca_tmx_filings",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX regulatory-filings register — METADATA ONLY (app-money GraphQL)"
+  },
+  {
+   "face": "ca_tmx_index_constituents",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX index constituents + keyData (app-money GraphQL; ^TSX = 215 members)"
+  },
+  {
+   "face": "ca_tmx_insider_activities",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX insider AGGREGATES over 3/6/12-month windows (app-money GraphQL)"
+  },
+  {
+   "face": "ca_tmx_insider_transactions",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX SEDI insider transaction ledger (app-money GraphQL; depth 1-120 months)"
+  },
+  {
+   "face": "ca_tmx_instrument_search",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX cross-exchange instrument resolver (app-money GraphQL)"
+  },
+  {
+   "face": "ca_tmx_recent_listings",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX new-listing event window (rolling, no pagination)"
+  },
+  {
+   "face": "ca_tmx_short_interest",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX biweekly short-interest record (app-money GraphQL)"
+  },
+  {
+   "face": "ca_tmx_suspended",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX suspension present-state register (name/symbol only)"
+  },
+  {
+   "face": "ca_tmx_wsh_events",
+   "domain": "company",
+   "provider": "ca-tmx",
+   "jurisdiction": "CA",
+   "summary": "TMX corporate-events calendar (Wall Street Horizon sourced; app-money GraphQL)"
+  },
+  {
+   "face": "ch_six_fqs_search",
+   "domain": "company",
+   "provider": "ch_six_fqs",
+   "jurisdiction": "CH",
+   "summary": "SIX Swiss Exchange reference query (six-group.com /fqs/ref.json command API; 15-min delayed)"
+  },
+  {
+   "face": "ch_six_notice_detail",
+   "domain": "company",
+   "provider": "ch_six_onot",
+   "jurisdiction": "CH",
+   "summary": "One SIX official notice in full (six-group.com sheldon v2 details/{id}.json — 11-key body)"
+  },
+  {
+   "face": "ch_six_official_notices",
+   "domain": "company",
+   "provider": "ch_six_onot",
+   "jurisdiction": "CH",
+   "summary": "SIX official notices window (six-group.com sheldon v2 find.json — ~515/week, A dominates)"
+  },
+  {
+   "face": "ch_zefix_firm",
+   "domain": "company",
+   "provider": "ch_zefix",
+   "jurisdiction": "CH",
+   "summary": "Swiss firm full profile by ehraid (Zefix /firm/{ehraid}.json)"
+  },
+  {
+   "face": "ch_zefix_firm_search",
+   "domain": "company",
+   "provider": "ch_zefix",
+   "jurisdiction": "CH",
+   "summary": "Swiss commercial register name search (Zefix POST search.json)"
+  },
+  {
+   "face": "chi_bacp_licenses",
+   "domain": "company",
+   "provider": "chi_bacp",
+   "jurisdiction": "US",
+   "summary": "Chicago BACP business licenses full history (data.cityofchicago.org Socrata r5kz-chrr; keyless)"
+  },
+  {
+   "face": "co_rues_companies",
+   "domain": "company",
+   "provider": "co_rues",
+   "jurisdiction": "CO",
+   "summary": "Colombian business registry master (RUES via datos.gov.co Socrata; --where SoQL)"
+  },
+  {
+   "face": "cz_ares_ekonomicke_subjekty",
+   "domain": "company",
+   "provider": "cz_ares",
+   "jurisdiction": "CZ",
+   "summary": "Czech economic-entities register record by IČO (ARES; --ico eight digits)"
+  },
+  {
+   "face": "cz_ares_ekonomicke_subjekty_vyhledat",
+   "domain": "company",
+   "provider": "cz_ares",
+   "jurisdiction": "CZ",
+   "summary": "Czech economic-entities register name search (ARES POST vyhledat)"
+  },
+  {
+   "face": "de_bf_criteria",
+   "domain": "company",
+   "provider": "de-bf",
+   "jurisdiction": "DE",
+   "summary": "Frankfurt equity-search criteria dictionary (six sections; indices ~21.5k entries)"
+  },
+  {
+   "face": "de_bf_equity_universe",
+   "domain": "company",
+   "provider": "de-bf",
+   "jurisdiction": "DE",
+   "summary": "Boerse-Frankfurt equity universe page (identity + keyData + sustainability)"
+  },
+  {
+   "face": "de_bf_etp_universe",
+   "domain": "company",
+   "provider": "de-bf",
+   "jurisdiction": "DE",
+   "summary": "Boerse-Frankfurt ETP universe page (ETF/ETC/ETN identity + fund attributes)"
+  },
+  {
+   "face": "de_bf_index_ranking",
+   "domain": "company",
+   "provider": "de-bf",
+   "jurisdiction": "DE",
+   "summary": "Frankfurt index ranking blocks (mostTraded/tops/flops; identity-only members)"
+  },
+  {
+   "face": "de_eqs_article",
+   "domain": "company",
+   "provider": "de-eqs",
+   "jurisdiction": "DE",
+   "summary": "EQS disclosure article: title/meta/company-link/ISINs + body as paragraphs + tables"
+  },
+  {
+   "face": "de_eqs_company_feed",
+   "domain": "company",
+   "provider": "de-eqs",
+   "jurisdiction": "DE",
+   "summary": "EQS issuer disclosure feed — the server-rendered 30-item window (page 1 only)"
+  },
+  {
+   "face": "de_eqs_latest",
+   "domain": "company",
+   "provider": "de-eqs",
+   "jurisdiction": "DE",
+   "summary": "EQS home disclosure flow — newest 30 items across the six categories"
+  },
+  {
+   "face": "de_eqs_search",
+   "domain": "company",
+   "provider": "de-eqs",
+   "jurisdiction": "DE",
+   "summary": "EQS disclosure search (searchword x searchtype; ISIN/WKN join; pagination allowed)"
+  },
+  {
+   "face": "de_inso_register_lookup",
+   "domain": "company",
+   "provider": "de_inso",
+   "jurisdiction": "DE",
+   "summary": "German federal insolvency announcements by register entry (HRB/HRA point lookup)"
+  },
+  {
+   "face": "de_inso_search",
+   "domain": "company",
+   "provider": "de_inso",
+   "jurisdiction": "DE",
+   "summary": "German federal insolvency announcements (search face — state/subject/window/name/case number)"
+  },
+  {
+   "face": "de_register_search",
+   "domain": "company",
+   "provider": "de_register",
+   "jurisdiction": "DE",
+   "summary": "German Unternehmensregister live search (unternehmensregister.de; --name exact XOR --q fuzzy)"
+  },
+  {
+   "face": "de_xetra_instruments",
+   "domain": "company",
+   "provider": "de_xetra",
+   "jurisdiction": "DE",
+   "summary": "Deutsche Börse T7 tradable-instruments master (cashmarket.deutsche-boerse.com; 153 cols verbatim)"
+  },
+  {
+   "face": "de_xetra_newsboard",
+   "domain": "company",
+   "provider": "de_xetra",
+   "jurisdiction": "DE",
+   "summary": "Xetra/Frankfurt Newsboard event stream, rolling window (RSS, latest 100 notices)"
+  },
+  {
+   "face": "de_xetra_newsboard_search",
+   "domain": "company",
+   "provider": "de_xetra",
+   "jurisdiction": "DE",
+   "summary": "Newsboard FULL-HISTORY search (delisting notices back to the 2020 number block ride ISINs in the path)"
+  },
+  {
+   "face": "dk_ft_short_positions",
+   "domain": "company",
+   "provider": "dk-ft",
+   "jurisdiction": "DK",
+   "summary": "Danish net short positions — holder-level full history (monthly xlsx; 9,328 rows in the 2026-10 file)"
+  },
+  {
+   "face": "es_borme_day",
+   "domain": "company",
+   "provider": "es_borme",
+   "jurisdiction": "ES",
+   "summary": "BORME daily gazette inventory (one publication day's notices; no-publication day = published:false)"
+  },
+  {
+   "face": "es_borme_notice",
+   "domain": "company",
+   "provider": "es_borme",
+   "jurisdiction": "ES",
+   "summary": "one BORME notice, machine-readable XML (A/B: companies+event paragraphs; C: announcement text verbatim)"
+  },
+  {
+   "face": "es_cnmv_entities",
+   "domain": "company",
+   "provider": "es_cnmv",
+   "jurisdiction": "ES",
+   "summary": "CNMV supervised-entity register (one category per call, keyless full-list local scan)"
+  },
+  {
+   "face": "es_oepm_bopi",
+   "domain": "company",
+   "provider": "es_oepm",
+   "jurisdiction": "ES",
+   "summary": "OEPM BOPI issue index (one publication day's gazette metadata + the tomo's chapter/modality references)"
+  },
+  {
+   "face": "eu_eiopa_iorps",
+   "domain": "company",
+   "provider": "eu_eiopa",
+   "jurisdiction": "EU",
+   "summary": "EIOPA IORP register (6,099 occupational pension schemes, POST API)"
+  },
+  {
+   "face": "eu_esef_facts",
+   "domain": "company",
+   "provider": "eu_esef",
+   "jurisdiction": "EU",
+   "summary": "ESEF structured IFRS facts of one annual report (filings.xbrl.org XBRL-JSON → compact rows)"
+  },
+  {
+   "face": "eu_esef_filings",
+   "domain": "company",
+   "provider": "eu_esef",
+   "jurisdiction": "EU",
+   "summary": "ESEF annual-report register — 27,817 filings / 7,505 EEA issuers (filings.xbrl.org, keyless)"
+  },
+  {
+   "face": "eu_euronext_instrument_search",
+   "domain": "company",
+   "provider": "eu_euronext",
+   "jurisdiction": "EU",
+   "summary": "Euronext instrument resolver — ISIN / name / mnemonic (live.euronext.com searchJSON; keyless)"
+  },
+  {
+   "face": "fdic_failures",
+   "domain": "company",
+   "provider": "fdic-bankfind",
+   "jurisdiction": "US",
+   "summary": "US bank failure history 1934→today (FDIC /banks/failures; --filters required)"
+  },
+  {
+   "face": "fdic_financials",
+   "domain": "company",
+   "provider": "fdic-bankfind",
+   "jurisdiction": "US",
+   "summary": "US bank quarterly financial statements (FDIC /banks/financials; --filters required)"
+  },
+  {
+   "face": "fdic_history",
+   "domain": "company",
+   "provider": "fdic-bankfind",
+   "jurisdiction": "US",
+   "summary": "US bank structural-change log (FDIC /banks/history; --filters required)"
+  },
+  {
+   "face": "fdic_institutions",
+   "domain": "company",
+   "provider": "fdic-bankfind",
+   "jurisdiction": "US",
+   "summary": "US insured-bank master record (FDIC BankFind; --search/--filters raw channels)"
+  },
+  {
+   "face": "fdic_locations",
+   "domain": "company",
+   "provider": "fdic-bankfind",
+   "jurisdiction": "US",
+   "summary": "US bank branch/office roster (FDIC /banks/locations; --filters required)"
+  },
+  {
+   "face": "fi_finsa_short_positions",
+   "domain": "company",
+   "provider": "fi-finsa",
+   "jurisdiction": "FI",
+   "summary": "Finnish net short positions register (FIN-FSA DataTables; current live or all full history 11,059 rows)"
+  },
+  {
+   "face": "fi_ytj_companies",
+   "domain": "company",
+   "provider": "fi_ytj",
+   "jurisdiction": "FI",
+   "summary": "Finnish business register records (PRH YTJ v3; --name search XOR --business-id direct)"
+  },
+  {
+   "face": "fr_inpi_ratios",
+   "domain": "company",
+   "provider": "fr_inpi",
+   "jurisdiction": "FR",
+   "summary": "FR company accounting ratios per fiscal year (INPI open data; --siren 9-digit exact)"
+  },
+  {
+   "face": "fr_inpi_ratios_sectors",
+   "domain": "company",
+   "provider": "fr_inpi",
+   "jurisdiction": "FR",
+   "summary": "FR sector ratio benchmarks at q10-q90 quantiles (INPI open data; --classe-naf NAF class)"
+  },
+  {
+   "face": "fr_recherche_search",
+   "domain": "company",
+   "provider": "fr_recherche",
+   "jurisdiction": "FR",
+   "summary": "French registry aggregate search (annuaire-entreprises; --q name/officer-name/SIREN)"
+  },
+  {
+   "face": "fr_regafi_authorisations",
+   "domain": "company",
+   "provider": "fr_regafi",
+   "jurisdiction": "FR",
+   "summary": "French ACPR per-authorisation timeline (regafi.fr ODS v2.1 prd-banque-autorisations; keyless)"
+  },
+  {
+   "face": "fr_regafi_entities",
+   "domain": "company",
+   "provider": "fr_regafi",
+   "jurisdiction": "FR",
+   "summary": "French ACPR supervised-entity register (regafi.fr ODS v2.1 prd-banque-entites; keyless)"
+  },
+  {
+   "face": "gb_contracts_finder_published_notices",
+   "domain": "company",
+   "provider": "cf",
+   "jurisdiction": "GB",
+   "summary": "UK below-threshold contracts (Contracts Finder OCDS; bare dates legal here)"
+  },
+  {
+   "face": "gb_fca_firds_search",
+   "domain": "company",
+   "provider": "gb_fca",
+   "jurisdiction": "GB",
+   "summary": "FCA FIRDS instrument register — 169.6M published+active instruments (api.data.fca.org.uk, keyless)"
+  },
+  {
+   "face": "gb_fca_nsm_search",
+   "domain": "company",
+   "provider": "gb_fca",
+   "jurisdiction": "GB",
+   "summary": "UK National Storage Mechanism — 5.57M regulatory disclosures (api.data.fca.org.uk, keyless)"
+  },
+  {
+   "face": "gb_fca_official_list",
+   "domain": "company",
+   "provider": "gb_fca",
+   "jurisdiction": "GB",
+   "summary": "FCA Official List — 15,160 live listed securities across 11 categories (api.data.fca.org.uk, keyless)"
+  },
+  {
+   "face": "gb_fca_official_list_activity",
+   "domain": "company",
+   "provider": "gb_fca",
+   "jurisdiction": "GB",
+   "summary": "Official List daily activity — 119,810 admissions/suspensions/restorations/cancellations (keyless)"
+  },
+  {
+   "face": "gb_fts_release_packages",
+   "domain": "company",
+   "provider": "fts",
+   "jurisdiction": "GB",
+   "summary": "UK above-threshold tenders (Find a Tender OCDS; upstream has no name-search param)"
+  },
+  {
+   "face": "gb_lse_bond_details",
+   "domain": "company",
+   "provider": "gb-lse",
+   "jurisdiction": "GB",
+   "summary": "LSE security-details card (apidata keyless; equities answer too with maturityDate null)"
+  },
+  {
+   "face": "gb_lse_fundamentals",
+   "domain": "company",
+   "provider": "gb-lse",
+   "jurisdiction": "GB",
+   "summary": "LSE fundamentals keyed by RIC (apidata keyless; PE/EPS/free float/shares/mcap)"
+  },
+  {
+   "face": "gb_lse_index_membership",
+   "domain": "company",
+   "provider": "gb-lse",
+   "jurisdiction": "GB",
+   "summary": "Instrument's FTSE index memberships with weights (apidata keyless; 11 slots)"
+  },
+  {
+   "face": "gb_lse_issuer_address",
+   "domain": "company",
+   "provider": "gb-lse",
+   "jurisdiction": "GB",
+   "summary": "Issuer registered address + website (apidata keyless; issuerCode keyed)"
+  },
+  {
+   "face": "gb_lse_issuer_profile",
+   "domain": "company",
+   "provider": "gb-lse",
+   "jurisdiction": "GB",
+   "summary": "Issuer IR card on the LSEG issuer-services cache (issuer-opted coverage)"
+  },
+  {
+   "face": "gb_lse_ric_lookup",
+   "domain": "company",
+   "provider": "gb-lse",
+   "jurisdiction": "GB",
+   "summary": "tidm→RIC bridge (apidata keyless; BARC→BARC.L)"
+  },
+  {
+   "face": "gb_lse_rns_archive",
+   "domain": "company",
+   "provider": "gb-lse",
+   "jurisdiction": "GB",
+   "summary": "One month's RNS article index (www sitemap-news; 2024-11 archive floor)"
+  },
+  {
+   "face": "gb_lse_rns_article",
+   "domain": "company",
+   "provider": "gb-lse",
+   "jurisdiction": "GB",
+   "summary": "RNS article full text (server-embedded articleBody + metadata grid + ISINs)"
+  },
+  {
+   "face": "gb_lse_security_master",
+   "domain": "company",
+   "provider": "gb-lse",
+   "jurisdiction": "GB",
+   "summary": "nrdp join-key card (apidata keyless; ISIN/SEDOL/MIC/issuerCode/firstTradingDate)"
+  },
+  {
+   "face": "gb_lse_universe",
+   "domain": "company",
+   "provider": "gb-lse",
+   "jurisdiction": "GB",
+   "summary": "LSE quote-page sitemap enumeration (the TIDM enumeration source; 62,713 pages)"
+  },
+  {
+   "face": "gg_gfsc_registered_businesses",
+   "domain": "company",
+   "provider": "gg_gfsc",
+   "jurisdiction": "GG",
+   "summary": "Guernsey registered (prescribed) businesses (GFSC full feed, local scan)"
+  },
+  {
+   "face": "gg_gfsc_regulated_entities",
+   "domain": "company",
+   "provider": "gg_gfsc",
+   "jurisdiction": "GG",
+   "summary": "Guernsey regulated-entities register (GFSC full feed, local scan; --licence contains)"
+  },
+  {
+   "face": "gleif_direct_parent",
+   "domain": "company",
+   "provider": "gleif",
+   "jurisdiction": "GLOBAL",
+   "summary": "LEI→direct parent (GLEIF dedicated endpoint)"
+  },
+  {
+   "face": "gleif_lei_records",
+   "domain": "company",
+   "provider": "gleif",
+   "jurisdiction": "GLOBAL",
+   "summary": "LEI→entity profile (GLEIF single-record face)"
+  },
+  {
+   "face": "gleif_lei_records_search",
+   "domain": "company",
+   "provider": "gleif",
+   "jurisdiction": "GLOBAL",
+   "summary": "Company name→LEI candidates (GLEIF legalName contains; --filter-entity-jurisdiction/--filter-entity-status narrow)"
+  },
+  {
+   "face": "gleif_ultimate_parent",
+   "domain": "company",
+   "provider": "gleif",
+   "jurisdiction": "GLOBAL",
+   "summary": "LEI→ultimate parent (GLEIF dedicated endpoint)"
+  },
+  {
+   "face": "hk_hkex_securities",
+   "domain": "company",
+   "provider": "hk_hkex",
+   "jurisdiction": "HK",
+   "summary": "HKEX listed-securities universe (ListOfSecurities.xlsx, 17,336 rows)"
+  },
+  {
+   "face": "hk_hkexdi_corp_list",
+   "domain": "company",
+   "provider": "hk_hkexdi",
+   "jurisdiction": "HK",
+   "summary": "HK listed corporation's DI notices (SFO Part XV; ASP.NET session bootstrap + POST)"
+  },
+  {
+   "face": "hk_hkexdi_form",
+   "domain": "company",
+   "provider": "hk_hkexdi",
+   "jurisdiction": "HK",
+   "summary": "One DI form's full detail (fn= hard key; NSForm2/NSForm4 routed by serial prefix)"
+  },
+  {
+   "face": "hk_hkexdi_ir_summaries",
+   "domain": "company",
+   "provider": "hk_hkexdi",
+   "jurisdiction": "HK",
+   "summary": "DI C5 'Results of investigations' stream (NSC5Sum.aspx — pure GET, no session)"
+  },
+  {
+   "face": "hk_hkexnews_document",
+   "domain": "company",
+   "provider": "hk_hkex",
+   "jurisdiction": "HK",
+   "summary": "HKEXnews announcement PDF bytes verbatim (sha256 + content_latin1)"
+  },
+  {
+   "face": "hk_hkexnews_search",
+   "domain": "company",
+   "provider": "hk_hkex",
+   "jurisdiction": "HK",
+   "summary": "HKEXnews announcements search (stock / title keyword / codebook)"
+  },
+  {
+   "face": "hk_sfc_short_positions",
+   "domain": "company",
+   "provider": "hk-sfc",
+   "jurisdiction": "HK",
+   "summary": "SFC aggregated reportable short positions — one weekly CSV (default newest; 742 files back to 2012-08-31)"
+  },
+  {
+   "face": "ie_cbi_short_positions",
+   "domain": "company",
+   "provider": "ie-cbi",
+   "jurisdiction": "IE",
+   "summary": "CBI significant net short positions (double-tab xlsx; current 51 or historical 563 rows)"
+  },
+  {
+   "face": "in_sebi_default_brokers",
+   "domain": "company",
+   "provider": "in_sebi_intm",
+   "jurisdiction": "IN",
+   "summary": "SEBI defaulters & expelled stock brokers (the whole negative register, one page)"
+  },
+  {
+   "face": "in_sebi_intermediaries",
+   "domain": "company",
+   "provider": "in_sebi_intm",
+   "jurisdiction": "IN",
+   "summary": "SEBI registered intermediaries by category (--search XOR --regno)"
+  },
+  {
+   "face": "it_borsa_quote",
+   "domain": "company",
+   "provider": "it_borsa",
+   "jurisdiction": "IT",
+   "summary": "Borsa Italiana instrument card by ISIN (dati-completi; market cap, 15-min delayed)"
+  },
+  {
+   "face": "je_jfsc_regulated_entities",
+   "domain": "company",
+   "provider": "je_jfsc",
+   "jurisdiction": "JE",
+   "summary": "Jersey regulated-entities register search (JFSC Umbraco API POST)"
+  },
+  {
+   "face": "jp_design_search",
+   "domain": "company",
+   "provider": "jp_jplatpat",
+   "jurisdiction": "JP",
+   "summary": "J-PlatPat design search (JPO official portal; hash-cookie gate broken zero-credential)"
+  },
+  {
+   "face": "jp_fsa_licensed",
+   "domain": "company",
+   "provider": "jp_fsa",
+   "jurisdiction": "JP",
+   "summary": "FSA licensed/registered institution registers — 31 XLSX, ~4,082 entities (banks/insurers/securities/crypto/trust/FMIs/audit)"
+  },
+  {
+   "face": "jp_jpx_stock_detail",
+   "domain": "company",
+   "provider": "jp_jpx",
+   "jurisdiction": "JP",
+   "summary": "JPX 57-field issue card by code (qjsonp ctl/stock_detail; ISIN/market cap/shares/EPS history)"
+  },
+  {
+   "face": "jp_jpx_stock_list",
+   "domain": "company",
+   "provider": "jp_jpx",
+   "jurisdiction": "JP",
+   "summary": "JPX listed-equity universe page (quote.jpx.co.jp qjsonp gateway; keyless + Referer door)"
+  },
+  {
+   "face": "jp_patent_search",
+   "domain": "company",
+   "provider": "jp_jplatpat",
+   "jurisdiction": "JP",
+   "summary": "J-PlatPat patent search (JPO official portal; hash-cookie gate broken zero-credential)"
+  },
+  {
+   "face": "jp_trademark_search",
+   "domain": "company",
+   "provider": "jp_jplatpat",
+   "jurisdiction": "JP",
+   "summary": "J-PlatPat trademark search (JPO official portal; hash-cookie gate broken zero-credential)"
+  },
+  {
+   "face": "kr_hometax_biz_status",
+   "domain": "company",
+   "provider": "kr_hometax",
+   "jurisdiction": "KR",
+   "summary": "Korean biz registration status, single lookup (hometax 휴폐업/과세유형; --biz-no)"
+  },
+  {
+   "face": "kr_kipris_patents",
+   "domain": "company",
+   "provider": "kr_kipris",
+   "jurisdiction": "KR",
+   "summary": "KIPRIS domestic patent·utility-model search (KIPO portal kpat/resulta.do; keyless form-POST)"
+  },
+  {
+   "face": "kr_krx_indices",
+   "domain": "company",
+   "provider": "kr_krx",
+   "jurisdiction": "KR",
+   "summary": "KRX main-index snapshot (free-OTP GET; KOSPI/KOSDAQ/KOSPI 200/KRX 300/Korea Value-up)"
+  },
+  {
+   "face": "kr_krx_listed",
+   "domain": "company",
+   "provider": "kr_krx",
+   "jurisdiction": "KR",
+   "summary": "KRX Global listed-company universe, one-shot grid (global.krx.co.kr OTP double-step; ~2,769 rows × 10 cols)"
+  },
+  {
+   "face": "kz_gbd_ul_companies",
+   "domain": "company",
+   "provider": "kz_gbd_ul",
+   "jurisdiction": "KZ",
+   "summary": "Kazakhstan legal-entities master register (GBD_UL; --text server-side name filter)"
+  },
+  {
+   "face": "lacity_registrations",
+   "domain": "company",
+   "provider": "lacity",
+   "jurisdiction": "US",
+   "summary": "LA Office of Finance active-business tax registrations (data.lacity.org Socrata 6rrh-rzua; keyless)"
+  },
+  {
+   "face": "lu_luxse_indices",
+   "domain": "company",
+   "provider": "lu-luxse",
+   "jurisdiction": "LU",
+   "summary": "LuxSE index enumeration (/sitemap/INDICE/0.xml; 43 pages probe day; keyless)"
+  },
+  {
+   "face": "lu_luxse_issuer_detail",
+   "domain": "company",
+   "provider": "lu-luxse",
+   "jurisdiction": "LU",
+   "summary": "LuxSE issuer structured-data card (name/issuer-id/leiCode/country; keyless)"
+  },
+  {
+   "face": "lu_luxse_issuers",
+   "domain": "company",
+   "provider": "lu-luxse",
+   "jurisdiction": "LU",
+   "summary": "LuxSE issuer enumeration (/sitemap/ISSUER/0.xml; 6,342 pages probe day; keyless)"
+  },
+  {
+   "face": "lu_luxse_programmes",
+   "domain": "company",
+   "provider": "lu-luxse",
+   "jurisdiction": "LU",
+   "summary": "LuxSE debt-programme enumeration (/sitemap/PROGRAMME/0.xml; 2,020 pages probe day; keyless)"
+  },
+  {
+   "face": "lu_luxse_securities",
+   "domain": "company",
+   "provider": "lu-luxse",
+   "jurisdiction": "LU",
+   "summary": "LuxSE security enumeration (/sitemap/SECURITY/*; 306,439 rows on 16 pages probe day; keyless)"
+  },
+  {
+   "face": "lu_luxse_security_detail",
+   "domain": "company",
+   "provider": "lu-luxse",
+   "jurisdiction": "LU",
+   "summary": "LuxSE security structured-data card (FinancialProduct + issuers with LEI + programme; keyless)"
+  },
+  {
+   "face": "nasdaq_nordic_company_details",
+   "domain": "company",
+   "provider": "nasdaq-nordic",
+   "jurisdiction": "EU",
+   "summary": "Morningstar company profile by orderbookId (narrative + style/employees/website)"
+  },
+  {
+   "face": "nasdaq_nordic_etf",
+   "domain": "company",
+   "provider": "nasdaq-nordic",
+   "jurisdiction": "EU",
+   "summary": "Nordic ETP board (ETF category — the true enumeration; 32 funds probe day)"
+  },
+  {
+   "face": "nasdaq_nordic_fundamentals",
+   "domain": "company",
+   "provider": "nasdaq-nordic",
+   "jurisdiction": "EU",
+   "summary": "Morningstar key-stats card by orderbookId (PE/PB/PS/margins/ROE/debt — nine ratios)"
+  },
+  {
+   "face": "nasdaq_nordic_index_members",
+   "domain": "company",
+   "provider": "nasdaq-nordic",
+   "jurisdiction": "EU",
+   "summary": "Index constituents by IX orderbookId (OMXS30 IX447 = exactly 30)"
+  },
+  {
+   "face": "nasdaq_nordic_indexes",
+   "domain": "company",
+   "provider": "nasdaq-nordic",
+   "jurisdiction": "EU",
+   "summary": "Nordic index board (86 indexes, IX-prefixed ids — the index_members enumeration source)"
+  },
+  {
+   "face": "nasdaq_nordic_instrument_info",
+   "domain": "company",
+   "provider": "nasdaq-nordic",
+   "jurisdiction": "EU",
+   "summary": "Instrument master card by orderbookId (symbol/name/exchange/segment/ISIN/currency)"
+  },
+  {
+   "face": "nasdaq_nordic_instrument_summary",
+   "domain": "company",
+   "provider": "nasdaq-nordic",
+   "jurisdiction": "EU",
+   "summary": "Share-base card by orderbookId (shares outstanding + series market cap + green flags)"
+  },
+  {
+   "face": "nasdaq_nordic_lookup",
+   "domain": "company",
+   "provider": "nasdaq-nordic",
+   "jurisdiction": "EU",
+   "summary": "Company/ticker fragment → instruments (grouped; orderbookId is the join key)"
+  },
+  {
+   "face": "nasdaq_nordic_trading_halt",
+   "domain": "company",
+   "provider": "nasdaq-nordic",
+   "jurisdiction": "EU",
+   "summary": "Current TRADING_HALT register (present-state screener; 16 instruments probe day)"
+  },
+  {
+   "face": "nasdaq_nordic_universe",
+   "domain": "company",
+   "provider": "nasdaq-nordic",
+   "jurisdiction": "EU",
+   "summary": "Nordic listed-company census (CPH/STO/HEL/ICE one anchor; 1,112 probe day)"
+  },
+  {
+   "face": "nl_afm_directors_dealings",
+   "domain": "company",
+   "provider": "nl-afm",
+   "jurisdiction": "NL",
+   "summary": "AFM directors' dealings register (koppositie transacties; 9,645 rows)"
+  },
+  {
+   "face": "nl_afm_short_positions",
+   "domain": "company",
+   "provider": "nl-afm",
+   "jurisdiction": "NL",
+   "summary": "AFM net short positions (actueel live 737 or historie full 21,949 rows)"
+  },
+  {
+   "face": "nl_afm_substantial_holdings",
+   "domain": "company",
+   "provider": "nl-afm",
+   "jurisdiction": "NL",
+   "summary": "AFM substantial-holdings register (311,091 rows x 23 Dutch columns; 114 MB, TTL 7d)"
+  },
+  {
+   "face": "no_brreg_enheter",
+   "domain": "company",
+   "provider": "no_brreg",
+   "jurisdiction": "NO",
+   "summary": "Norwegian registry master record (Enhetsregisteret; --navn search XOR --organisasjonsnummer single)"
+  },
+  {
+   "face": "no_brreg_roller",
+   "domain": "company",
+   "provider": "no_brreg",
+   "jurisdiction": "NO",
+   "summary": "Norwegian registry roles by org number (Enhetsregisteret /roller)"
+  },
+  {
+   "face": "no_ssr_short_positions",
+   "domain": "company",
+   "provider": "no-ssr",
+   "jurisdiction": "NO",
+   "summary": "Norwegian short sale register (OpenAPI v2; holders 10,521 positions x 127 names or aggregate 3,463 rows)"
+  },
+  {
+   "face": "nyc_dcwp_licenses",
+   "domain": "company",
+   "provider": "nyc_dcwp",
+   "jurisdiction": "US",
+   "summary": "NYC DCWP license register (data.cityofnewyork.us Socrata w7w3-xahh; keyless)"
+  },
+  {
+   "face": "nz_nzx_announcements",
+   "domain": "company",
+   "provider": "nz_nzx",
+   "jurisdiction": "NZ",
+   "summary": "NZX board announcements, newest 200 (www.nzx.com SSR dehydrated state — id-anchored)"
+  },
+  {
+   "face": "nz_nzx_company",
+   "domain": "company",
+   "provider": "nz_nzx",
+   "jurisdiction": "NZ",
+   "summary": "NZX issuer governance card (www.nzx.com/companies/{code} SSR — auditor/directors/registry)"
+  },
+  {
+   "face": "nz_nzx_listed",
+   "domain": "company",
+   "provider": "nz_nzx",
+   "jurisdiction": "NZ",
+   "summary": "NZX whole-exchange master (www.nzx.com/markets/{board} SSR — 427 rows activeInstruments)"
+  },
+  {
+   "face": "nzco_companies",
+   "domain": "company",
+   "provider": "nzco",
+   "jurisdiction": "NZ",
+   "summary": "NZ Companies Register search (Companies Office; dual keys: company number + NZBN)"
+  },
+  {
+   "face": "nzco_directors",
+   "domain": "company",
+   "provider": "nzco",
+   "jurisdiction": "NZ",
+   "summary": "NZ company current directors by company number (Companies Office directors tab)"
+  },
+  {
+   "face": "ror_organizations",
+   "domain": "company",
+   "provider": "ror",
+   "jurisdiction": "GLOBAL",
+   "summary": "Research-org record (ROR v2; --query search XOR --ror-id single record)"
+  },
+  {
+   "face": "ru_cbr_credit_orgs",
+   "domain": "company",
+   "provider": "ru_cbr_credit",
+   "jurisdiction": "RU",
+   "summary": "Bank of Russia credit-organisations register (FullCoList)"
+  },
+  {
+   "face": "se_fi_short_positions",
+   "domain": "company",
+   "provider": "se-fi",
+   "jurisdiction": "SE",
+   "summary": "Swedish net-short aggregate per issuer (server-rendered table; 333 LEIs)"
+  },
+  {
+   "face": "se_mfn_article",
+   "domain": "company",
+   "provider": "se-mfn",
+   "jurisdiction": "SE",
+   "summary": "MFN disclosure full card — single-item JSON feed (UTC date + issuer isins/leis/tickers + body)"
+  },
+  {
+   "face": "se_mfn_issuer_feed",
+   "domain": "company",
+   "provider": "se-mfn",
+   "jurisdiction": "SE",
+   "summary": "One issuer's MFN feed, 48 entries per offset page (deep history by offset stepping)"
+  },
+  {
+   "face": "se_mfn_wire",
+   "domain": "company",
+   "provider": "se-mfn",
+   "jurisdiction": "SE",
+   "summary": "MFN.se full disclosure stream for one market (48 entries/page, SE/DK/FI/NO issuers)"
+  },
+  {
+   "face": "sg_datagovsg_dataset_download",
+   "domain": "company",
+   "provider": "sg_datagovsg",
+   "jurisdiction": "SG",
+   "summary": "Minted download coordinates for one dataset (1-hour S3 signed URL; file body rides the batch line)"
+  },
+  {
+   "face": "sg_datagovsg_datasets",
+   "domain": "company",
+   "provider": "sg_datagovsg",
+   "jurisdiction": "SG",
+   "summary": "data.gov.sg catalog page (10 rows, local filters; the ACRA corpus's host platform)"
+  },
+  {
+   "face": "sg_sgx_circulars",
+   "domain": "company",
+   "provider": "sg-sgx",
+   "jurisdiction": "SG",
+   "summary": "SGX circular document index (circulars/v1.0; pagesize cap 250; keyless)"
+  },
+  {
+   "face": "sg_sgx_companies",
+   "domain": "company",
+   "provider": "sg-sgx",
+   "jurisdiction": "SG",
+   "summary": "SGX issuer profiles, 15 fields incl. business background (corporateinformation page walk; keyless)"
+  },
+  {
+   "face": "sg_sgx_corporate_actions",
+   "domain": "company",
+   "provider": "sg-sgx",
+   "jurisdiction": "SG",
+   "summary": "SGX corporate-actions event register (corporateactions/v1.0; pagesize cap 250; keyless)"
+  },
+  {
+   "face": "sg_sgx_financial_reports",
+   "domain": "company",
+   "provider": "sg-sgx",
+   "jurisdiction": "SG",
+   "summary": "SGX financial-report document index (financialreports/v1.0; pagesize up to 1000 honored; keyless)"
+  },
+  {
+   "face": "sg_sgx_market_metadata",
+   "domain": "company",
+   "provider": "sg-sgx",
+   "jurisdiction": "SG",
+   "summary": "SGX code-bridge register stockCode/ibmCode/ISIN + chineseName (marketmetadata/v2 single-shot; keyless)"
+  },
+  {
+   "face": "sg_sgx_securities",
+   "domain": "company",
+   "provider": "sg-sgx",
+   "jurisdiction": "SG",
+   "summary": "SGX instrument register, identity core only (securities/v1.1 single-shot; keyless)"
+  },
+  {
+   "face": "ted_notices_search",
+   "domain": "company",
+   "provider": "ted",
+   "jurisdiction": "EU",
+   "summary": "EU procurement notices (TED v3 expert search; --query expert syntax)"
+  },
+  {
+   "face": "tr_bddk_institutions",
+   "domain": "company",
+   "provider": "tr_bddk",
+   "jurisdiction": "TR",
+   "summary": "BDDK authorised-institution cards (12 category pages, 640 cards live — banks/leasing/factoring/audit/valuation …)"
+  },
+  {
+   "face": "tr_kap_disclosures",
+   "domain": "company",
+   "provider": "tr_kap",
+   "jurisdiction": "TR",
+   "summary": "KAP disclosure stream by date window (POST byCriteria; 2,000-row response cap — narrow the window)"
+  },
+  {
+   "face": "tr_kap_members",
+   "domain": "company",
+   "provider": "tr_kap",
+   "jurisdiction": "TR",
+   "summary": "KAP-member issuer register, one segment per call (756 rows IGS/A × 27 keys, local scan)"
+  },
+  {
+   "face": "tr_spk_listed",
+   "domain": "company",
+   "provider": "tr_spk_borsa",
+   "jurisdiction": "TR",
+   "summary": "SPK publicly-listed companies (Borsa 628 + BorsaDisi 121 one-shot walls, local scan)"
+  },
+  {
+   "face": "tw_mops_company_search",
+   "domain": "company",
+   "provider": "tw-mops",
+   "jurisdiction": "TW",
+   "summary": "MOPS company keyword search (mops.twse.com.tw Vue-SPA api gateway; keyless)"
+  },
+  {
+   "face": "tw_mops_material_info_stream",
+   "domain": "company",
+   "provider": "tw-mops",
+   "jurisdiction": "TW",
+   "summary": "MOPS today's material information disclosures (TW's TDnet; keyless)"
+  },
+  {
+   "face": "tw_tpex_company_profiles",
+   "domain": "company",
+   "provider": "tw-tpex-openapi",
+   "jurisdiction": "TW",
+   "summary": "TPEx company profile register (openapi mopsfin_t187ap03; keyless)"
+  },
+  {
+   "face": "tw_tpex_director_holdings",
+   "domain": "company",
+   "provider": "tw-tpex-openapi",
+   "jurisdiction": "TW",
+   "summary": "TPEx director/supervisor shareholdings (openapi mopsfin_t187ap11; keyless)"
+  },
+  {
+   "face": "tw_tpex_financials",
+   "domain": "company",
+   "provider": "tw-tpex-openapi",
+   "jurisdiction": "TW",
+   "summary": "TPEx quarterly financial statements (openapi mopsfin_t187ap06/07; keyless)"
+  },
+  {
+   "face": "tw_tpex_foreign_holdings",
+   "domain": "company",
+   "provider": "tw-tpex-openapi",
+   "jurisdiction": "TW",
+   "summary": "TPEx foreign & mainland ownership ranking (openapi tpex_3insti_qfii; keyless)"
+  },
+  {
+   "face": "tw_twse_company_profiles",
+   "domain": "company",
+   "provider": "tw-twse-openapi",
+   "jurisdiction": "TW",
+   "summary": "TWSE company profile register (openapi t187ap03; keyless)"
+  },
+  {
+   "face": "tw_twse_delisted",
+   "domain": "company",
+   "provider": "tw-twse",
+   "jurisdiction": "TW",
+   "summary": "TWSE terminated-listing register (rwd suspendListing; keyless)"
+  },
+  {
+   "face": "tw_twse_director_holdings",
+   "domain": "company",
+   "provider": "tw-twse-openapi",
+   "jurisdiction": "TW",
+   "summary": "TWSE director/supervisor shareholdings (openapi t187ap11_L; keyless)"
+  },
+  {
+   "face": "tw_twse_dividends",
+   "domain": "company",
+   "provider": "tw-twse-openapi",
+   "jurisdiction": "TW",
+   "summary": "TWSE dividend register (openapi t187ap45_L; keyless)"
+  },
+  {
+   "face": "tw_twse_financials",
+   "domain": "company",
+   "provider": "tw-twse-openapi",
+   "jurisdiction": "TW",
+   "summary": "TWSE quarterly financial statements (openapi t187ap06/07; keyless)"
+  },
+  {
+   "face": "tw_twse_listed_universe",
+   "domain": "company",
+   "provider": "tw-twse",
+   "jurisdiction": "TW",
+   "summary": "TWSE listed universe + foreign holdings (rwd MI_QFIIS; keyless)"
+  },
+  {
+   "face": "tw_twse_major_shareholders",
+   "domain": "company",
+   "provider": "tw-twse-openapi",
+   "jurisdiction": "TW",
+   "summary": "TWSE >10%% major shareholders (openapi t187ap02_L; keyless)"
+  },
+  {
+   "face": "tw_twse_monthly_revenue",
+   "domain": "company",
+   "provider": "tw-twse-openapi",
+   "jurisdiction": "TW",
+   "summary": "TWSE monthly revenue disclosures (openapi t187ap05_L; keyless)"
+  },
+  {
+   "face": "tw_twse_remuneration",
+   "domain": "company",
+   "provider": "tw-twse-openapi",
+   "jurisdiction": "TW",
+   "summary": "TWSE remuneration tables (openapi t187ap29 A/B/C/D; keyless)"
+  },
+  {
+   "face": "tx_tdlr_licenses",
+   "domain": "company",
+   "provider": "tx_tdlr",
+   "jurisdiction": "US",
+   "summary": "Texas TDLR All Licenses register (data.texas.gov Socrata 7358-krk7; keyless)"
+  },
+  {
+   "face": "uk_fca_short_aggregated",
+   "domain": "company",
+   "provider": "uk-fca",
+   "jurisdiction": "GB",
+   "summary": "FCA aggregated net-short CSVs (current 431 live or historic 11,700 from the PS26/5 break)"
+  },
+  {
+   "face": "uk_fca_short_history",
+   "domain": "company",
+   "provider": "uk-fca",
+   "jurisdiction": "GB",
+   "summary": "FCA daily net-short FULL HISTORY — holder-level xlsx (108,851 rows; 602 holders; 2012 onward)"
+  },
+  {
+   "face": "uk_fca_short_reportable",
+   "domain": "company",
+   "provider": "uk-fca",
+   "jurisdiction": "GB",
+   "summary": "UK reportable shares list — the short-selling-ban-exempt universe (1,365 ISINs)"
+  },
+  {
+   "face": "us_sec_13dg_stakes",
+   "domain": "company",
+   "provider": "edgar-cik",
+   "jurisdiction": "US",
+   "summary": "SEC Schedule 13D/G activist stakes on one CIK (structured 2022+ schema parsed)"
+  },
+  {
+   "face": "us_sec_13f_filings",
+   "domain": "company",
+   "provider": "edgar_fullindex",
+   "jurisdiction": "US",
+   "summary": "One quarter's 13F filing roster (EDGAR full-index master — who filed)"
+  },
+  {
+   "face": "us_sec_13f_holdings",
+   "domain": "company",
+   "provider": "edgar-cik",
+   "jurisdiction": "US",
+   "summary": "SEC 13F-HR institutional holdings of one filer CIK (information table parsed)"
+  },
+  {
+   "face": "us_sec_companyconcept",
+   "domain": "company",
+   "provider": "edgar_xbrl",
+   "jurisdiction": "US",
+   "summary": "SEC single-concept time series (the cheap point query, 404 = never filed)"
+  },
+  {
+   "face": "us_sec_companyfacts",
+   "domain": "company",
+   "provider": "edgar_xbrl",
+   "jurisdiction": "US",
+   "summary": "SEC issuer XBRL dump: concept inventory XOR one concept's full series"
+  },
+  {
+   "face": "us_sec_filing_document",
+   "domain": "company",
+   "provider": "edgar_arch",
+   "jurisdiction": "US",
+   "summary": "Fetch a filed document's bytes from EDGAR Archives (verbatim; --text strips HTML)"
+  },
+  {
+   "face": "us_sec_financial_statements",
+   "domain": "company",
+   "provider": "edgar_fsds",
+   "jurisdiction": "US",
+   "summary": "One DERA Financial Statement Data Sets quarter (roster, or one CIK's fact rows)"
+  },
+  {
+   "face": "us_sec_form4_transactions",
+   "domain": "company",
+   "provider": "edgar-cik",
+   "jurisdiction": "US",
+   "summary": "SEC Form 4/5 insider transactions under one CIK (ownershipDocument XML parsed)"
+  },
+  {
+   "face": "us_sec_frames",
+   "domain": "company",
+   "provider": "edgar_xbrl",
+   "jurisdiction": "US",
+   "summary": "SEC cross-section: one concept × unit × frame, every filer in one shot"
+  },
+  {
+   "face": "us_sec_fulltext_search",
+   "domain": "company",
+   "provider": "edgar-fts",
+   "jurisdiction": "US",
+   "summary": "SEC filing full-text search 2001+ (EDGAR FTS)"
+  },
+  {
+   "face": "us_sec_submissions",
+   "domain": "company",
+   "provider": "edgar-cik",
+   "jurisdiction": "US",
+   "summary": "SEC CIK→registrant card (data.sec.gov submissions)"
+  },
+  {
+   "face": "us_sec_tickers",
+   "domain": "company",
+   "provider": "edgar_xbrl",
+   "jurisdiction": "US",
+   "summary": "SEC ticker↔CIK directory (10,404 rows; exactly one selector)"
+  },
+  {
+   "face": "usaspending_spending_by_award",
+   "domain": "company",
+   "provider": "usaspending",
+   "jurisdiction": "US",
+   "summary": "US federal awards by recipient (USAspending spending_by_award POST)"
+  },
+  {
+   "face": "vies_vat",
+   "domain": "company",
+   "provider": "vies",
+   "jurisdiction": "EU",
+   "summary": "EU VAT number check (VIES; INVALID is a valid answer)"
+  },
+  {
+   "face": "wa_doh_credentials",
+   "domain": "company",
+   "provider": "wa_doh",
+   "jurisdiction": "US",
+   "summary": "Washington DoH health-care provider credentials (data.wa.gov Socrata qxh8-f4bd; keyless)"
+  },
+  {
+   "face": "bis_sdmx_series",
+   "domain": "economy",
+   "provider": "bis",
+   "jurisdiction": "GLOBAL",
+   "summary": "BIS SDMX series — SDMX 2.1 generic-CSV channel"
+  },
+  {
+   "face": "bls_series",
+   "domain": "economy",
+   "provider": "bls",
+   "jurisdiction": "US",
+   "summary": "BLS v2 series observations — up to 25 series x 10 years"
+  },
+  {
+   "face": "comext_flows",
+   "domain": "economy",
+   "provider": "comext",
+   "jurisdiction": "EU",
+   "summary": "Eurostat Comext annual HS2-4-6 trade mirror since 2002"
+  },
+  {
+   "face": "ecb_fx_rates",
+   "domain": "economy",
+   "provider": "ecb",
+   "jurisdiction": "EU",
+   "summary": "ECB euro reference rate for one currency"
+  },
+  {
+   "face": "eurostat_table",
+   "domain": "economy",
+   "provider": "eurostat",
+   "jurisdiction": "EU",
+   "summary": "Eurostat table query — JSON-stat grid decoded to flat rows"
+  },
+  {
+   "face": "fred_series",
+   "domain": "economy",
+   "provider": "fred",
+   "jurisdiction": "US",
+   "summary": "FRED series observations — one series per call"
+  },
+  {
+   "face": "ilo_stat_indicator",
+   "domain": "economy",
+   "provider": "ilo_stat",
+   "jurisdiction": "GLOBAL",
+   "summary": "ILOSTAT indicator for one country"
+  },
+  {
+   "face": "imf_sdmx_series",
+   "domain": "economy",
+   "provider": "imf_sdmx",
+   "jurisdiction": "GLOBAL",
+   "summary": "IMF SDMX series — SDMX 2.1 generic-CSV channel"
+  },
+  {
+   "face": "oecd_sdmx_series",
+   "domain": "economy",
+   "provider": "oecd_sdmx",
+   "jurisdiction": "GLOBAL",
+   "summary": "OECD SDMX series — SDMX generic-CSV channel"
+  },
+  {
+   "face": "un_comtrade_trade",
+   "domain": "economy",
+   "provider": "un_comtrade",
+   "jurisdiction": "GLOBAL",
+   "summary": "UN Comtrade trade mirror, public preview"
+  },
+  {
+   "face": "unsd_sdg_indicators",
+   "domain": "economy",
+   "provider": "unsd_sdg",
+   "jurisdiction": "GLOBAL",
+   "summary": "UNSD SDG indicator catalog — 251 indicators over the 17 goals"
+  },
+  {
+   "face": "unsd_sdg_series",
+   "domain": "economy",
+   "provider": "unsd_sdg",
+   "jurisdiction": "GLOBAL",
+   "summary": "UNSD SDG series observations — series granularity only"
+  },
+  {
+   "face": "wb_countries",
+   "domain": "economy",
+   "provider": "wb",
+   "jurisdiction": "GLOBAL",
+   "summary": "World Bank country reference — ISO3/ISO2/region/income level"
+  },
+  {
+   "face": "wb_ids_indicators",
+   "domain": "economy",
+   "provider": "wb",
+   "jurisdiction": "GLOBAL",
+   "summary": "World Bank International Debt Statistics catalog — 577 indicators"
+  },
+  {
+   "face": "wb_wdi_indicators",
+   "domain": "economy",
+   "provider": "wb",
+   "jurisdiction": "GLOBAL",
+   "summary": "World Bank indicator catalog — source 2 = WDI"
+  },
+  {
+   "face": "wb_wdi_values",
+   "domain": "economy",
+   "provider": "wb",
+   "jurisdiction": "GLOBAL",
+   "summary": "World Bank WDI indicator values"
+  },
+  {
+   "face": "who_xmart_indicators",
+   "domain": "economy",
+   "provider": "who_xmart",
+   "jurisdiction": "GLOBAL",
+   "summary": "WHO xMart indicator directory — 1,561 indicators"
+  },
+  {
+   "face": "who_xmart_values",
+   "domain": "economy",
+   "provider": "who_xmart",
+   "jurisdiction": "GLOBAL",
+   "summary": "WHO xMart indicator observations"
+  },
+  {
+   "face": "climatetrace_owners",
+   "domain": "esg",
+   "provider": "climatetrace",
+   "jurisdiction": "GLOBAL",
+   "summary": "Emissions-owner candidates (Climate TRACE v7 owners)"
+  },
+  {
+   "face": "climatetrace_sources",
+   "domain": "esg",
+   "provider": "climatetrace",
+   "jurisdiction": "GLOBAL",
+   "summary": "Facility-level GHG sources by owner/filter (Climate TRACE v7)"
+  },
+  {
+   "face": "eiti_companies",
+   "domain": "esg",
+   "provider": "eiti",
+   "jurisdiction": "GLOBAL",
+   "summary": "Extractives filing companies (EITI Datasette; name candidates)"
+  },
+  {
+   "face": "eiti_payments",
+   "domain": "esg",
+   "provider": "eiti",
+   "jurisdiction": "GLOBAL",
+   "summary": "Company→government payment lines (EITI; GFS-classified)"
+  },
+  {
+   "face": "epa_frs_facilities",
+   "domain": "esg",
+   "provider": "epa_frs",
+   "jurisdiction": "US",
+   "summary": "EPA facility master lookup (FRS frs_facility_site)"
+  },
+  {
+   "face": "eutl_datasets",
+   "domain": "esg",
+   "provider": "eutl",
+   "jurisdiction": "EU",
+   "summary": "EU carbon registry bulk-download catalog (EUTL)"
+  },
+  {
+   "face": "mx_sgm_concesiones",
+   "domain": "esg",
+   "provider": "mx_sgm",
+   "jurisdiction": "MX",
+   "summary": "Mexican mining-concession cadastre (SGM CartoMinMex ArcGIS layer 49, keyless)"
+  },
+  {
+   "face": "uk_fhrs_establishments",
+   "domain": "esg",
+   "provider": "uk_fhrs",
+   "jurisdiction": "GB",
+   "summary": "UK food-hygiene establishment search (FSA FHRS/FHIS; keyless x-api-version 2)"
+  },
+  {
+   "face": "au_tga_artg",
+   "domain": "healthcare",
+   "provider": "au_tga",
+   "jurisdiction": "AU",
+   "summary": "AU ARTG registered products (TGA eBS; --query raw words)"
+  },
+  {
+   "face": "au_tga_manufacturers",
+   "domain": "healthcare",
+   "provider": "au_tga",
+   "jurisdiction": "AU",
+   "summary": "AU medical-device manufacturer licences (TGA MIS, single-shot full register)"
+  },
+  {
+   "face": "br_cnes_facilities",
+   "domain": "healthcare",
+   "provider": "br_cnes",
+   "jurisdiction": "BR",
+   "summary": "Brazil CNES healthcare-establishment register (--codigo-cnes exact OR filtered roster)"
+  },
+  {
+   "face": "ca_dpd_companies",
+   "domain": "healthcare",
+   "provider": "ca_dpd",
+   "jurisdiction": "CA",
+   "summary": "CA DPD company register (one full shot; local limit/skip slice)"
+  },
+  {
+   "face": "ca_dpd_drug_products",
+   "domain": "healthcare",
+   "provider": "ca_dpd",
+   "jurisdiction": "CA",
+   "summary": "CA DPD drug products by market status (status closed set)"
+  },
+  {
+   "face": "ca_mdall_companies",
+   "domain": "healthcare",
+   "provider": "ca_mdall",
+   "jurisdiction": "CA",
+   "summary": "CA MDALL medical-device company register (one full shot; local limit/skip slice)"
+  },
+  {
+   "face": "ca_mdall_licence",
+   "domain": "healthcare",
+   "provider": "ca_mdall",
+   "jurisdiction": "CA",
+   "summary": "CA MDALL single-licence dossier (LIMH information page)"
+  },
+  {
+   "face": "ctgov_studies",
+   "domain": "healthcare",
+   "provider": "ctgov",
+   "jurisdiction": "US",
+   "summary": "Clinical-trial search (CT.gov v2; --query.term upstream syntax)"
+  },
+  {
+   "face": "dailymed_spls",
+   "domain": "healthcare",
+   "provider": "dailymed",
+   "jurisdiction": "US",
+   "summary": "Drug labeling SPL metadata (DailyMed spls.json)"
+  },
+  {
+   "face": "epmc_search",
+   "domain": "healthcare",
+   "provider": "epmc",
+   "jurisdiction": "GLOBAL",
+   "summary": "Literature evidence (Europe PMC; --search upstream syntax)"
+  },
+  {
+   "face": "eudamed_devices_udi_di_data",
+   "domain": "healthcare",
+   "provider": "eudamed",
+   "jurisdiction": "EU",
+   "summary": "EU device master record (EUDAMED primaryDi exact + upstream pagination)"
+  },
+  {
+   "face": "fda_crl_letters",
+   "domain": "healthcare",
+   "provider": "fda_crl",
+   "jurisdiction": "US",
+   "summary": "FDA Complete Response Letters (openFDA transparency/crl; upstream-verbatim params)"
+  },
+  {
+   "face": "fda_device_510k",
+   "domain": "healthcare",
+   "provider": "fda_devices",
+   "jurisdiction": "US",
+   "summary": "FDA device 510(k) clearances (openFDA device/510k; upstream-verbatim params)"
+  },
+  {
+   "face": "fda_device_classification",
+   "domain": "healthcare",
+   "provider": "fda_devices",
+   "jurisdiction": "US",
+   "summary": "FDA device product-code classification (openFDA device/classification; upstream-verbatim params)"
+  },
+  {
+   "face": "fda_device_pma",
+   "domain": "healthcare",
+   "provider": "fda_devices",
+   "jurisdiction": "US",
+   "summary": "FDA device PMA approvals (openFDA device/pma; upstream-verbatim params)"
+  },
+  {
+   "face": "fda_device_recalls",
+   "domain": "healthcare",
+   "provider": "fda_recalls",
+   "jurisdiction": "US",
+   "summary": "FDA device recalls (openFDA device/recall RES system; upstream-verbatim params)"
+  },
+  {
+   "face": "fda_device_registrations",
+   "domain": "healthcare",
+   "provider": "fda_devices",
+   "jurisdiction": "US",
+   "summary": "FDA device establishment registrations (openFDA device/registrationlisting; upstream-verbatim params)"
+  },
+  {
+   "face": "fda_drug_approvals",
+   "domain": "healthcare",
+   "provider": "fda_drugs",
+   "jurisdiction": "US",
+   "summary": "FDA drug application/approval records (openFDA drug/drugsfda; upstream-verbatim params)"
+  },
+  {
+   "face": "fda_drug_catalog",
+   "domain": "healthcare",
+   "provider": "fda_drugs",
+   "jurisdiction": "US",
+   "summary": "FDA NDC directory (openFDA drug/ndc; upstream-verbatim params)"
+  },
+  {
+   "face": "fda_drug_recalls",
+   "domain": "healthcare",
+   "provider": "fda_recalls",
+   "jurisdiction": "US",
+   "summary": "FDA drug recalls (openFDA drug/enforcement; upstream-verbatim params)"
+  },
+  {
+   "face": "fda_drug_shortages",
+   "domain": "healthcare",
+   "provider": "shortages",
+   "jurisdiction": "US",
+   "summary": "FDA drug shortages (openFDA; --search upstream syntax)"
+  },
+  {
+   "face": "fda_food_recalls",
+   "domain": "healthcare",
+   "provider": "fda_recalls",
+   "jurisdiction": "US",
+   "summary": "FDA food recalls (openFDA food/enforcement; upstream-verbatim params)"
+  },
+  {
+   "face": "fda_orangebook",
+   "domain": "healthcare",
+   "provider": "fda_drugs",
+   "jurisdiction": "US",
+   "summary": "FDA Orange Book approved drugs (openFDA drug/orangebook; upstream-verbatim params)"
+  },
+  {
+   "face": "gb_mhra_alert",
+   "domain": "healthcare",
+   "provider": "gb_mhra",
+   "jurisdiction": "GB",
+   "summary": "UK MHRA single-alert dossier (gov.uk content API)"
+  },
+  {
+   "face": "gb_mhra_alerts",
+   "domain": "healthcare",
+   "provider": "gb_mhra",
+   "jurisdiction": "GB",
+   "summary": "UK MHRA medicines & device safety alerts (drug alerts, device alerts, FSN weeklies)"
+  },
+  {
+   "face": "gudid_devices",
+   "domain": "healthcare",
+   "provider": "gudid",
+   "jurisdiction": "US",
+   "summary": "US device master record (AccessGUDID v3, one of di/udi/record_key)"
+  },
+  {
+   "face": "jp_navii_facilities",
+   "domain": "healthcare",
+   "provider": "jp_navii",
+   "jurisdiction": "JP",
+   "summary": "Japan 医療機能情報 NAVII facility search (厚労省 statutory publication; keyless session chain)"
+  },
+  {
+   "face": "mesh_descriptor",
+   "domain": "healthcare",
+   "provider": "mesh",
+   "jurisdiction": "GLOBAL",
+   "summary": "Term→MeSH descriptor + synonym pool (NLM lookup API)"
+  },
+  {
+   "face": "rasff_notifications",
+   "domain": "healthcare",
+   "provider": "rasff",
+   "jurisdiction": "EU",
+   "summary": "EU RASFF food-safety alert search (window backend)"
+  },
+  {
+   "face": "rxnav_rxcui_atc",
+   "domain": "healthcare",
+   "provider": "rxnav",
+   "jurisdiction": "US",
+   "summary": "RxCUI→ATC class (RxNav property.json?propName=ATC)"
+  },
+  {
+   "face": "rxnav_rxcui_by_name",
+   "domain": "healthcare",
+   "provider": "rxnav",
+   "jurisdiction": "US",
+   "summary": "Drug name→RxCUI card (RxNav rxcuiByName)"
+  },
+  {
+   "face": "safety_gate_alerts",
+   "domain": "healthcare",
+   "provider": "safety_gate",
+   "jurisdiction": "EU",
+   "summary": "EU Safety Gate weekly-report index (one XML, 2005→now)"
+  },
+  {
+   "face": "safety_gate_report",
+   "domain": "healthcare",
+   "provider": "safety_gate",
+   "jurisdiction": "EU",
+   "summary": "EU Safety Gate one weekly report's alerts (detail XML)"
+  },
+  {
+   "face": "us_npi_organizations",
+   "domain": "healthcare",
+   "provider": "us_npi",
+   "jurisdiction": "US",
+   "summary": "US NPI registry, organizational records (npiregistry v2.1; keyless)"
+  },
+  {
+   "face": "afdb_debarred_entities",
+   "domain": "legal",
+   "provider": "afdb",
+   "jurisdiction": "GLOBAL",
+   "summary": "African Development Bank debarred entities (afdb.org json-feed, local full-register scan)"
+  },
+  {
+   "face": "at_ris_judgments",
+   "domain": "legal",
+   "provider": "at_ris",
+   "jurisdiction": "AT",
+   "summary": "Austrian case law — RIS Judikatur over the keyless OGD API v2.6 (data.bka.gv.at, ~1.01M documents / 16 court shards)"
+  },
+  {
+   "face": "at_ris_statutes",
+   "domain": "legal",
+   "provider": "at_ris",
+   "jurisdiction": "AT",
+   "summary": "Consolidated Austrian federal law — RIS Bundesrecht/BrKons over the keyless OGD API v2.6 (442,058 documents)"
+  },
+  {
+   "face": "au_accc_actions",
+   "domain": "legal",
+   "provider": "au_accc",
+   "jurisdiction": "AU",
+   "summary": "ACCC enforcement actions stream (Compliance & enforcement topic — 125 pages × 25 cards)"
+  },
+  {
+   "face": "au_frl_titles",
+   "domain": "legal",
+   "provider": "au_frl",
+   "jurisdiction": "AU",
+   "summary": "Australian Federal Register of Legislation titles (OPC OData v1, keyless — 13,754 Acts)"
+  },
+  {
+   "face": "br_bacen_complaints",
+   "domain": "legal",
+   "provider": "br_bacen_complaints",
+   "jurisdiction": "BR",
+   "summary": "Brazil BACEN rdrweb complaint-index ranking — consumer complaints analysed and closed per period (2014→, banks quarterly / consortiums semi-annually)"
+  },
+  {
+   "face": "br_bacen_regimes",
+   "domain": "legal",
+   "provider": "br_bacen_regimes",
+   "jurisdiction": "BR",
+   "summary": "Brazil BACEN special-regimes register — institutions under state administration (LIQUIDAÇÃO EXTRAJUDICIAL)"
+  },
+  {
+   "face": "br_cade_pesquisa_avancada",
+   "domain": "legal",
+   "provider": "br_cade",
+   "jurisdiction": "BR",
+   "summary": "Brazil CADE case register (the council's own Pesquisa Avançada proxy, keyless form POST)"
+  },
+  {
+   "face": "ca_asc_enforcement",
+   "domain": "legal",
+   "provider": "ca_asc",
+   "jurisdiction": "CA",
+   "summary": "Alberta Securities Commission enforcement library (notices/decisions/orders, keyless Coveo chain)"
+  },
+  {
+   "face": "ca_bcsc_disciplined",
+   "domain": "legal",
+   "provider": "ca_bcsc",
+   "jurisdiction": "CA",
+   "summary": "BC Securities Commission Disciplined Parties (form-POST SearchTable; --q party name)"
+  },
+  {
+   "face": "ca_cbsa_ruling",
+   "domain": "legal",
+   "provider": "ca_cbsa",
+   "jurisdiction": "CA",
+   "summary": "One CBSA national tariff-classification advance ruling (CARM ruling details, keyless)"
+  },
+  {
+   "face": "ca_cbsa_rulings",
+   "domain": "legal",
+   "provider": "ca_cbsa",
+   "jurisdiction": "CA",
+   "summary": "CBSA national tariff-classification advance rulings (1,234 live, keyless)"
+  },
+  {
+   "face": "ca_sema_sanctions",
+   "domain": "legal",
+   "provider": "ca_sema",
+   "jurisdiction": "CA",
+   "summary": "Canada SEMA sanctions listings (Global Affairs consolidated list: persons/entities/ships)"
+  },
+  {
+   "face": "cfpb_complaints",
+   "domain": "legal",
+   "provider": "cfpb",
+   "jurisdiction": "US",
+   "summary": "US CFPB consumer complaints search (consumerfinance.gov CCDB, ~18.9M complaints)"
+  },
+  {
+   "face": "cfpb_suggest_company",
+   "domain": "legal",
+   "provider": "cfpb",
+   "jurisdiction": "US",
+   "summary": "US CFPB company typeahead (consumerfinance.gov — resolves the exact company key)"
+  },
+  {
+   "face": "ch_efk_party_financings",
+   "domain": "legal",
+   "provider": "ch_efk",
+   "jurisdiction": "CH",
+   "summary": "Swiss EFK party financing disclosure tree (politikfinanzierung.efk.admin.ch)"
+  },
+  {
+   "face": "ch_finma_enforcement_news",
+   "domain": "legal",
+   "provider": "ch_finma",
+   "jurisdiction": "CH",
+   "summary": "FINMA news & enforcement search (Sitecore CMS form-POST; --q required)"
+  },
+  {
+   "face": "co_sic_sanctions",
+   "domain": "legal",
+   "provider": "co_sic",
+   "jurisdiction": "CO",
+   "summary": "Colombia SIC firm sanctions (datos.gov.co Socrata 73dx-n59j)"
+  },
+  {
+   "face": "courtlistener_opinions_search",
+   "domain": "legal",
+   "provider": "courtlistener",
+   "jurisdiction": "US",
+   "summary": "US federal + state opinions search (CourtListener Search API v4)"
+  },
+  {
+   "face": "csl_screening_list",
+   "domain": "legal",
+   "provider": "csl",
+   "jurisdiction": "US",
+   "summary": "Sanctions screening (US CSL — 12 list families, one CSV, local full-register scan)"
+  },
+  {
+   "face": "de_lobbyregister_entries",
+   "domain": "legal",
+   "provider": "de_lobbyregister",
+   "jurisdiction": "DE",
+   "summary": "German Bundestag lobby register (keyless JSON export — 7,044 entries, money columns)"
+  },
+  {
+   "face": "dgcomp_cases_search",
+   "domain": "legal",
+   "provider": "dgcomp",
+   "jurisdiction": "EU",
+   "summary": "EU competition cases (DG COMP; aid/antitrust/merger/DMA)"
+  },
+  {
+   "face": "dk_ft_inspektionsredegoerelser_og_afgoerelser",
+   "domain": "legal",
+   "provider": "dk-ft",
+   "jurisdiction": "DK",
+   "summary": "Denmark Finanstilsynet supervision archive — inspection reports and decisions (4,038 items, keyless gbapi)"
+  },
+  {
+   "face": "ecfr_search",
+   "domain": "legal",
+   "provider": "ecfr",
+   "jurisdiction": "US",
+   "summary": "US Code of Federal Regulations current-state section search (eCFR)"
+  },
+  {
+   "face": "ecfr_titles",
+   "domain": "legal",
+   "provider": "ecfr",
+   "jurisdiction": "US",
+   "summary": "CFR title catalog (eCFR: 50 titles + daily currency watermark)"
+  },
+  {
+   "face": "ee_erjk_election_reports",
+   "domain": "legal",
+   "provider": "ee_erjk",
+   "jurisdiction": "EE",
+   "summary": "EE election/candidate receipts report (erjk.ee — the register's company-hard-key layer)"
+  },
+  {
+   "face": "ee_erjk_quarterly_reports",
+   "domain": "legal",
+   "provider": "ee_erjk",
+   "jurisdiction": "EE",
+   "summary": "EE party-finance receipts matrix (erjk.ee — party × period × donation category)"
+  },
+  {
+   "face": "es_boe_sumario",
+   "domain": "legal",
+   "provider": "es_boe",
+   "jurisdiction": "ES",
+   "summary": "BOE daily gazette table of contents (one publication day; no-publication day = published:false)"
+  },
+  {
+   "face": "es_cnmv_sanctions",
+   "domain": "legal",
+   "provider": "es_cnmv_sanctions",
+   "jurisdiction": "ES",
+   "summary": "CNMV securities sanction register (rolling 5-year window, ~90 entries)"
+  },
+  {
+   "face": "eu_cijeu_search",
+   "domain": "legal",
+   "provider": "eu_cijeu",
+   "jurisdiction": "EU",
+   "summary": "CJEU jurisprudence search (InfoCuria elastic connector, POST DSL)"
+  },
+  {
+   "face": "federalregister_documents",
+   "domain": "legal",
+   "provider": "federalregister",
+   "jurisdiction": "US",
+   "summary": "Federal Register docs search (1994+ daily release stream)"
+  },
+  {
+   "face": "fr_adlc_sanctions",
+   "domain": "legal",
+   "provider": "fr_adlc",
+   "jurisdiction": "FR",
+   "summary": "FR Autorité de la concurrence fine register (data.gouv mirror — 1,208 rows 2009→)"
+  },
+  {
+   "face": "fr_amf_sanction",
+   "domain": "legal",
+   "provider": "fr_amf",
+   "jurisdiction": "FR",
+   "summary": "AMF disciplinary sanctions REST stream (454 rows, single-shot)"
+  },
+  {
+   "face": "fr_amf_transaction",
+   "domain": "legal",
+   "provider": "fr_amf",
+   "jurisdiction": "FR",
+   "summary": "AMF homologated settlement transactions REST stream (138 rows, single-shot)"
+  },
+  {
+   "face": "fr_court_judgment",
+   "domain": "legal",
+   "provider": "fr_court",
+   "jurisdiction": "FR",
+   "summary": "One FR administrative judgment, full text (CE/CAA monthly archive XML)"
+  },
+  {
+   "face": "fr_court_judgments",
+   "domain": "legal",
+   "provider": "fr_court",
+   "jurisdiction": "FR",
+   "summary": "FR administrative courts monthly judgment archive (CE 791 / CAA 2,340 rows in 2026-10)"
+  },
+  {
+   "face": "gb_cma_case",
+   "domain": "legal",
+   "provider": "gb_cma",
+   "jurisdiction": "GB",
+   "summary": "UK CMA single-case dossier (gov.uk content API)"
+  },
+  {
+   "face": "gb_cma_cases",
+   "domain": "legal",
+   "provider": "gb_cma",
+   "jurisdiction": "GB",
+   "summary": "UK competition cases (CMA; merger/market/investigation case list)"
+  },
+  {
+   "face": "gb_ec_donations",
+   "domain": "legal",
+   "provider": "ukec",
+   "jurisdiction": "GB",
+   "summary": "UK political donations (Electoral Commission /donations endpoint)"
+  },
+  {
+   "face": "gb_ec_loans",
+   "domain": "legal",
+   "provider": "ukec",
+   "jurisdiction": "GB",
+   "summary": "UK political loans (Electoral Commission /loans endpoint)"
+  },
+  {
+   "face": "gb_gazette_notices",
+   "domain": "legal",
+   "provider": "gazette",
+   "jurisdiction": "GB",
+   "summary": "The Gazette notice search (London/Edinburgh/Belfast official record; insolvency preset)"
+  },
+  {
+   "face": "gb_nmw_round",
+   "domain": "legal",
+   "provider": "gb_nmw",
+   "jurisdiction": "GB",
+   "summary": "One NMW naming-scheme round: press-release dossier + the named-employers xlsx coordinates"
+  },
+  {
+   "face": "gb_nmw_rounds",
+   "domain": "legal",
+   "provider": "gb_nmw",
+   "jurisdiction": "GB",
+   "summary": "NMW naming-scheme rounds index (the 'named and shamed' register, 41 releases, newest first)"
+  },
+  {
+   "face": "gb_tna_caselaw_judgment",
+   "domain": "legal",
+   "provider": "gb_tna_caselaw",
+   "jurisdiction": "GB",
+   "summary": "UK single-judgment dossier (Akoma Ntoso XML from Find Case Law)"
+  },
+  {
+   "face": "gb_tna_caselaw_search",
+   "domain": "legal",
+   "provider": "gb_tna_caselaw",
+   "jurisdiction": "GB",
+   "summary": "UK court judgments search (The National Archives Find Case Law; keyless)"
+  },
+  {
+   "face": "idb_debarred_entities",
+   "domain": "legal",
+   "provider": "idb",
+   "jurisdiction": "GLOBAL",
+   "summary": "Inter-American Development Bank sanctioned firms/individuals (data.iadb.org CKAN, server-side)"
+  },
+  {
+   "face": "ie_revenue_defaulters",
+   "domain": "legal",
+   "provider": "ie_revenue",
+   "jurisdiction": "IE",
+   "summary": "Irish Revenue List of Defaulters (statutory quarterly tax-defaulters publication)"
+  },
+  {
+   "face": "ie_sipo_lobbying",
+   "domain": "legal",
+   "provider": "ie_sipo",
+   "jurisdiction": "IE",
+   "summary": "Irish SIPO lobbying register search (api.lobbying.ie — returns × three-party shape)"
+  },
+  {
+   "face": "in_cci_antitrust_orders",
+   "domain": "legal",
+   "provider": "in_cci",
+   "jurisdiction": "IN",
+   "summary": "CCI antitrust order register (Competition Act 2002 — 1,246 rows, DataTables POST)"
+  },
+  {
+   "face": "in_cci_combinations",
+   "domain": "legal",
+   "provider": "in_cci",
+   "jurisdiction": "IN",
+   "summary": "CCI combination order register (s.6(2)/s.31 notifications — 1,491 rows, DataTables GET)"
+  },
+  {
+   "face": "in_indiacode_search",
+   "domain": "legal",
+   "provider": "in_indiacode",
+   "jurisdiction": "IN",
+   "summary": "India Code act repository search (indiacode.gov.in DSpace 7 REST)"
+  },
+  {
+   "face": "in_sebi_orders",
+   "domain": "legal",
+   "provider": "in_sebi",
+   "jurisdiction": "IN",
+   "summary": "SEBI enforcement orders (11 categories; AJAX fragment channel)"
+  },
+  {
+   "face": "it_agcm_dettaglio",
+   "domain": "legal",
+   "provider": "it_agcm",
+   "jurisdiction": "IT",
+   "summary": "One AGCM case card (the /dettaglio detail surface, keyless Domino custom endpoint)"
+  },
+  {
+   "face": "it_agcm_rating",
+   "domain": "legal",
+   "provider": "it_agcm",
+   "jurisdiction": "IT",
+   "summary": "AGCM credit-rating register (17,669 rows — company name + tax code + legal seat)"
+  },
+  {
+   "face": "it_agcm_ricerca_provvedimenti",
+   "domain": "legal",
+   "provider": "it_agcm",
+   "jurisdiction": "IT",
+   "summary": "AGCM case register — the authority's decision search (dbconc 12,878 / dbcons 8,508, keyless)"
+  },
+  {
+   "face": "it_arera_decisions",
+   "domain": "legal",
+   "provider": "it_arera",
+   "jurisdiction": "IT",
+   "summary": "IT ARERA decision register (atti e provvedimenti — 15,599 docs 1996→)"
+  },
+  {
+   "face": "jp_jftc_decision",
+   "domain": "legal",
+   "provider": "jp_jftc",
+   "jurisdiction": "JP",
+   "summary": "ONE JFTC case full text (DC005 — 主文+事実及び理由, era dates normalized)"
+  },
+  {
+   "face": "jp_jftc_decisions",
+   "domain": "legal",
+   "provider": "jp_jftc",
+   "jurisdiction": "JP",
+   "summary": "JFTC 審決・判決 database search (6,220 rows; dsubject company slots; 1-based pages × 10)"
+  },
+  {
+   "face": "kr_fss_sanctions",
+   "domain": "legal",
+   "provider": "kr_fss",
+   "jurisdiction": "KR",
+   "summary": "Korea FSS sanction register, one-shot excel (5,804 rows 2008→today; 제재 정보)"
+  },
+  {
+   "face": "kr_law_precedents",
+   "domain": "legal",
+   "provider": "kr_law",
+   "jurisdiction": "KR",
+   "summary": "Korean Supreme Court precedent list search (law.go.kr 판례; q='*' full enumeration ≈119,970)"
+  },
+  {
+   "face": "kr_law_statutes",
+   "domain": "legal",
+   "provider": "kr_law",
+   "jurisdiction": "KR",
+   "summary": "Korean statute list search (law.go.kr 법령; q='*' full enumeration under the current-statutes filter)"
+  },
+  {
+   "face": "lda_filings",
+   "domain": "legal",
+   "provider": "lda",
+   "jurisdiction": "US",
+   "summary": "US lobbying filings (LDA; client/registrant dual name face)"
+  },
+  {
+   "face": "lv_knab_parties",
+   "domain": "legal",
+   "provider": "lv_knab",
+   "jurisdiction": "LV",
+   "summary": "Latvia KNAB party register (112 parties; registry-code join key)"
+  },
+  {
+   "face": "lv_knab_payments",
+   "domain": "legal",
+   "provider": "lv_knab",
+   "jurisdiction": "LV",
+   "summary": "Latvia KNAB donation ledger, transaction level (78,081 rows, daily-rolled)"
+  },
+  {
+   "face": "mx_cnv_sanctions",
+   "domain": "legal",
+   "provider": "mx_cnv",
+   "jurisdiction": "MX",
+   "summary": "CNBV financial-sanctions register (Azure APIM; keyless by publication)"
+  },
+  {
+   "face": "mx_sabg_sanctioned_servants",
+   "domain": "legal",
+   "provider": "mx_sabg",
+   "jurisdiction": "MX",
+   "summary": "Mexican sanctioned public servants, in-force register (SABG via datos.gob.mx datastore)"
+  },
+  {
+   "face": "nl_acm_publication",
+   "domain": "legal",
+   "provider": "nl_acm",
+   "jurisdiction": "NL",
+   "summary": "One ACM publication detail (parties, case number, decision date; acm.nl)"
+  },
+  {
+   "face": "nl_acm_publications",
+   "domain": "legal",
+   "provider": "nl_acm",
+   "jurisdiction": "NL",
+   "summary": "ACM publication register by sitemap (13,368 URLs 2003→; decisions/boetes/investigations)"
+  },
+  {
+   "face": "nl_rechtspraak_search",
+   "domain": "legal",
+   "provider": "nl_rechtspraak",
+   "jurisdiction": "NL",
+   "summary": "Netherlands judiciary published-case search (uitspraken.rechtspraak.nl, keyless)"
+  },
+  {
+   "face": "pl_uokik_decision",
+   "domain": "legal",
+   "provider": "pl_uokik",
+   "jurisdiction": "PL",
+   "summary": "One UOKiK decision card (Poland's competition & consumer authority, keyless)"
+  },
+  {
+   "face": "pl_uokik_decisions",
+   "domain": "legal",
+   "provider": "pl_uokik",
+   "jurisdiction": "PL",
+   "summary": "UOKiK decisions of the President (22,344 decisions under 12 practices, keyless)"
+  },
+  {
+   "face": "ru_cbr_warning_list",
+   "domain": "legal",
+   "provider": "ru_cbr_warning",
+   "jurisdiction": "RU",
+   "summary": "Bank of Russia warning list (entities with signs of illegal financial activity)"
+  },
+  {
+   "face": "sipri_trades_search",
+   "domain": "legal",
+   "provider": "sipri",
+   "jurisdiction": "GLOBAL",
+   "summary": "Arms transfers, country level (SIPRI; delivered/orders)"
+  },
+  {
+   "face": "tr_spk_bans",
+   "domain": "legal",
+   "provider": "tr_spk",
+   "jurisdiction": "TR",
+   "summary": "SPK capital-market trading bans (persons + companies with banned-ticker edges)"
+  },
+  {
+   "face": "tr_spk_fines",
+   "domain": "legal",
+   "provider": "tr_spk",
+   "jurisdiction": "TR",
+   "summary": "SPK administrative fines (whole register one-shot: 2,281 rows 2016→, local scan)"
+  },
+  {
+   "face": "ua_nazk_parties",
+   "domain": "legal",
+   "provider": "ua_nazk",
+   "jurisdiction": "UA",
+   "summary": "UA political-party register (politdata.nazk.gov.ua — 321 parties, all-POST)"
+  },
+  {
+   "face": "ua_nazk_party_reports",
+   "domain": "legal",
+   "provider": "ua_nazk",
+   "jurisdiction": "UA",
+   "summary": "UA party report inventory (politdata.nazk.gov.ua — public_summary rides every row)"
+  },
+  {
+   "face": "us_bis_744_supplements",
+   "domain": "legal",
+   "provider": "us_bis",
+   "jurisdiction": "US",
+   "summary": "BIS UVL + Military End-User list screening (EAR Part 744 companions)"
+  },
+  {
+   "face": "us_bis_entity_list",
+   "domain": "legal",
+   "provider": "us_bis",
+   "jurisdiction": "US",
+   "summary": "BIS Entity List screening (EAR Part 744 supplement #4 — the page is the list)"
+  },
+  {
+   "face": "us_cbp_ruling",
+   "domain": "legal",
+   "provider": "us_cbp",
+   "jurisdiction": "US",
+   "summary": "One CBP CROSS customs ruling (tariff classification, by ruling number — keyless)"
+  },
+  {
+   "face": "us_cbp_stat",
+   "domain": "legal",
+   "provider": "us_cbp",
+   "jurisdiction": "US",
+   "summary": "CBP CROSS register census (222,344 searchable rulings + last-update stamp, keyless)"
+  },
+  {
+   "face": "us_cftc_dispositions",
+   "domain": "legal",
+   "provider": "us_cftc",
+   "jurisdiction": "US",
+   "summary": "CFTC reparation decisions (complainant v. registrant, ~456 rows, 0-based pages)"
+  },
+  {
+   "face": "us_cftc_enforcement",
+   "domain": "legal",
+   "provider": "us_cftc",
+   "jurisdiction": "US",
+   "summary": "CFTC enforcement-actions index (1995→2026, ~2,610 actions, 0-based pages)"
+  },
+  {
+   "face": "us_cftc_opinions",
+   "domain": "legal",
+   "provider": "us_cftc",
+   "jurisdiction": "US",
+   "summary": "CFTC OGC opinions & adjudicatory orders (≈87 decisions 2012→2025, 0-based pages)"
+  },
+  {
+   "face": "us_cftc_redlist",
+   "domain": "legal",
+   "provider": "us_cftc",
+   "jurisdiction": "US",
+   "summary": "CFTC RED List — unregistered foreign entities (284 entities, alphabetical pages)"
+  },
+  {
+   "face": "us_ferc_elibrary",
+   "domain": "legal",
+   "provider": "us_ferc",
+   "jurisdiction": "US",
+   "summary": "FERC eLibrary document search (4.7M docs 1980→ — dockets, orders, comments)"
+  },
+  {
+   "face": "us_occ_ea_search",
+   "domain": "legal",
+   "provider": "us_occ",
+   "jurisdiction": "US",
+   "summary": "OCC enforcement-actions DATABASE search (full history 1989→, 14 structured fields)"
+  },
+  {
+   "face": "us_occ_enforcements",
+   "domain": "legal",
+   "provider": "occ",
+   "jurisdiction": "US",
+   "summary": "US OCC bank-enforcement releases (monthly news releases; sentence + table schemas)"
+  },
+  {
+   "face": "wb_debarred_firms",
+   "domain": "legal",
+   "provider": "wb",
+   "jurisdiction": "GLOBAL",
+   "summary": "World Bank debarred firms (SAP gateway full dump, local full-register scan)"
+  },
+  {
+   "face": "br_pncp_contracts",
+   "domain": "procurement",
+   "provider": "br_pncp",
+   "jurisdiction": "BR",
+   "summary": "Brazil public-procurement contracts (PNCP, keyless)"
+  },
+  {
+   "face": "co_secop_contracts",
+   "domain": "procurement",
+   "provider": "co_secop",
+   "jurisdiction": "CO",
+   "summary": "Colombia SECOP II electronic contracts (keyless)"
+  },
+  {
+   "face": "ny_abo_contracts",
+   "domain": "procurement",
+   "provider": "ny_open_data",
+   "jurisdiction": "US",
+   "summary": "New York State authority contracts (ABO, keyless)"
+  },
+  {
+   "face": "ny_mta_procurements",
+   "domain": "procurement",
+   "provider": "ny_open_data",
+   "jurisdiction": "US",
+   "summary": "New York MTA procurements (keyless)"
+  },
+  {
+   "face": "ny_ogs_payments",
+   "domain": "procurement",
+   "provider": "ny_open_data",
+   "jurisdiction": "US",
+   "summary": "New York OGS design & construction payments (keyless)"
+  },
+  {
+   "face": "ungm_contract_awards",
+   "domain": "procurement",
+   "provider": "ungm",
+   "jurisdiction": "GLOBAL",
+   "summary": "UN Global Marketplace contract-award search (keyless)"
+  },
+  {
+   "face": "wb_procnotices",
+   "domain": "procurement",
+   "provider": "wb_proc",
+   "jurisdiction": "GLOBAL",
+   "summary": "World Bank procurement notices (keyless)"
+  },
+  {
+   "face": "biorxiv_details",
+   "domain": "research",
+   "provider": "biorxiv",
+   "jurisdiction": "GLOBAL",
+   "summary": "bioRxiv preprint metadata window stream"
+  },
+  {
+   "face": "crossref_works",
+   "domain": "research",
+   "provider": "crossref",
+   "jurisdiction": "GLOBAL",
+   "summary": "Crossref works search with funder bridge"
+  },
+  {
+   "face": "epmc_literature",
+   "domain": "research",
+   "provider": "epmc",
+   "jurisdiction": "GLOBAL",
+   "summary": "Europe PMC topic literature search (abstracts included)"
+  },
+  {
+   "face": "gb_gtr_projects",
+   "domain": "research",
+   "provider": "gb_gtr",
+   "jurisdiction": "GB",
+   "summary": "UK UKRI Gateway to Research projects"
+  },
+  {
+   "face": "icite_pubs",
+   "domain": "research",
+   "provider": "icite",
+   "jurisdiction": "US",
+   "summary": "NIH iCite citation-impact card for a PubMed paper"
+  },
+  {
+   "face": "nih_reporter_projects",
+   "domain": "research",
+   "provider": "nih-reporter",
+   "jurisdiction": "US",
+   "summary": "NIH RePORTER project search"
+  },
+  {
+   "face": "nih_reporter_publications",
+   "domain": "research",
+   "provider": "nih-reporter",
+   "jurisdiction": "US",
+   "summary": "NIH funding↔publication bridge"
+  },
+  {
+   "face": "nsf_awards",
+   "domain": "research",
+   "provider": "nsf",
+   "jurisdiction": "US",
+   "summary": "US NSF awards search"
+  },
+  {
+   "face": "openalex_institutions",
+   "domain": "research",
+   "provider": "openalex",
+   "jurisdiction": "GLOBAL",
+   "summary": "Research-institution candidate search"
+  },
+  {
+   "face": "openalex_works",
+   "domain": "research",
+   "provider": "openalex",
+   "jurisdiction": "GLOBAL",
+   "summary": "Global scholarly works search"
+  },
+  {
+   "face": "opencitations_citations",
+   "domain": "research",
+   "provider": "opencitations",
+   "jurisdiction": "GLOBAL",
+   "summary": "OpenCitations COCI citing-DOI list"
+  },
+  {
+   "face": "cisa_kev_catalog",
+   "domain": "security",
+   "provider": "cisa-kev",
+   "jurisdiction": "US",
+   "summary": "CISA Known Exploited Vulnerabilities catalog — static feed ~1.8MB"
+  },
+  {
+   "face": "euvd_exploited",
+   "domain": "security",
+   "provider": "euvd",
+   "jurisdiction": "EU",
+   "summary": "ENISA EU KEV rolling window — exploited in the wild per EU tracking"
+  },
+  {
+   "face": "euvd_vulnerability",
+   "domain": "security",
+   "provider": "euvd",
+   "jurisdiction": "EU",
+   "summary": "ENISA EUVD single-vulnerability full record by CVE or EUVD code"
+  },
+  {
+   "face": "osv_vulns",
+   "domain": "security",
+   "provider": "osv",
+   "jurisdiction": "GLOBAL",
+   "summary": "Open-source package vulnerability query"
+  },
+  {
+   "face": "ca_ccar_aircraft",
+   "domain": "transportation",
+   "provider": "ca_ccar",
+   "jurisdiction": "CA",
+   "summary": "Canadian civil aircraft record by ADet id (Transport Canada CCAR; keyless)"
+  },
+  {
+   "face": "ca_ccar_search",
+   "domain": "transportation",
+   "provider": "ca_ccar",
+   "jurisdiction": "CA",
+   "summary": "Canadian civil aircraft register search (Transport Canada CCAR; keyless)"
+  },
+  {
+   "face": "euasl_datasets",
+   "domain": "transportation",
+   "provider": "euasl",
+   "jurisdiction": "EU",
+   "summary": "EU Air Safety List download catalog (banned/restricted air carriers)"
+  },
+  {
+   "face": "paris_mou_bans",
+   "domain": "transportation",
+   "provider": "paris_mou",
+   "jurisdiction": "GLOBAL",
+   "summary": "Paris MoU banned ships register"
+  },
+  {
+   "face": "paris_mou_detentions",
+   "domain": "transportation",
+   "provider": "paris_mou",
+   "jurisdiction": "GLOBAL",
+   "summary": "Paris MoU current detentions snapshot"
+  },
+  {
+   "face": "paris_mou_inspections",
+   "domain": "transportation",
+   "provider": "paris_mou",
+   "jurisdiction": "GLOBAL",
+   "summary": "Paris MoU historical PSC inspection window search"
+  },
+  {
+   "face": "paris_mou_low_performance_companies",
+   "domain": "transportation",
+   "provider": "paris_mou",
+   "jurisdiction": "GLOBAL",
+   "summary": "Paris MoU low-performance ISM companies"
+  },
+  {
+   "face": "thetis_mrv_datasets",
+   "domain": "transportation",
+   "provider": "thetis_mrv",
+   "jurisdiction": "EU",
+   "summary": "EU shipping MRV emission-report file catalog (THETIS-MRV)"
+  },
+  {
+   "face": "us_fmcsa_carriers",
+   "domain": "transportation",
+   "provider": "us_fmcsa",
+   "jurisdiction": "US",
+   "summary": "US FMCSA carrier census (data.transportation.gov Socrata az4n-8mr2; keyless)"
+  }
+ ]
+}

@@ -20,8 +20,9 @@ holds bucket/breaker state ACROSS tool calls, which the process-per-command CLI 
 Sequential message handling means no parallel burst reaches any host.
 
 Run: `python -m agentdata.mcp`  (console script `agentdata-mcp` is registered in pyproject).
-Install for an agent client: `claude mcp add agentdata -- uvx --from agentdata agentdata-mcp`
-(or `pip install agentdata` then `agentdata-mcp`).
+Since 0.3.79 the plain console script IS the server: bare `agentdata` (no subcommand) serves
+MCP over stdio, so `uvx agentdata` works as the client command. Register with any MCP client:
+command `uvx`, args ["agentdata"]  (or `pip install agentdata` then `agentdata-mcp`).
 """
 from __future__ import annotations
 
@@ -31,6 +32,7 @@ import os
 import sys
 import uuid
 
+from . import __version__
 from .errors import SdkError
 
 __all__ = ["serve", "main"]
@@ -47,13 +49,16 @@ def _log(msg: str) -> None:
     print(f"[agentdata-mcp] {msg}", file=sys.stderr, flush=True)
 
 
-def _domain_tables() -> dict[str, dict[str, object]]:
+def _domain_tables() -> tuple[dict[str, dict[str, object]], dict[str, str]]:
     """op → engine-callable table per domain, read from each domain's cli.FLAT.
 
     0.3.x note: these per-domain tables survive the slated 0.4.x CLI-parser removal (the root
     merge table does not) — this module deliberately reads the per-domain tables, never the merge.
-    """
+    Returns (tables, errors): a domain whose import fails keeps its run tool alive as an honest
+    empty catalog, and the failure is recorded (since 0.3.84) instead of living only in a stderr
+    line — silent degradation reads downstream as "the SDK lacks these faces"."""
     tables: dict[str, dict[str, object]] = {}
+    errors: dict[str, str] = {}
     for domain in DOMAINS:
         try:
             mod = importlib.import_module(f".{domain}.cli", package="agentdata")
@@ -61,14 +66,15 @@ def _domain_tables() -> dict[str, dict[str, object]]:
         except Exception as e:  # one domain failing must not sink the server
             _log(f"domain {domain} catalog unavailable: {e}")
             tables[domain] = {}
-    return tables
+            errors[domain] = f"{type(e).__name__}: {e}"
+    return tables, errors
 
 
 class _State:
     """Mutable server state: domain tables, lazily-built engine client, remote premium tools."""
 
     def __init__(self) -> None:
-        self.tables = _domain_tables()
+        self.tables, self.domain_errors = _domain_tables()
         self._client = None
         self.remote_tools: list[dict] = []   # premium tools (server-authoritative schemas)
         self.remote_ready = False
@@ -90,6 +96,11 @@ class _State:
             "description": (
                 "List agentdata operations and their parameter names. "
                 "Call this before agentdata_<domain> when unsure of an op's parameters. "
+                "The output's catalog block stamps the running wheel's sdk_version — cite it "
+                "with any coverage claim; scope=partial names domains that failed to load. "
+                "Free-text search: query (terms AND-ed; curated aliases cover translated and "
+                "market-shorthand names the English summaries lack); zero_hits names the wheel "
+                "+ scope when nothing matches. "
                 f"Args: domain (one of {', '.join(DOMAINS)}), optional op for a single spec."
             ),
             "inputSchema": {
@@ -97,6 +108,9 @@ class _State:
                 "properties": {
                     "domain": {"type": "string", "enum": list(DOMAINS)},
                     "op": {"type": "string"},
+                    "query": {"type": "string",
+                              "description": "free-text face search (local catalog; terms AND-ed; "
+                                             "not combinable with remote)"},
                     "remote": {"type": "boolean",
                                "description": "true = hosted meta + drift (needs the corpus gateway deployed)"},
                 },
@@ -223,13 +237,15 @@ def _call_free(domain: str, op: str, params: dict) -> dict:
 
 def _capabilities_tool(args: dict) -> dict:
     from . import capabilities as capabilities_mod
-    from .cli import build_parser, _FLAT_DISPATCH, _JURISDICTION
-    parser = build_parser()
-    caps = capabilities_mod.collect(parser, flat_faces=set(_FLAT_DISPATCH),
-                                    jurisdiction=_JURISDICTION)
+    # Lazy per-domain assembly (0.3.84): the aggregate agentdata.cli import pulls all nine
+    # domain packages at once, so one broken domain used to kill this tool for the healthy
+    # ones too. collect_lazy records failures in catalog.missing_domains/domain_errors and
+    # answers from what loaded — a degraded discovery surface must describe its own coverage.
+    caps, _errors = capabilities_mod.collect_lazy()
     # --remote parity (CLI capabilities --remote): hosted meta + drift needs no PAT for the index;
-    # availability rides the corpus gateway deployment (mcp.dicaria.com /v1/* is not deployed yet).
+    # availability rides the corpus gateway deployment.
     if args.get("remote"):
+        capabilities_mod.ensure_query_local(args.get("query"), True)
         import os as _os
         api_key = (_os.environ.get("AGENTDATA_API_KEY") or "").strip() or None
         try:
@@ -240,12 +256,25 @@ def _capabilities_tool(args: dict) -> dict:
                 hosted = capabilities_mod.hosted_meta_fetch("/v1/meta/faces")
                 doc = {"hosted": hosted, "drift": capabilities_mod.hosted_drift(caps, hosted)}
             return _text(json.dumps(doc, ensure_ascii=False, indent=2, default=str))
+        except SdkError as e:
+            # Pass the remote verdict through machine-readable (code + HTTP status + the
+            # gateway message, which carries the hosted sdk_version and near-suggestions).
+            # A single-face 404 means "not in the HOSTED catalog at that version" — never
+            # "the SDK lacks this face"; the local stamp below says what THIS wheel runs.
+            return _text(json.dumps(
+                {"request_id": str(uuid.uuid4()), **e.to_dict(),
+                 "local": {"sdk_version": caps["sdk_version"],
+                           "face_count": caps["catalog"]["face_count"],
+                           "note": "the local table (this wheel) is authoritative for local execution; "
+                                   "see the unfiltered local answer for what it can run"}},
+                ensure_ascii=False, indent=2), is_error=True)
         except Exception as e:
             return _text(json.dumps(
                 {"error": "hosted_meta_unavailable",
-                 "hint": "corpus gateway REST (/v1/meta/*) is not deployed yet; local catalog only",
+                 "hint": "the /v1/meta plane rides the corpus gateway deployment; local catalog only",
                  "detail": str(e)[:300]}, ensure_ascii=False, indent=2), is_error=True)
-    caps = capabilities_mod.filter_caps(caps, domain=args.get("domain"), face=args.get("op"))
+    caps = capabilities_mod.filter_caps(caps, domain=args.get("domain"), face=args.get("op"),
+                                        query=args.get("query"))
     return _text(json.dumps(caps, ensure_ascii=False, indent=2, default=str))
 
 
@@ -308,7 +337,7 @@ def _handle(msg: dict) -> dict | None:
         return _reply(msg_id, {
             "protocolVersion": msg.get("params", {}).get("protocolVersion", PROTOCOL_VERSION),
             "capabilities": {"tools": {"listChanged": False}},
-            "serverInfo": {"name": SERVER_NAME, "version": "mcp-0.1.0"},
+            "serverInfo": {"name": SERVER_NAME, "version": __version__},
         })
     if method.startswith("notifications/"):
         return None  # notifications carry no id and expect no reply
@@ -331,8 +360,10 @@ def serve() -> int:
     for s in (sys.stdout, sys.stderr):
         if hasattr(s, "reconfigure"):
             s.reconfigure(encoding="utf-8")  # Windows CP936 guard — stdout is the protocol channel
-    _log(f"starting: {sum(len(t) for t in STATE.tables.values())} free faces "
-         f"across {sum(1 for t in STATE.tables.values() if t)} domains")
+    _log(f"starting: agentdata {__version__}: {sum(len(t) for t in STATE.tables.values())} free faces "
+         f"across {sum(1 for t in STATE.tables.values() if t)} domains"
+         + (f" — degraded: {', '.join(sorted(STATE.domain_errors))} "
+            f"(see agentdata_capabilities catalog.domain_errors)" if STATE.domain_errors else ""))
     STATE.connect_remote()
     out = sys.stdout
     for raw in sys.stdin:
@@ -364,8 +395,9 @@ def main() -> int:
         print(
             "agentdata-mcp — agentdata MCP server (stdio; JSON-RPC 2.0)\n"
             "\n"
-            "Register with an MCP client, e.g.:\n"
-            "  claude mcp add agentdata -- uvx agentdata\n"
+            "Register with any MCP client: command `uvx`, args [\"agentdata\"]\n"
+            "  (bare `agentdata` serves MCP by default; equivalently\n"
+            "   pip install agentdata, then agentdata-mcp)\n"
             "\n"
             "Env: AGENTDATA_API_KEY (premium hosted tools; unset = free plane only),\n"
             "     AGENTDATA_MCP_REMOTE (default https://mcp.dicaria.com/agentdata/mcp)."

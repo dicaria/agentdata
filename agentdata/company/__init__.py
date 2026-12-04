@@ -1,7 +1,8 @@
 """company domain package — provider adapters flat layout (one source per file) + faces/cli (0.2.6 per-domain reorg)."""
 from . import (at_wiener, au_asx, br_bacen, br_bndes, ca_cse, ca_osb, ca_tmx, cf, ch_six_fqs, ch_six_onot,  # noqa: F401
                ch_zefix, chi_bacp,
-               co_rues, cz_ares, de_bf, de_eqs, de_inso, de_register, de_xetra, dk_ft, edgar_arch, edgar_cik, edgar_fts, edgar_ownership,
+               co_rues, cz_ares, de_bf, de_eqs, de_inso, de_register, de_xetra, dk_ft, edgar_arch, edgar_cik, edgar_fts, edgar_fsds,
+               edgar_fullindex, edgar_ownership,
                edgar_xbrl,
                es_borme, es_cnmv, es_oepm, eu_eiopa, eu_esef, eu_euronext, fdic_bankfind, fi_finsa, fi_ytj,
                fr_inpi,

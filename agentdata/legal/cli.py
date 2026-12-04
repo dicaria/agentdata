@@ -1340,6 +1340,39 @@ def register(v, g):
     f_ua2.add_argument("--limit", type=int, default=20,
                        help="Rows to ask for (pageSize; server-clamped — read count)")
 
+    # —— 0.3.85 E27 BIS Part 744 pair (dictionary slots: us_bis_744_supplements < us_bis_entity_list,
+    # both between ua_nazk_party_reports and us_cbp_ruling) ——
+    f27c = v.add_parser("us_bis_744_supplements", parents=[g()],
+                        help="BIS UVL + Military End-User list screening (EAR Part 744 companions)",
+                        description="The Unverified List and the Military End-User list — the two "
+                                    "companion supplements on the same BIS Part 744 page (one 16.5MB "
+                                    "HTML, keyless, parsed locally). source_list narrows the pool "
+                                    "(all/UVL/MEU); rows carry source_list so a combined screening "
+                                    "can still tell the lists apart. [Reserved] rows and structural "
+                                    "labels are counted in stats, never returned as entries. "
+                                    "Screening = local full-register scan (the page is fetched once, "
+                                    "cached 24h, then scanned with zero network).")
+    f27c.add_argument("--name", default=None, help="Subject name, contains-match entity + aliases")
+    f27c.add_argument("--country", default=None, help="Exact country cell (e.g. CHINA, PEOPLE'S REPUBLIC OF)")
+    f27c.add_argument("--fr-citation", dest="fr_citation", default=None, help="FR citation/date substring (e.g. 85 FR 64017)")
+    f27c.add_argument("--source-list", dest="source_list", default="all", choices=["all", "UVL", "MEU"],
+                      help="Pool: all (default) / UVL / MEU")
+    f27c.add_argument("--limit", type=int, default=20, help="Rows to return (1-200)")
+    f27d = v.add_parser("us_bis_entity_list", parents=[g()],
+                        help="BIS Entity List screening (EAR Part 744 supplement #4 — the page is the list)",
+                        description="The Commerce Entity List: one 16.5MB HTML page at bis.gov/"
+                                    "regulations/ear/744, keyless, three tables parsed locally. "
+                                    "Screening = local full-register scan: name contains-matches "
+                                    "entity + aliases (entity = the whole name+address cell verbatim "
+                                    "— never split at the first comma; matched_on echoes the hit "
+                                    "face), country exact, fr_citation substring. footnote_refs on "
+                                    "a row map to the returned footnotes dict; license_requirement "
+                                    "and policy ride each row (the EL five-cell shape).")
+    f27d.add_argument("--name", default=None, help="Subject name, contains-match entity + aliases")
+    f27d.add_argument("--country", default=None, help="Exact country cell (e.g. CHINA, PEOPLE'S REPUBLIC OF)")
+    f27d.add_argument("--fr-citation", dest="fr_citation", default=None, help="FR citation/date substring")
+    f27d.add_argument("--limit", type=int, default=20, help="Rows to return (1-200)")
+
     # —— 0.3.60 US CBP CROSS pair (dictionary slot: us_cbp_ruling < us_cbp_stat, both between ua_nazk_party_reports and us_cftc_enforcement) ——
     f_cbp = v.add_parser("us_cbp_ruling", parents=[g()],
                           help="One CBP CROSS customs ruling (tariff classification, by ruling number — keyless)",
@@ -1696,6 +1729,12 @@ FLAT = {
     "ua_nazk_parties": lambda a: {"page": a.page, "limit": a.limit},
     "ua_nazk_party_reports": lambda a: {"party_id": a.party_id, "page": a.page, "limit": a.limit},
     # 0.3.60 US CBP CROSS pair (dictionary slot: us_cbp_* between ua_nazk_party_reports and us_cftc_enforcement)
+    # 0.3.85 E27 BIS Part 744 pair (slots: bis < cbp; supplements < entity_list — '7'<'e')
+    "us_bis_744_supplements": lambda a: {"name": a.name, "country": a.country,
+                               "fr_citation": a.fr_citation, "source_list": a.source_list,
+                               "limit": a.limit},
+    "us_bis_entity_list": lambda a: {"name": a.name, "country": a.country,
+                           "fr_citation": a.fr_citation, "limit": a.limit},
     "us_cbp_ruling": lambda a: {"ruling_number": a.ruling_number},
     "us_cbp_stat": lambda a: {},
     # 0.3.64 batch E6 — CFTC register pair (dictionary slot: us_cftc_dispositions < us_cftc_enforcement < us_cftc_redlist)
@@ -1820,6 +1859,9 @@ COUNTRY = {
     "ua_nazk_parties": "UA",
     "ua_nazk_party_reports": "UA",
     # 0.3.60 US CBP CROSS pair (slot: ua_nazk_party_reports < us_cbp_* < us_cftc_enforcement)
+    # 0.3.85 E27 BIS Part 744 pair (bis < cbp; supplements < entity_list)
+    "us_bis_744_supplements": "US",
+    "us_bis_entity_list": "US",
     "us_cbp_ruling": "US",
     "us_cbp_stat": "US",
     # 0.3.64 batch E6 — CFTC register pair (slot: us_cftc_dispositions < us_cftc_enforcement < us_cftc_redlist)

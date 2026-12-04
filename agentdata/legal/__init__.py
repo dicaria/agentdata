@@ -9,7 +9,7 @@ from . import (afdb, at_ris, au_accc, au_frl, br_bacen_complaints, br_bacen_regi
                idb, ie_revenue, ie_sipo, in_cci, in_indiacode, in_sebi, it_agcm, it_arera, jp_jftc, kr_fss, kr_law, lda,
                lv_knab, mx_cnv,
                mx_sabg, nl_acm, nl_rechtspraak, occ, pl_uokik,
-               ru_cbr_warning, sipri, tr_spk, ua_nazk, us_cbp, us_cftc, us_ferc, us_occ, gb_tna_caselaw, ukec,
+               ru_cbr_warning, sipri, tr_spk, ua_nazk, us_bis, us_cbp, us_cftc, us_ferc, us_occ, gb_tna_caselaw, ukec,
                gb_cma, wb)
 # 0.3.55: mx_cnv/mx_sabg/nl_rechtspraak added in alphabetical slots (lda < mx_* < nl_* < occ).
 # 0.3.56: kr_law added in alphabetical slot (it_arera < kr_law < lda — 'i'<'k'<'l').

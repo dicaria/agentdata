@@ -35,6 +35,12 @@ jobs:
       - name: Check package versions
         run: python scripts/check_release.py
 
+      # 2026-12-03 discovery batch: the in-package catalog (agentdata/faces.json) and the
+      # README badge must match the live reflection of this tree — a stale derived catalog
+      # reads downstream as "the SDK lacks these faces".
+      - name: Check catalog freshness and README counts
+        run: python scripts/check_catalog.py
+
       - name: Check release tag and main ancestry
         if: startsWith(github.ref, 'refs/tags/')
         env:
@@ -93,6 +99,19 @@ jobs:
 
       - name: Check the installed SDK, CLI entry points, and README examples
         run: python -I scripts/smoke_test.py
+
+      # The wheel must actually ship the face catalog and the curated discovery aliases
+      # (package-data): a silent packaging loss would only surface here, from the
+      # installed package itself.
+      - name: Check the wheel ships the versioned face catalog and aliases
+        run: >-
+          python -c "import importlib.resources, json, agentdata;
+          d = json.loads(importlib.resources.files(agentdata).joinpath('faces.json').read_text(encoding='utf-8'));
+          assert d['sdk_version'] == agentdata.__version__, (d['sdk_version'], agentdata.__version__);
+          assert d['counts']['faces'] > 0, 'empty catalog';
+          a = json.loads(importlib.resources.files(agentdata).joinpath('_aliases.json').read_text(encoding='utf-8'));
+          assert a.get('aliases'), 'aliases missing';
+          print('OK wheel catalog', d['sdk_version'], d['counts']['faces'], 'faces +', len(a['aliases']), 'aliases')"
 
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && github.repository == 'dicaria/agentdata'

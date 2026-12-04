@@ -1441,6 +1441,45 @@ class CompanyFaces:
                                                   "forms": "SCHEDULE|SC 13D/G 8-string union"}},
         )
 
+    def us_sec_13f_filings(self, *, quarter, form="13F", cik=None, limit=200,
+                           execution=None, no_cache=None):
+        """company us_sec_13f_filings: one quarter's 13F filing roster from the EDGAR
+        full-index master (WHO FILED — form/company/cik/filed/accession/url per
+        accession; the holdings themselves live in us_sec_13f_holdings). form='13F'
+        is the four-member family (HR + HR/A + NT + NT/A — NT = the zero-holdings
+        activity signal); the whole quarter's form census rides back."""
+        self._co_only("us_sec_13f_filings")
+        y, q = company.edgar_fsds.parse_quarter(quarter)
+        if form not in company.edgar_fullindex._FORM_CHOICES:
+            raise SdkError("usage_error", provider="edgar_fullindex",
+                           detail=f"form must be one of {', '.join(company.edgar_fullindex._FORM_CHOICES)} "
+                                  f"('13F' = the whole family), got \"{form}\"")
+        cik10 = company.edgar_cik.normalize_cik(cik) if cik not in (None, "") else None
+        n = min(max(1, int(limit or 200)), 5000)
+        cache, nc = self._c._cache, self._c.no_cache if no_cache is None else bool(no_cache)
+        r = company.edgar_fullindex.fetch_quarter_filings(y, q, form=form, cik=cik10,
+                                                          limit=n, cache=cache, no_cache=nc)
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        first = result["rows"][0] if result["rows"] else {}
+        f13 = {k: v for k, v in result["form_counts"].items() if k.startswith("13F")}
+        return self._flat_env(
+            tool="us_sec_13f_filings",
+            input={"quarter": result["quarter"], "form": result["form"],
+                   "cik": cik10, "limit": result["limit_applied"]},
+            reason=(f"EDGAR full-index {result['quarter']}: {result['total_matched']} rows for "
+                    f"form {result['form']} (13F family census {f13}; the whole quarter is "
+                    f"{result['scanned_rows']} filings across {len(result['form_counts'])} form "
+                    "types) — who filed, one row per accession; the holdings themselves "
+                    "live in us_sec_13f_holdings"),
+            result=result,
+            evidence=[{"quote": json.dumps(first, default=str)},
+                      {"quote": f"{result['quarter']} form.gz — {result['scanned_rows']} filings",
+                       "url": f"https://www.sec.gov/Archives/edgar/full-index/{y}/QTR{q}/form.gz"}]
+                      if first else [],
+            provider_id="edgar_fullindex", metas=[r["_meta"]],
+            query={"source": "live", "upstream": result["params"]},
+        )
+
     def us_sec_13f_holdings(self, *, cik, limit=1, execution=None, no_cache=None):
         """company us_sec_13f_holdings: 13F-HR institutional holdings of one filer CIK — the
         information table parsed to position rows (issuer/class/cusip/value/shares/discretion/
@@ -1684,6 +1723,50 @@ class CompanyFaces:
             evidence=[{"quote": head + ("…" if len(quote) > 220 else ""), "url": out["url"]}],
             provider_id="edgar_arch", metas=metas,
             query={"source": "live", "upstream": {"archive_doc": out["url"]}},
+        )
+
+    def us_sec_financial_statements(self, *, quarter, cik=None, tag=None, form=None,
+                                    limit=50, execution=None, no_cache=None):
+        """company us_sec_financial_statements: one DERA Financial Statement Data Sets
+        quarter — roster mode (the sub.txt filer roster: adsh/cik/name/sic/period/form/
+        fp/fy/filed) or facts mode (--cik: that filer's filing card(s) + the num.txt
+        fact rows joined via adsh, --tag narrows to one concept). fp/fy are the
+        FILING's fiscal labels — read fact periods off ddate/period (the quarter-window
+        law; 2009q1 is the first published quarter)."""
+        self._co_only("us_sec_financial_statements")
+        y, q = company.edgar_fsds.parse_quarter(quarter)
+        cik10 = company.edgar_cik.normalize_cik(cik) if cik not in (None, "") else None
+        n = min(max(1, int(limit or 50)), 5000 if cik10 else 500)
+        cache, nc = self._c._cache, self._c.no_cache if no_cache is None else bool(no_cache)
+        r = company.edgar_fsds.fetch_quarter(y, q, cik=cik10, tag=tag, form=form,
+                                             limit=n, cache=cache, no_cache=nc)
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        first = result["rows"][0] if result["rows"] else {}
+        if result["mode"] == "facts":
+            reason = (f"DERA {result['quarter']}: {len(result['filings'])} filing(s) under "
+                      f"CIK {int(cik10)}, {result['total_matched']} num.txt fact rows "
+                      f"(stream scanned {result['num_rows_scanned']} rows"
+                      + (", TRUNCATED at the payload wall" if result["facts_truncated"] else "")
+                      + ") — facts join sub via adsh (num carries no cik); fp/fy are the "
+                      "filing's fiscal labels, read fact periods off ddate/period")
+        else:
+            reason = (f"DERA {result['quarter']} roster: {result['sub_rows']} filers filed "
+                      f"in the quarter ({result['total_matched']} after the form filter) — "
+                      "sub.txt is the filing-level metadata sheet; --cik switches to the "
+                      "num.txt facts mode")
+        return self._flat_env(
+            tool="us_sec_financial_statements",
+            input={"quarter": result["quarter"], "cik": cik10, "tag": tag, "form": form,
+                   "limit": result["limit_applied"]},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": json.dumps(first, default=str)},
+                      {"quote": f"{result['quarter']} quarterly zip ({result['sub_rows']} filers)",
+                       "url": f"https://www.sec.gov/files/dera/data/financial-statement-data-sets/"
+                              f"{y}q{q}.zip"}]
+                      if first else [],
+            provider_id="edgar_fsds", metas=[r["_meta"]],
+            query={"source": "live", "upstream": result["params"]},
         )
 
     def us_sec_frames(self, *, concept, frame, taxonomy="us-gaap", unit="USD",

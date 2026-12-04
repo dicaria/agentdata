@@ -7,6 +7,7 @@ would shadow another domain's face).
 from ..errors import SdkError
 from ..transport import resolve_execution
 from ..transport import enrich_source
+import json  # evidence quotes re-serialized verbatim (us_bis E27)
 import re
 import urllib.parse
 
@@ -3006,6 +3007,85 @@ class LegalFaces:
             evidence=[{"quote": f"{k}: {v}"} for k, v in list(fields.items())[:6]],
             provider_id="pl_uokik", metas=[r["_meta"]],
             query={"source": "raw", "upstream": result.get("params", {})},
+        )
+
+    def us_bis_entity_list(self, *, name=None, country=None, fr_citation=None, limit=20,
+                           execution=None, no_cache=None):
+        """legal us_bis_entity_list: the BIS Entity List (EAR Part 744 supplement #4 —
+        the page IS the list: one 16.5MB HTML at www.bis.gov/regulations/ear/744,
+        keyless, parsed locally). Screening is a local full-register scan: name
+        contains-matches entity + aliases (matched_on echoes the hit face; entity = the
+        whole td2 verbatim — never split at the first comma), country is exact,
+        fr_citation is a substring. footnote_refs map to the returned footnotes dict."""
+        self._lg_only("us_bis_entity_list")
+        n = min(max(1, int(limit or 20)), 200)
+        cache, nc = self._c._cache, self._c.no_cache if no_cache is None else bool(no_cache)
+        r = legal.us_bis.screen_entity_list(name=name, country=country, fr=fr_citation,
+                                            limit=n, cache=cache, no_cache=nc)
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        first = result["rows"][0] if result["rows"] else {}
+        if first:
+            hit = (f"hit on {first['matched_on']} (\"{first['matched_value'][:80]}\")"
+                   if first.get("matched_on") else f"browse ({result['total_matched']} rows)")
+            reason = (f"BIS Entity List: {result['total_matched']} matched of "
+                      f"{result['scanned_rows']} scanned — {hit}; license "
+                      f"{first.get('license_requirement') or '—'} / policy "
+                      f"{first.get('policy') or '—'}; entity is the whole td2 verbatim "
+                      "(the join key), aliases best-effort")
+        else:
+            reason = (f"BIS Entity List: 0 matched of {result['scanned_rows']} scanned "
+                      "(the local scan always runs the full register)")
+        return self._flat_env(
+            tool="us_bis_entity_list",
+            input={"name": name, "country": country, "fr_citation": fr_citation,
+                   "limit": result["limit_applied"]},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": json.dumps(first, default=str)[:300],
+                       "url": "https://www.bis.gov/regulations/ear/744"}] if first else [],
+            provider_id="us_bis", metas=[r["_meta"]],
+            query={"source": "live", "upstream": result["params"]},
+        )
+
+    def us_bis_744_supplements(self, *, name=None, country=None, fr_citation=None,
+                               source_list="all", limit=20, execution=None, no_cache=None):
+        """legal us_bis_744_supplements: the two companion Part 744 supplements — the
+        Unverified List (UVL, 186 entries) and the Military End-User list (MEU) — same
+        page, same parse, same local screening as us_bis_entity_list. source_list
+        narrows the pool (all | UVL | MEU); rows carry source_list so a combined
+        screening can still tell the lists apart. [Reserved] rows and structural
+        labels are counted in stats, never returned as entries."""
+        self._lg_only("us_bis_744_supplements")
+        n = min(max(1, int(limit or 20)), 200)
+        cache, nc = self._c._cache, self._c.no_cache if no_cache is None else bool(no_cache)
+        r = legal.us_bis.screen_supplements(name=name, country=country, fr=fr_citation,
+                                            source_list=source_list, limit=n,
+                                            cache=cache, no_cache=nc)
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        first = result["rows"][0] if result["rows"] else {}
+        st = result["stats"]
+        if first:
+            hit = (f"hit on {first['matched_on']}" if first.get("matched_on")
+                   else f"browse ({result['total_matched']} rows)")
+            reason = (f"BIS Part 744 supplements: {result['total_matched']} matched "
+                      f"(UVL {st['uvl_entries']} + MEU {st['meu_entities']}, "
+                      f"{st['meu_reserved_rows']} [Reserved] + {st['structural_rows']} "
+                      f"structural labels skipped) — {hit}; entity is the whole td2 "
+                      "verbatim (the join key)")
+        else:
+            reason = (f"BIS Part 744 supplements: 0 matched (UVL {st['uvl_entries']} + "
+                      f"MEU {st['meu_entities']} scanned; [Reserved]/structural rows "
+                      "are counted, never laundered as entries)")
+        return self._flat_env(
+            tool="us_bis_744_supplements",
+            input={"name": name, "country": country, "fr_citation": fr_citation,
+                   "source_list": source_list, "limit": result["limit_applied"]},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": json.dumps(first, default=str)[:300],
+                       "url": "https://www.bis.gov/regulations/ear/744"}] if first else [],
+            provider_id="us_bis", metas=[r["_meta"]],
+            query={"source": "live", "upstream": result["params"]},
         )
 
     def us_cbp_ruling(self, ruling_number=None, *, execution=None, no_cache=None):

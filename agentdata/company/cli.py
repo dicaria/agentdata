@@ -2790,6 +2790,23 @@ def register(v, g):
                                       "rides parsed=False with doc_url — never a fabricated stake.")
     f15pre.add_argument("--cik", required=True, help="CIK, 1-10 digits (accepts CIK-prefixed) — issuer or filer side both work")
     f15pre.add_argument("--limit", type=int, default=5, help="Newest filings to parse (1-50)")
+    # —— 0.3.85 E27 SEC bulk pair (dictionary slots: us_sec_13f_filings < us_sec_13f_holdings
+    # ('13f_f'<'13f_h'); us_sec_financial_statements between filing_document and
+    # form4_transactions ('file'<'fin'<'for')) ——
+    f27a = v.add_parser("us_sec_13f_filings", parents=[g()],
+                        help="One quarter's 13F filing roster (EDGAR full-index master — who filed)",
+                        description="The EDGAR full-index form.gz master for one quarter, filtered "
+                                    "to the 13F family: one row per filing accession (form/company/"
+                                    "cik/filed/accession/url). form='13F' is the four-member family "
+                                    "(13F-HR + 13F-HR/A + 13F-NT + 13F-NT/A — NT = the zero-holdings "
+                                    "activity signal); an exact member name narrows to it. The whole "
+                                    "quarter's form census rides back as form_counts. The holdings "
+                                    "themselves live in us_sec_13f_holdings (per-filer information "
+                                    "table); this face is WHO FILED.")
+    f27a.add_argument("--quarter", required=True, help="Filing quarter, 2026q3 shape (year + 1-4)")
+    f27a.add_argument("--form", default="13F", help="13F (family, default) / 13F-HR / 13F-HR/A / 13F-NT / 13F-NT/A")
+    f27a.add_argument("--cik", default=None, help="Narrow to one filer CIK, 1-10 digits")
+    f27a.add_argument("--limit", type=int, default=200, help="Rows to return (1-5000)")
     f15pre2 = v.add_parser("us_sec_13f_holdings", parents=[g()],
                            help="SEC 13F-HR institutional holdings of one filer CIK (information table parsed)",
                            description="13F-HR(/A) under one institution CIK: the information table parsed "
@@ -2846,6 +2863,23 @@ def register(v, g):
                       help="Strip HTML to plain text (stdlib parser: script/style skipped, block tags newline)")
     f15d.add_argument("--list", dest="list_mode", action="store_true", default=False,
                       help="Directory mode: the accession's document table instead of one document's body")
+    # us_sec_financial_statements slots between filing_document and form4_transactions —
+    # 'file'<'fin'<'for' (0.3.85 E27; the DERA quantitative bulk under the XBRL line)
+    f27b = v.add_parser("us_sec_financial_statements", parents=[g()],
+                        help="One DERA Financial Statement Data Sets quarter (roster, or one CIK's fact rows)",
+                        description="The SEC's quarterly financial-statement bulk (www.sec.gov/files/dera/"
+                                    "data/financial-statement-data-sets/{Y}q{N}.zip, keyless, ~65MB): "
+                                    "roster mode returns the sub.txt filer sheet (adsh/cik/name/sic/"
+                                    "period/form/fp/fy/filed); --cik switches to facts mode — that "
+                                    "filer's filing card(s) plus the num.txt fact rows joined via adsh "
+                                    "(the fact file has no cik column), --tag narrows to one concept "
+                                    "(e.g. Revenues). fp/fy are the FILING's fiscal labels — read fact "
+                                    "periods off ddate/period. 2009q1 is the first published quarter.")
+    f27b.add_argument("--quarter", required=True, help="Filing quarter, 2026q3 shape (year + 1-4; floor 2009q1)")
+    f27b.add_argument("--cik", default=None, help="Facts mode: one filer CIK, 1-10 digits")
+    f27b.add_argument("--tag", default=None, help="Facts mode: exact concept tag (e.g. Revenues, Assets)")
+    f27b.add_argument("--form", default=None, help="Roster mode: exact form filter (e.g. 10-K)")
+    f27b.add_argument("--limit", type=int, default=50, help="Rows to return (roster 1-500, facts 1-5000)")
     # us_sec_form4_transactions slots between filing_document and frames — 'fi'<'fo'<'fr' (0.3.75 E17)
     f15pre3 = v.add_parser("us_sec_form4_transactions", parents=[g()],
                            help="SEC Form 4/5 insider transactions under one CIK (ownershipDocument XML parsed)",
@@ -3337,6 +3371,10 @@ FLAT = {
     # 0.3.75 E17 EDGAR holdings-disclosure family (dictionary slots: us_sec_13dg_stakes < us_sec_13f_holdings <
     # us_sec_companyconcept — '1'<'c'; form4 rides between filing_document and frames — 'fi'<'fo'<'fr')
     "us_sec_13dg_stakes": lambda a: {"cik": a.cik, "limit": a.limit},
+    # 0.3.85 E27 SEC bulk pair (slots: 13f_filings < 13f_holdings; financial_statements
+    # between filing_document and form4_transactions — 'file'<'fin'<'for')
+    "us_sec_13f_filings": lambda a: {"quarter": a.quarter, "form": a.form, "cik": a.cik,
+                           "limit": a.limit},
     "us_sec_13f_holdings": lambda a: {"cik": a.cik, "limit": a.limit},
     # 0.3.66 SEC XBRL structured-facts family (dictionary slots: us_sec_companyconcept <
     # us_sec_companyfacts < us_sec_frames < us_sec_fulltext_search — 'c'<'f'; us_sec_tickers after
@@ -3350,6 +3388,10 @@ FLAT = {
     # 0.3.69 E11 filing-document body fetch (slot: companyfacts < filing_document < frames — 'fi'<'fr')
     "us_sec_filing_document": lambda a: {"cik": a.cik, "accession": a.accession, "filename": a.filename,
                                "url": a.url, "text": a.text, "list_mode": a.list_mode},
+    # 0.3.85 E27 — the DERA quantitative bulk (slot: filing_document < financial_statements
+    # < form4_transactions — 'file'<'fin'<'for')
+    "us_sec_financial_statements": lambda a: {"quarter": a.quarter, "cik": a.cik, "tag": a.tag,
+                                    "form": a.form, "limit": a.limit},
     # 0.3.75 E17 (slot: filing_document < form4_transactions < frames — 'fi'<'fo'<'fr')
     "us_sec_form4_transactions": lambda a: {"cik": a.cik, "form": a.form, "limit": a.limit},
     "us_sec_frames": lambda a: {"concept": a.concept, "frame": a.frame, "taxonomy": a.taxonomy,
@@ -3596,11 +3638,15 @@ COUNTRY = {
     # 0.3.75 E17 EDGAR holdings-disclosure family (13dg/13f sort before companyconcept — '1'<'c';
     # form4 between filing_document and frames — 'fi'<'fo'<'fr')
     "us_sec_13dg_stakes": "US",
+    # 0.3.85 E27 SEC bulk pair (13f_filings < 13f_holdings; financial_statements
+    # between filing_document and form4_transactions)
+    "us_sec_13f_filings": "US",
     "us_sec_13f_holdings": "US",
     "us_sec_companyconcept": "US",
     "us_sec_companyfacts": "US",
     # 0.3.69 E11 filing-document body fetch (www.sec.gov/Archives — same US SEC family)
     "us_sec_filing_document": "US",
+    "us_sec_financial_statements": "US",
     "us_sec_form4_transactions": "US",
     "us_sec_frames": "US",
     "us_sec_fulltext_search": "US",

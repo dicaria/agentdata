@@ -88,14 +88,21 @@ class ResearchFaces:
     # —— 0.2.4 research new faces (OpenAlex/Crossref/GtR/NIH bridge/iCite/bioRxiv/OpenCitations) ——
 
     def openalex_works(self, *, search=None, ror=None, doi=None, title_search=None,
+                       from_publication_date=None, to_publication_date=None,
+                       work_type=None, sort=None,
                        per_page=25, cursor=None, select=None, execution=None, no_cache=None):
         """research openalex_works: global scholarly output search (/works verbatim name;
         search full-text × ror institution edge × doi × title_search — four constraints combined
         with AND; per_page 1-200 explicit upstream 400 wall; the cursor encodes paging only —
         when continuing, the constraint parameters must be re-sent unchanged; select is
-        force-merged with the core fields (adversarial-review constraints 2/3))."""
+        force-merged with the core fields (adversarial-review constraints 2/3); 0.3.86 DX2 adds
+        the narrowing filters (publication-date window, upstream's work-type vocabulary, sort
+        order) and the abstract/venue projection — a paper found here can now be read)."""
         self._research_only("openalex_works")
         r = research.openalex.works_raw(search, ror=ror, doi=doi, title_search=title_search,
+                                         from_publication_date=from_publication_date,
+                                         to_publication_date=to_publication_date,
+                                         work_type=work_type, sort=sort,
                                          per_page=per_page, cursor=cursor, select=select,
                                          cache=self._c._cache,
                                          no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
@@ -106,20 +113,30 @@ class ResearchFaces:
             cons.append(f"full-text '{search}'")
         if r["params"].get("filter"):
             cons.append("filter " + r["params"]["filter"])
+        if r["params"].get("sort"):
+            cons.append("sort " + r["params"]["sort"])
         return self._flat_env(
             tool="openalex_works",
             input={"search": search, "ror": ror, "doi": doi, "title_search": title_search,
+                   "from_publication_date": from_publication_date,
+                   "to_publication_date": to_publication_date,
+                   "work_type": work_type, "sort": sort,
                    "per_page": r["params"]["per-page"], "cursor": cursor, "select": select},
             reason=(f"OpenAlex: {' × '.join(cons)} — {result['total']:,} works hit, {result['count']} rows this page"
                     + (f", top hit {top['display_name'] or '—'}"
-                       f" ({top['publication_year']}, cited {top['cited_by_count']})" if top else "")
+                       f" ({top['publication_year']}, cited {top['cited_by_count']}"
+                       + (f", venue {top['venue']}" if top.get("venue") else "")
+                       + (f", abstract {len(top['abstract'])} chars" if top.get("abstract") else ", no abstract")
+                       + ")" if top else "")
                     + (" — continue with next_cursor (re-send the constraint parameters unchanged)" if result.get("next_cursor") else "")),
             result=result,
             evidence=[{"quote": f"{w['display_name'] or '—'} ({w['publication_year']}, "
                                 + "; ".join((a["institutions"] or [{}])[0].get("display_name")
                                             or (a["raw_author_name"] or a["author"] or "—")
                                             for a in w["authorships"][:2])
-                                + f", cited {w['cited_by_count']})",
+                                + f", cited {w['cited_by_count']}"
+                                + (f", venue {w['venue']}" if w.get("venue") else "")
+                                + (f", abstract {len(w['abstract'])} chars" if w.get("abstract") else ""),
                        "url": w["doi"] or w["id"]}
                       for w in result["rows"][:5]],
             provider_id="openalex", metas=[r["_meta"]],
@@ -343,6 +360,43 @@ class ResearchFaces:
                        "url": f"https://doi.org/{x['citing']}"}
                       for x in result["rows"][:5]],
             provider_id="opencitations", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    # ---------- 0.3.86 DX2: the research literature face (Europe PMC, topic search) ----------
+
+    def epmc_literature(self, *, query=None, result_type="core", page_size=25,
+                        cursor_mark="*", sort=None, execution=None, no_cache=None):
+        """research epmc_literature: Europe PMC topic literature search (realtime, local
+        execution; /search Europe PMC all-field syntax; result_type=core by default — the
+        lite rows carry NO abstractText (probed 2026-12-04: abstract length 0) while core
+        carries the full abstract plus journalTitle/pubYear/pmid/doi/pubType; the healthcare
+        epmc_search face searches by company affiliation (AFF:"…") and keeps lite — same
+        provider id, one politeness bucket, two domain faces (the dk-ft precedent); pageSize
+        1-1000 upstream wall; sort is a free upstream string ("CITED desc"))."""
+        self._research_only("epmc_literature")
+        r = research.epmc.literature_raw(query, result_type=result_type, page_size=page_size,
+                                          cursor_mark=cursor_mark, sort=sort,
+                                          cache=self._c._cache,
+                                          no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="epmc_literature",
+            input={"query": query, "result_type": result_type,
+                   "page_size": r["page_size"], "cursor_mark": cursor_mark, "sort": sort},
+            reason=(f"Europe PMC: '{result['query']}' — {result['hitCount']:,} hits, "
+                    f"{result['count']} rows this page (resultType={result_type})"
+                    + (f", top hit {top['title'] or '—'} ({top['journal'] or '—'}, {top['pub_year'] or '—'}"
+                       + (f", abstract {len(top['abstract'])} chars" if top.get("abstract") else ", no abstract")
+                       + ")" if top else ", zero hits")
+                    + (" — continue with next_cursor_mark" if result.get("next_cursor_mark") else "")),
+            result=result,
+            evidence=[{"quote": f"{w['title'] or '—'} ({w['journal'] or '—'}, {w['pub_year'] or '—'})"
+                                + (f" — {(w['abstract'] or '')[:180]}" if w.get("abstract") else ""),
+                       "url": w.get("url") or (f"https://doi.org/{w['doi']}" if w.get("doi") else None)}
+                      for w in result["rows"][:5]],
+            provider_id="epmc", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
         )
 

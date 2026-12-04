@@ -33,6 +33,8 @@ class SdkError(Exception):
         err = {"code": self.code, "message": self.detail}
         if self.provider:
             err["provider"] = self.provider
+        if self.status:
+            err["status"] = self.status  # HTTP status when this wraps a remote verdict (0.3.84)
         if self.retry_after:
             err["retry_after"] = self.retry_after
         return {"ok": False, "error": err}

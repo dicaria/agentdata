@@ -11,6 +11,13 @@ force-merge the core fields (stripping them drops the edges, adversarial-review 
 the cursor (meta.next_cursor) encodes paging only, not the conditions — when continuing you
 must re-send the constraint parameters unchanged (adversarial-review constraint 3; this
 wrapper satisfies it naturally by requiring at least one constraint).
+
+0.3.86 DX2 (the 2026-12-04 research-line audit): the row projection was too thin — upstream
+carries the abstract (as an inverted index) and the venue (primary_location.source), the
+face returned neither, so a paper could be found but not read. Both are now force-merged
+into the core select and projected as `abstract` (text rebuilt from the inverted index) and
+`venue` (the source's display_name). The face also gained the narrowing filters the audit
+found missing: a publication-date window, upstream's work-type vocabulary, and a sort order.
 """
 provider = {
     "id": "openalex",
@@ -24,7 +31,59 @@ provider = {
 }
 
 _PER_PAGE_CAP = 200  # per-page>200 gets an explicit upstream 400 (probe 2026-10-26)
-_CORE_FIELDS = "id,doi,display_name,publication_year,type,cited_by_count,open_access,authorships"
+# 0.3.86 DX2: abstract_inverted_index + primary_location joined the force-merged core — the
+# projection gap (works rows carried 8 fields, abstract and venue never returned though
+# upstream has both) was diagnosis-layer 2 of the 2026-12-04 research-line audit.
+_CORE_FIELDS = ("id,doi,display_name,publication_year,type,cited_by_count,"
+                "open_access,authorships,abstract_inverted_index,primary_location")
+
+# 0.3.86 DX2: upstream's OWN closed vocabulary, captured from the 400 error text (probe
+# 2026-12-04, tmp/probe-dx2-research/p5_vocab.py: type:bogus → "'bogus' is not a work type.
+# The work types are: article, book, …, supplementary-materials") — not a hand-picked subset.
+_TYPE_SET = frozenset((
+    "article", "book", "book-chapter", "book-review", "conference-abstract", "conference-paper",
+    "data-paper", "dataset", "dissertation", "editorial", "erratum", "letter", "other",
+    "paratext", "peer-review", "preprint", "reference-entry", "report", "retraction", "review",
+    "software", "software-paper", "standard", "study-registration", "supplementary-materials"))
+# 0.3.86 DX2: sort fields probed live 2026-12-04 (bogus_field → 400 "not a valid field");
+# directions asc|desc both measured working (publication_year:desc, cited_by_count:asc).
+_SORT_FIELDS = frozenset(("relevance_score", "publication_date", "publication_year", "cited_by_count"))
+_SORT_DIRS = ("asc", "desc")
+
+
+def _norm_date(value, flag):
+    """YYYY-MM-DD shape wall (fromisoformat rejects 2020-13-01 — a malformed date must fail
+    LOCALLY, not as an upstream 400 the caller can't attribute)."""
+    import datetime
+    from ..errors import SdkError
+    v = str(value or "").strip()
+    if not v:
+        return None
+    try:
+        datetime.date.fromisoformat(v)
+    except ValueError:
+        raise SdkError("usage_error", provider="openalex",
+                       detail=f"{flag} must be an ISO date YYYY-MM-DD, got '{v}'")
+    return v
+
+
+def _norm_sort(sort):
+    from ..errors import SdkError
+    v = str(sort or "").strip()
+    if not v:
+        return None
+    field, _, direction = v.partition(":")
+    field = field.strip()
+    direction = (direction or "desc").strip().lower()
+    if field not in _SORT_FIELDS:
+        raise SdkError("usage_error", provider="openalex",
+                       detail=f"sort field closed set is {'|'.join(sorted(_SORT_FIELDS))} "
+                              "(probed 2026-12-04: any other field is an upstream 400), "
+                              f"got '{field}'")
+    if direction not in _SORT_DIRS:
+        raise SdkError("usage_error", provider="openalex",
+                       detail=f"sort direction is asc|desc, got '{direction}'")
+    return f"{field}:{direction}"
 
 
 def _norm_ror(ror):
@@ -40,12 +99,34 @@ def _norm_ror(ror):
     return f"https://ror.org/{v}"
 
 
+def _abstract_from_inverted(inv):
+    """OpenAlex ships abstracts as an inverted index (word → positions), not text — rebuild
+    by position order (probe 2026-12-04: a 1,136-char abstract on a NeurIPS row)."""
+    if not isinstance(inv, dict) or not inv:
+        return None
+    pos = {}
+    for word, idxs in inv.items():
+        if not isinstance(word, str):
+            continue
+        for i in idxs or []:
+            try:
+                pos[int(i)] = word
+            except (TypeError, ValueError):
+                continue
+    if not pos:
+        return None
+    return " ".join(pos[i] for i in sorted(pos))
+
+
 def _work_row(w):
+    loc = w.get("primary_location") or {}
     return {
         "id": w.get("id"), "doi": w.get("doi"), "display_name": w.get("display_name"),
         "publication_year": w.get("publication_year"), "type": w.get("type"),
         "cited_by_count": w.get("cited_by_count"),
         "open_access": w.get("open_access") or {},
+        "abstract": _abstract_from_inverted(w.get("abstract_inverted_index")),
+        "venue": (loc.get("source") or {}).get("display_name"),
         "authorships": [{"position": a.get("author_position"),
                          "author": (a.get("author") or {}).get("display_name"),
                          "raw_author_name": a.get("raw_author_name"),
@@ -59,11 +140,16 @@ def _work_row(w):
 
 
 def works_raw(search=None, *, ror=None, doi=None, title_search=None,
+              from_publication_date=None, to_publication_date=None,
+              work_type=None, sort=None,
               per_page=25, cursor=None, select=None, cache=None, no_cache=False):
     """→ {total, count, rows, next_cursor, params, _meta}; /works direct, verbatim name.
     search full-text × ror (exact institutions.ror) × doi × title_search (title.search) — the
     four constraints combine with AND into filter; at least one constraint (local wall: a
-    cursor is not a constraint, a bare whole-corpus scan is served by the bulk pipeline);
+    cursor is not a constraint, and a date/type window alone is still a whole-corpus slice —
+    the scan is served by the bulk pipeline); 0.3.86 DX2 adds the narrowing filters
+    from/to_publication_date (ISO YYYY-MM-DD), work_type (upstream's own 25-type closed set),
+    and sort (relevance_score|publication_date|publication_year|cited_by_count :asc|desc);
     per_page 1-200 (explicit upstream 400 wall); cursor=meta.next_cursor to continue (it
     encodes paging only, the constraint parameters must be re-sent unchanged); select is
     force-merged with the core fields."""
@@ -77,12 +163,22 @@ def works_raw(search=None, *, ror=None, doi=None, title_search=None,
     if not (q or r_v or d_v or t_v):
         raise SdkError("usage_error", provider="openalex",
                        detail="openalex_works requires at least one of search/ror/doi/title_search"
-                              " (a cursor is not a constraint; local safety wall: a bare whole-corpus "
+                              " (a cursor is not a constraint; date/type filters narrow but do not"
+                              " anchor — local safety wall: a bare whole-corpus "
                               "scan is served by the bulk pipeline)")
     pp = int(per_page)
     if not 1 <= pp <= _PER_PAGE_CAP:
         raise SdkError("usage_error", provider="openalex",
                        detail=f"per_page must be 1-{_PER_PAGE_CAP} (explicit upstream 400 wall, confirmed by probing 2026-10-26)")
+    fd_v = _norm_date(from_publication_date, "from_publication_date")
+    td_v = _norm_date(to_publication_date, "to_publication_date")
+    ty_v = str(work_type or "").strip() or None
+    if ty_v and ty_v not in _TYPE_SET:
+        raise SdkError("usage_error", provider="openalex",
+                       detail=f"work_type closed set is upstream's own vocabulary "
+                              f"({len(_TYPE_SET)} types, captured from the upstream 400 error text, "
+                              f"probed 2026-12-04), got '{ty_v}'")
+    s_v = _norm_sort(sort)
     filters = []
     if r_v:
         filters.append(f"institutions.ror:{r_v}")
@@ -90,11 +186,19 @@ def works_raw(search=None, *, ror=None, doi=None, title_search=None,
         filters.append(f"doi:{d_v}")
     if t_v:
         filters.append(f"title.search:{t_v}")
+    if fd_v:
+        filters.append(f"from_publication_date:{fd_v}")
+    if td_v:
+        filters.append(f"to_publication_date:{td_v}")
+    if ty_v:
+        filters.append(f"type:{ty_v}")
     params = {"per-page": pp}
     if q:
         params["search"] = q
     if filters:
         params["filter"] = ",".join(filters)
+    if s_v:
+        params["sort"] = s_v
     cur = str(cursor or "").strip() or None
     if cur:
         params["cursor"] = cur
