@@ -323,11 +323,47 @@ class HealthcareFaces:
         )
 
     def dailymed_spls(self, *, search=None, manufacturer=None, setid=None,
-                       page=None, pagesize=None, sort=None, execution=None, no_cache=None):
+                       page=None, pagesize=None, sort=None, sections=None,
+                       execution=None, no_cache=None):
         """healthcare dailymed_spls: SPL labeling metadata (the six DailyMed spls.json params under their upstream names;
-        search→drug_name; manufacturer/setid/page/pagesize/sort combine freely)."""
+        search→drug_name; manufacturer/setid/page/pagesize/sort combine freely). 0.3.92 section
+        lane: sections + setid → the SPL full-text SECTION PROJECTION off /spls/{setid}.xml
+        (titles matched numbering-stripped case-insensitive; text flattened incl. nested
+        subsections, 24k-char cap; default trio DRUG INTERACTIONS / DOSAGE AND ADMINISTRATION /
+        GERIATRIC USE — the interactions question after the RxNav interaction API's retirement)."""
         self._hc_only("dailymed_spls")
         drug_name = str(search or "").strip() or None
+        if sections not in (None, [], ""):
+            if not setid:
+                raise SdkError("usage_error", provider="dailymed",
+                               detail="the section projection needs setid (resolve the label "
+                                      "first via the list lane: dailymed_spls --search <drug>)")
+            if isinstance(sections, str):
+                wanted = [x.strip() for x in sections.split(",") if x.strip()] or None
+            else:
+                wanted = [str(x).strip() for x in sections if str(x).strip()] or None
+            r = healthcare.dailymed.sections_raw(setid, wanted,
+                                                 cache=self._c._cache,
+                                                 no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+            result = {k: x for k, x in r.items() if k != "_meta"}
+            s0 = (result["sections"] or [None])[0]
+            return self._flat_env(
+                tool="dailymed_spls",
+                input={"setid": result["setid"], "sections": result["requested"]},
+                reason=(f"DailyMed SPL sections ({result['title'] or result['setid']}): "
+                        f"{result['matched_count']} of {len(result['requested'])} requested "
+                        + (f"— top {s0['title']} [{s0['display_name'] or s0['code']}] "
+                           f"{s0['chars']:,} chars" if s0 else "— zero matched (this label "
+                           "does not carry them: an honest zero, try another spelling)")),
+                result=result,
+                evidence=[{"quote": f"{x['title']} [{x['display_name'] or x['code'] or '—'}]: "
+                                    f"{x['text'][:160]}{'…' if len(x['text']) > 160 else ''}",
+                           "url": f"https://dailymed.nlm.nih.gov/dailymed/services/v2/spls/{result['setid']}.xml"}
+                          for x in result["sections"][:3]],
+                provider_id="dailymed", metas=[r["_meta"]],
+                query={"source": "raw", "upstream": {"setid": result["setid"],
+                                                     "sections": result["requested"]}},
+            )
         r = healthcare.dailymed.spls_raw(drug_name=drug_name, manufacturer=manufacturer, setid=setid,
                                         page=page, pagesize=pagesize, sort=sort,
                                         cache=self._c._cache,
@@ -970,5 +1006,160 @@ class HealthcareFaces:
                       for x in result["rows"][:5]],
             provider_id="us_npi", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
+        )
+
+    # —— 0.3.91 wrap batch E29: the four by-slug/static clinical faces (booklets 752/753) ——
+
+    def ema_epar(self, slug=None, *, execution=None, no_cache=None):
+        """healthcare ema_epar: EMA human EPAR — by-slug medicine identity card, or the
+        universe index when slug is omitted (0.3.92: the 2,365-slug snapshot ships with
+        the package, sitemap-swept booklet 754, drift-free re-verified 2026-12-07; the
+        index call is offline). The card carries the EU-authoritative identity: active
+        substance/INN, therapeutic areas (MeSH), EMA product number (EMEA/H/C/<n>), the
+        marketing-authorisation-holder COMPANY name + full address, opinion/issued/
+        revision dates, plus the Overview narrative and the EN EPAR-overview PDF pointer
+        (49 PDFs on keytruda, language variants in pdf_urls). Point-query tiering: TOP
+        of the by-slug family — the sitemap paged index enumerates the EPAR universe and
+        the snapshot rides along."""
+        self._hc_only("ema_epar")
+        if slug in (None, ""):
+            u = healthcare.ema.universe_raw()
+            return self._flat_env(
+                tool="ema_epar",
+                input={"slug": None},
+                reason=(f"EMA human EPAR universe: {u['count']} medicines ({u['first']} … "
+                        f"{u['last']}), sitemap-swept {u['swept']}, drift-free re-verified "
+                        f"{u['verified_drift_free']} — feed any slug back through ema_epar "
+                        "--slug for the identity card"),
+                result={k: x for k, x in u.items()},
+                evidence=[{"quote": f"{u['count']} human EPAR slugs (alphabetical, "
+                                   f"{u['first']} → {u['last']})",
+                           "url": "https://www.ema.europa.eu/en/medicines/human/EPAR"}],
+                provider_id="ema", metas=[],
+                query={"source": "offline", "upstream": {"snapshot": u["sync_hint"]}},
+            )
+        r = healthcare.ema.epar_raw(slug, cache=self._c._cache,
+                                    no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        card = result["card"]
+        mah = result.get("mah") or {}
+        return self._flat_env(
+            tool="ema_epar",
+            input={"slug": slug},
+            reason=(f"EMA EPAR {result['slug']}: {result['title'] or card.get('name of medicine') or '—'}"
+                    + (f" — active substance {card.get('active substance')}"
+                       if card.get("active substance") else "")
+                    + (f", {card.get('ema product number')}" if card.get("ema product number") else "")
+                    + (f"; MAH {mah.get('name')}" if mah.get("name") else "")
+                    + (f", issued {card.get('marketing authorisation issued')}"
+                       if card.get("marketing authorisation issued") else "")
+                    + (f"; overview PDF {'in hand' if result['overview_pdf'] else 'MISSING'}"
+                       f" (+{result['pdf_count']} PDFs)")),
+            result=result,
+            evidence=[{"quote": (result["overview"] or "—")[:220]
+                               + (f" — indications: {'; '.join(result['indications'][:3])}"
+                                  if result["indications"] else ""),
+                       "url": result["overview_pdf"]
+                              or f"https://www.ema.europa.eu/en/medicines/human/EPAR/{result['slug']}"}],
+            provider_id="ema", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": {"slug": result["slug"]}},
+        )
+
+    def merck_labtest(self, *, execution=None, no_cache=None):
+        """healthcare merck_labtest: Merck Manual Professional laboratory reference ranges
+        (the static surface of /professional/resources/normal-laboratory-values/
+        laboratory-reference-ranges, keyless server-rendered). Returns the COMMONLY-USED-
+        PANELS matrix (23 tests × CMP/RFP/BMP/ELEC/HFPA/LPP/AHP membership) and the
+        THERAPEUTIC DRUG MONITORING table (8 drugs × low/high × critical-high, ≥/≤
+        verbatim) plus the review card (Full Review, datePublished/Modified, authors).
+        HONEST-SCOPE (the JS-shell law, 2026-12-04 probe): the analyte-level Blood/Urine/CSF
+        reference-range tab is client-side lazy and the 78 consumer per-test pages are JS
+        shells — neither is wrapped; this face returns the COMPLETE static surface."""
+        self._hc_only("merck_labtest")
+        r = healthcare.merck.ranges_raw(cache=self._c._cache,
+                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        tdm0 = (result["tdm"] or [{}])[0]
+        p0 = (result["panels"] or [{}])[0]
+        return self._flat_env(
+            tool="merck_labtest",
+            input={},
+            reason=(f"Merck Manual Professional lab reference ranges ("
+                    + (f"Full Review {result['full_review']}" if result["full_review"]
+                       else (f"published {result['published']}" if result["published"] else "no review card"))
+                    + f"): "
+                    f"{result['panels_count']}-test panel matrix (e.g. {p0.get('test', '—')} "
+                    f"CMP={p0.get('cmp', '—')}) + {result['tdm_count']}-drug TDM table"
+                    + (f" (e.g. {list(tdm0.values())[0]} {list(tdm0.values())[1]}"
+                       f"–{list(tdm0.values())[2]})" if len(tdm0) >= 3 else "")
+                    + "; analyte-level tab is JS-lazy — out of scope, honestly"),
+            result=result,
+            evidence=[{"quote": f"{x.get('test', '—')}: CMP={x.get('cmp', '—')} RFP={x.get('rfp', '—')} "
+                               f"BMP={x.get('bmp', '—')} HFPA={x.get('hfpa', '—')}",
+                       "url": result["url"]}
+                      for x in result["panels"][:5]],
+            provider_id="merck", metas=[r["_meta"]],
+            query={"source": "raw",
+                   "upstream": {"path": "/professional/resources/normal-laboratory-values/laboratory-reference-ranges"}},
+        )
+
+    def nice_guidance(self, slug=None, *, execution=None, no_cache=None):
+        """healthcare nice_guidance: NICE guidance landing card, by-slug (/guidance/<id>,
+        keyless server-rendered; ng/ta/cg/es/ph/sg families). Returns the title, published/
+        last-updated dates and the CHAPTER MAP (the readable section surface,
+        /guidance/<id>/chapter/<name>). HONEST-INDEX: no keyless guidance enumeration exists
+        (?page=2 → 403, sitemap without guidance) — a strict point query; the caller names
+        the guidance id."""
+        self._hc_only("nice_guidance")
+        r = healthcare.nice.guidance_raw(slug, cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        ch0 = (result["chapters"] or [{}])[0]
+        return self._flat_env(
+            tool="nice_guidance",
+            input={"slug": slug},
+            reason=(f"NICE {result['slug']}: '{result['title'] or '—'}'"
+                    + (f", last updated {result['last_updated']}" if result["last_updated"] else "")
+                    + (f" — {result['chapters_count']} chapters readable"
+                       + (f" (first: {ch0.get('title', '—')})" if ch0 else ""))
+                    + "; honest-index: no keyless enumeration — the caller names the id"),
+            result=result,
+            evidence=[{"quote": c["title"], "url": f"https://www.nice.org.uk{c['path']}"}
+                      for c in result["chapters"][:5]]
+                     or [{"quote": result["title"] or "—", "url": result["url"]}],
+            provider_id="nice", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": {"slug": result["slug"]}},
+        )
+
+    def uspstf_recommendation(self, slug=None, *, execution=None, no_cache=None):
+        """healthcare uspstf_recommendation: USPSTF graded recommendation statement,
+        by-slug (/uspstf/recommendation/<slug>, keyless server-rendered). Returns the graded
+        summary rows (Population | Recommendation | Grade — A/B/C/D/I verbatim, never
+        re-scored) and datePublished off the ld+json Article card. HONEST-INDEX: the lowest
+        by-slug tier — sitemaps double-404, no enumeration door at all; the caller names the
+        topic."""
+        self._hc_only("uspstf_recommendation")
+        r = healthcare.uspstf.recommendation_raw(slug, cache=self._c._cache,
+                                                 no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        s0 = (result["summary"] or [{}])[0]
+        return self._flat_env(
+            tool="uspstf_recommendation",
+            input={"slug": slug},
+            reason=(f"USPSTF {result['slug']}: '{result['title'] or '—'}'"
+                    + (f" (published {result['date_published']})" if result["date_published"] else "")
+                    + (f" — {len(result['summary'])} graded population bands, grades "
+                       f"{', '.join(result['grades']) or '—'}"
+                       + (f"; band 1: {s0.get('population', '—')} → {s0.get('grade', '—')}"
+                          if s0 else ""))
+                    + "; honest-index: sitemaps double-404 — the caller names the topic"),
+            result=result,
+            evidence=[{"quote": f"{x['population']} — Grade {x['grade']}: "
+                               f"{(x['recommendation'] or '—')[:150]}",
+                       "url": result["url"]}
+                      for x in result["summary"][:5]]
+                     or [{"quote": result["title"] or "—", "url": result["url"]}],
+            provider_id="uspstf", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": {"slug": result["slug"]}},
         )
 

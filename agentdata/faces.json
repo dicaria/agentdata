@@ -1,17 +1,17 @@
 {
- "sdk_version": "0.3.90",
+ "sdk_version": "0.3.92",
  "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider).",
  "counts": {
-  "faces": 382,
+  "faces": 391,
   "domains": 9,
   "by_domain": {
-   "company": 194,
-   "economy": 18,
+   "company": 195,
+   "economy": 19,
    "esg": 8,
-   "healthcare": 34,
+   "healthcare": 38,
    "legal": 89,
    "procurement": 7,
-   "research": 19,
+   "research": 22,
    "security": 4,
    "transportation": 9
   }
@@ -1005,6 +1005,13 @@
    "summary": "NZ company current directors by company number (Companies Office directors tab)"
   },
   {
+   "face": "open_payments",
+   "domain": "company",
+   "provider": "open_payments",
+   "jurisdiction": "US",
+   "summary": "CMS Open Payments: company payment panel / ownership / catalog"
+  },
+  {
    "face": "ror_organizations",
    "domain": "company",
    "provider": "ror",
@@ -1418,6 +1425,13 @@
    "summary": "FRED series observations — one series per call"
   },
   {
+   "face": "gdelt_lastupdate",
+   "domain": "economy",
+   "provider": "gdelt",
+   "jurisdiction": "GLOBAL",
+   "summary": "GDELT v2 rolling-window manifest — 3 archives, md5 + byte contract"
+  },
+  {
    "face": "ilo_stat_indicator",
    "domain": "economy",
    "provider": "ilo_stat",
@@ -1618,7 +1632,14 @@
    "domain": "healthcare",
    "provider": "dailymed",
    "jurisdiction": "US",
-   "summary": "Drug labeling SPL metadata (DailyMed spls.json)"
+   "summary": "Drug labeling SPL metadata + section projection (DailyMed)"
+  },
+  {
+   "face": "ema_epar",
+   "domain": "healthcare",
+   "provider": "ema",
+   "jurisdiction": "EU",
+   "summary": "EMA human EPAR identity card by-slug, or the universe index"
   },
   {
    "face": "epmc_search",
@@ -1747,11 +1768,25 @@
    "summary": "Japan 医療機能情報 NAVII facility search (厚労省 statutory publication; keyless session chain)"
   },
   {
+   "face": "merck_labtest",
+   "domain": "healthcare",
+   "provider": "merck",
+   "jurisdiction": "US",
+   "summary": "Merck Manual Professional laboratory reference ranges"
+  },
+  {
    "face": "mesh_descriptor",
    "domain": "healthcare",
    "provider": "mesh",
    "jurisdiction": "GLOBAL",
    "summary": "Term→MeSH descriptor + synonym pool (NLM lookup API)"
+  },
+  {
+   "face": "nice_guidance",
+   "domain": "healthcare",
+   "provider": "nice",
+   "jurisdiction": "GB",
+   "summary": "NICE guidance landing card, by-slug (ng/ta/cg/es/ph/sg families)"
   },
   {
    "face": "rasff_notifications",
@@ -1794,6 +1829,13 @@
    "provider": "us_npi",
    "jurisdiction": "US",
    "summary": "US NPI registry, organizational records (npiregistry v2.1; keyless)"
+  },
+  {
+   "face": "uspstf_recommendation",
+   "domain": "healthcare",
+   "provider": "uspstf",
+   "jurisdiction": "US",
+   "summary": "USPSTF graded recommendation statement, by-slug"
   },
   {
    "face": "afdb_debarred_entities",
@@ -2482,6 +2524,13 @@
    "summary": "bioRxiv/medRxiv preprint metadata window stream"
   },
   {
+   "face": "crossref_retractions",
+   "domain": "research",
+   "provider": "crossref",
+   "jurisdiction": "GLOBAL",
+   "summary": "Crossref retraction lane: DOI verdict + notice search"
+  },
+  {
    "face": "crossref_works",
    "domain": "research",
    "provider": "crossref",
@@ -2501,6 +2550,20 @@
    "provider": "doaj",
    "jurisdiction": "GLOBAL",
    "summary": "DOAJ open-access-journal article search"
+  },
+  {
+   "face": "econstor_pdf",
+   "domain": "research",
+   "provider": "econstor",
+   "jurisdiction": "GLOBAL",
+   "summary": "EconStor record + PDF pointer (OAI GetRecord + citation_pdf_url)"
+  },
+  {
+   "face": "econstor_search",
+   "domain": "research",
+   "provider": "econstor",
+   "jurisdiction": "GLOBAL",
+   "summary": "EconStor OAI-PMH harvest walker (economics working papers)"
   },
   {
    "face": "epmc_citations",

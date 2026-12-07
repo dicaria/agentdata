@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agentdata"
 # keep in sync with agentdata/__init__.py __version__ (0.1.10 split-brain lesson; 0.2.1/0.2.2 missed this spot; a trailing comment on the version line breaks site/docs-app gen/openapi.mjs whole-line regex — keep the version line a bare value)
-version = "0.3.90"
+version = "0.3.92"
 description = "AgentData MCP server + SDK — one MCP over the public dataset catalog (corpus hosted + enrichment local, keyless); stdlib-only"
 readme = "README.md"
 requires-python = ">=3.10"

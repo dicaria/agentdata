@@ -170,6 +170,69 @@ class ResearchFaces:
             query={"source": "raw", "upstream": r["params"]},
         )
 
+    def crossref_retractions(self, doi=None, *, query=None, rows=25, cursor=None,
+                             from_pub_date=None, execution=None, no_cache=None):
+        """research crossref_retractions: the retraction lane over the DOI registry
+        (filter=update-type:retraction, 82,421 notices; doi → THE DOUBLE-LINK VERDICT —
+        one GET /works/{doi}: status retracted (updated-by carries the notices) /
+        retraction_notice (this DOI IS one) / not_marked, plus the publisher's own
+        'RETRACTED:' title stamp; query → notice search over query.bibliographic, each
+        row's update_to[] pointing at the original(s); entries carry source
+        'retraction-watch' (w/ record-id) | 'publisher' verbatim — a both-sides marking
+        appears once per source; the enum-first law: type:retraction /
+        relation-type:is-retraction-of both 400, update-type is the only door)."""
+        self._research_only("crossref_retractions")
+        cache, nc = self._c._cache, self._c.no_cache if no_cache is None else bool(no_cache)
+        if doi:
+            v = research.crossref.work_retraction_status(doi, cache=cache, no_cache=nc)
+            verdict = {"retracted": "RETRACTED", "retraction_notice": "itself a retraction notice",
+                       "not_marked": "no retraction marking"}[v["status"]]
+            n_by = len(v["updated_by"])
+            rw_sources = sorted({x["source"] for x in v["updated_by"]} | {x["source"] for x in v["update_to"]})
+            result = {k: x for k, x in v.items() if k != "_meta"}
+            return self._flat_env(
+                tool="crossref_retractions",
+                input={"doi": result["doi"]},
+                reason=(f"Crossref retraction verdict for {result['doi']}: {verdict}"
+                        + (f" — {n_by} notice link(s), sources {', '.join(str(s) for s in rw_sources)}"
+                           if n_by else "")
+                        + (f"; title carries the publisher's 'RETRACTED:' stamp" if result["retracted_prefix"] else "")
+                        + (f" ({result['title'][:80]}…)" if result["title"] else "")),
+                result=result,
+                evidence=[{"quote": f"{x.get('label') or x.get('type')} by {x.get('source')}"
+                                    + (f" (record {x.get('record_id')})" if x.get("record_id") else "")
+                                    + (f", updated {x.get('updated')}" if x.get("updated") else ""),
+                           "url": f"https://doi.org/{x['doi']}"}
+                          for x in (v["updated_by"] + v["update_to"])[:5]],
+                provider_id="crossref", metas=[v["_meta"]],
+                query={"source": "raw", "upstream": {"doi": result["doi"]}},
+            )
+        r = research.crossref.retractions_raw(query, rows=rows, cursor=cursor,
+                                              from_pub_date=from_pub_date,
+                                              cache=cache, no_cache=nc)
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="crossref_retractions",
+            input={"query": query, "rows": r["params"]["rows"], "cursor": cursor,
+                   "from_pub_date": from_pub_date},
+            reason=(f"Crossref retraction notices: {result['total']:,} in the corpus"
+                    + (f", title-search '{query}'" if query else "")
+                    + (f", notices since {from_pub_date}" if from_pub_date else "")
+                    + f" — {result['count']} rows this page"
+                    + (f", top {top['title'] or '—'} retracts {top['update_to'][0]['doi']}"
+                       + f" (record {top['update_to'][0].get('record_id')})"
+                       if top and top.get("update_to") else "")
+                    + (" (cursor continuation available)" if result.get("next_cursor") else "")),
+            result=result,
+            evidence=[{"quote": f"{x['title'] or '—'} → retracts "
+                                + ", ".join(u["doi"] for u in x["update_to"][:2]),
+                       "url": f"https://doi.org/{x['doi']}"}
+                      for x in result["rows"][:5]],
+            provider_id="crossref", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
     def crossref_works(self, *, query=None, funder=None, award_number=None, rows=25,
                        offset=0, cursor=None, from_pub_date=None, to_pub_date=None,
                        execution=None, no_cache=None):
@@ -603,6 +666,76 @@ class ResearchFaces:
                       for x in result["rows"][:5]],
             provider_id="doaj", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
+        )
+
+    # —— 0.3.91 EconStor OAI pair (the economics working-paper full-text lane; booklet 752) ——
+
+    def econstor_search(self, from_date=None, until_date=None, set=None, token=None,
+                        *, execution=None, no_cache=None):
+        """research econstor_search: EconStor OAI-PMH harvest walker (ListIdentifiers, 100
+        ids/page; the ZBW economics repository — working papers the journal indexes never
+        full-texted). OAI has NO keyword query: from/until (YYYY-MM-DD) window by datestamp,
+        set restricts to a setSpec, token resumes; resumptionToken is EXCLUSIVE (dates/sets
+        riding along are refused locally — the upstream badArgument). Each row carries the
+        10419/<N> handle number, so econstor_pdf resolves the record + PDF next."""
+        self._research_only("econstor_search")
+        r = research.econstor.search_raw(from_date, until_date, set, token,
+                                         cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="econstor_search",
+            input={"from_date": from_date, "until_date": until_date, "set": set,
+                   "token": result["params"].get("resumptionToken")},
+            reason=(f"EconStor OAI: {result['count']} identifiers this page"
+                    + (f", whole list ≈ {result['complete_list_size']}"
+                       if result.get("complete_list_size") else "")
+                    + (f" [{result['params'].get('from') or '…'}→{result['params'].get('until') or '…'}]"
+                       if not result["params"].get("resumptionToken") else " (resumed)")
+                    + (f", top {top['number']} ({top['datestamp'][:10]}, {len(top['sets'])} sets)"
+                       if top else "")
+                    + ("; another page waits — pass token=resumption_token" if result["resumption_token"]
+                       else "; last page")),
+            result=result,
+            evidence=[{"quote": f"10419/{x['number']} — {x['datestamp'][:10]} · "
+                               f"{', '.join(s for s in x['sets'] if not s.startswith(('com_', 'col_'))) or '—'}",
+                       "url": x["handle"]}
+                      for x in result["rows"][:5]],
+            provider_id="econstor", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": {k: v for k, v in result["params"].items()
+                                                 if k != "resumptionToken"}},
+        )
+
+    def econstor_pdf(self, identifier=None, *, execution=None, no_cache=None):
+        """research econstor_pdf: EconStor record + PDF pointer (OAI GetRecord + the handle
+        page's citation_pdf_url, double-evidenced against the visible bitstream href). The
+        record carries THREE identifier systems verbatim (gbv-ppn / hdl.handle.net / RePEc —
+        the RePEc handle joins the economics citation graph) plus the full oai_dc card
+        (title/creators/abstract/series/publisher). identifier = oai:econstor.eu:10419/<N> |
+        10419/<N> | <N>."""
+        self._research_only("econstor_pdf")
+        r = research.econstor.pdf_raw(identifier, cache=self._c._cache,
+                                      no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rec = result["record"]
+        repec = next((i for i in (rec.get("identifier") or []) if i.startswith("RePEc:")), None)
+        return self._flat_env(
+            tool="econstor_pdf",
+            input={"identifier": identifier},
+            reason=(f"EconStor 10419/{result['number']}: '{(rec.get('title') or '—')[:70]}'"
+                    + (f", {rec.get('date') or '—'}" if rec.get("date") else "")
+                    + (f" by {', '.join((rec.get('creator') or [])[:2])}" if rec.get("creator") else "")
+                    + (f" [{next((s for s in (rec.get('type') or '').split(':') if s.strip()), '')}]"
+                       if rec.get("type") else "")
+                    + (f"; PDF {'resolved' if result['pdf_url'] else 'NOT resolved (no citation_pdf_url)'}")
+                    + (f"; RePEc {repec}" if repec else "")),
+            result=result,
+            evidence=[{"quote": f"{result['pdf_title'] or rec.get('title') or '—'} — "
+                               f"{(rec.get('description') or '—')[:160]}",
+                       "url": result["pdf_url"] or result["handle"]}],
+            provider_id="econstor", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": {"identifier": f"oai:econstor.eu:10419/{result['number']}"}},
         )
 
     def hf_papers_daily(self, *, q=None, execution=None, no_cache=None):

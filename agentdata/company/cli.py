@@ -2157,6 +2157,32 @@ def register(v, g):
                        description="Current appointments: full legal name + residential address (statutorily public in NZ, partially masked since the privacy-law change — captured verbatim) + appointment date in the register's wording. The page H1 confirms the company (name+number+status; a mismatch refuses to attribute rows). Ceased/former appointments render in a different section and stay out; find the number with nzco_companies (e.g. 104799 = Air New Zealand Limited)")
     f21.add_argument("--company-number", dest="company_number", required=True,
                      help="NZ company number, digits only (from nzco_companies rows)")
+
+    # —— 0.3.92 E30: CMS Open Payments (dictionary slot: open_payments between nzco and ror) ——
+    f_op = v.add_parser("open_payments", parents=[g()],
+                        help="CMS Open Payments: company payment panel / ownership / catalog",
+                        description="The Sunshine Act lane (realtime, local execution; keyless "
+                                    "DCAT catalog openpaymentsdata.cms.gov/data.json + direct CSVs "
+                                    "on download.cms.gov — the version dir rolls MONTHLY, every "
+                                    "fetch re-resolves through the catalog). kind=summary (default): "
+                                    "the company panel PBLCTN_SMRY_BY_AMGPO (AMGPO CMS payer entity "
+                                    "id × nature of payment × transactions × total; year=None = the "
+                                    "all-years rollup 0.8MB); kind=ownership: physicians holding an "
+                                    "interest IN the paying company (the reverse-equity edge, 2025 = "
+                                    "1.0MB; REQUIRES --payer-id/--payer — the company-view ruling, "
+                                    "recipients ride payload only); kind=catalog: the 74-dataset "
+                                    "family with current URLs. THE BULK-SCALE HONESTY: general/research "
+                                    "detail files are 9.2GB/897MB — harvest lane, pointed at not wrapped")
+    f_op.add_argument("--kind", default="summary", choices=["summary", "ownership", "catalog"],
+                      help="Lane: summary (company payment panel, default) | ownership (physician equity in the payer) | catalog (the dataset family)")
+    f_op.add_argument("--payer-id", dest="payer_id", default=None,
+                      help="CMS payer entity id (Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_ID; exact)")
+    f_op.add_argument("--payer", default=None, help="Payer name substring (case-insensitive)")
+    f_op.add_argument("--year", default=None,
+                      help="Program year (e.g. 2025; summary default = the PGYRall rollup, ownership default = newest year)")
+    f_op.add_argument("--limit", type=int, default=None,
+                      help="Row cap (summary default 500, ownership 200; the scan always runs the whole file so total_matched stays exact)")
+
     f14 = v.add_parser("ror_organizations", parents=[g()],
                       help="Research-org record (ROR v2; --query search XOR --ror-id single record)",
                       description="Research Organization Registry: query → candidates (fixed 20/page, --page walks), or ror_id → authoritative single record")
@@ -3296,6 +3322,9 @@ FLAT = {
     "nzco_companies": lambda a: {"q": a.q, "entity_types": a.entity_types,
                                  "start": a.start, "limit": a.limit},
     "nzco_directors": lambda a: {"company_number": a.company_number},
+    # 0.3.92 E30 (slot: nzco < open_payments < ror)
+    "open_payments": lambda a: {"kind": a.kind, "payer_id": a.payer_id, "payer": a.payer,
+                                "year": a.year, "limit": a.limit},
     "ror_organizations": lambda a: {"query": a.query, "ror_id": a.ror_id, "page": a.page,
                                     "all_status": a.all_status},
     # 0.3.37 RU CBR credit-organisations face (dictionary slot: ru_cbr between ror and sg)
@@ -3587,6 +3616,8 @@ COUNTRY = {
     "nz_nzx_listed": "NZ",
     "nzco_companies": "NZ",
     "nzco_directors": "NZ",
+    # 0.3.92 E30 (slot: nzco < open_payments < ror)
+    "open_payments": "US",
     "ror_organizations": "GLOBAL",
     "ru_cbr_credit_orgs": "RU",
     # 0.3.77 E20 MFN.se disclosure wire (slot: ru_cbr_credit_orgs < se_mfn_* < sg_datagovsg;

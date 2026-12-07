@@ -74,6 +74,10 @@ def register(v, g):
     f5.add_argument("--start", default=None, help="Observation window start (upstream param: cosd)")
     f5.add_argument("--end", default=None, help="Observation window end (upstream param: coed)")
 
+    f5b = v.add_parser("gdelt_lastupdate", parents=[g()],
+                       help="GDELT v2 rolling-window manifest — 3 archives, md5 + byte contract",
+                       description="GDELT v2 rolling-window manifest (realtime, local execution; lastupdate.txt, 3 lines = '<bytes> <md5> <url>'; THE MANIFEST-IS-THE-CONTRACT law: the byte count is an a-priori integrity check (a HEAD Content-Length disagreeing with the manifest = torn window) and the md5 verifies post-download; the URLs are http:// — a https-anchored regex silently drops all three; rows: export (event table) / mentions / gkg (global knowledge graph) with the YYYYMMDDHHMMSS window stamp; TTL 300s — the window rolls every 15 minutes; pointers only, the archives ride the harvest line)")
+
     f6 = v.add_parser("ilo_stat_indicator", parents=[g()],
                       help="ILOSTAT indicator for one country",
                       description="ILOSTAT indicator for one country (realtime, local execution; /data/indicator/; the format flag is the query parameter format=json — a path suffix is a 400/404; --ref-area (ISO-3) is required — the world-wide answer is orders of magnitude bigger; --time-from / --time-until are the upstream timefrom / timeto bounds — the upstream spells the upper bound 'timeto' and silently ignores 'timeuntil'; the urllib channel is the working one on this host — the curl stack answers an empty 200)")
@@ -205,6 +209,7 @@ FLAT = {
                                  "dims": a.dim, "since": a.since, "until": a.until,
                                  "lang": a.lang},
     "fred_series": lambda a: {"series": a.series, "start": a.start, "end": a.end},
+    "gdelt_lastupdate": lambda a: {},
     "ilo_stat_indicator": lambda a: {"indicator": a.indicator, "ref_area": a.ref_area,
                                      "time_from": a.time_from, "time_until": a.time_until,
                                      "sex": a.sex, "classif": a.classif, "source": a.source},
@@ -243,6 +248,7 @@ COUNTRY = {
     "ecb_fx_rates": "EU",
     "eurostat_table": "EU",
     "fred_series": "US",
+    "gdelt_lastupdate": "GLOBAL",
     "ilo_stat_indicator": "GLOBAL",
     "imf_sdmx_series": "GLOBAL",
     "oecd_sdmx_series": "GLOBAL",

@@ -273,6 +273,36 @@ class EconomyFaces:
             query={"source": "raw", "upstream": r["params"]},
         )
 
+    # ---------- 0.3.91 GDELT v2 lastupdate manifest (the global-events file lane; booklet 753) ----------
+
+    def gdelt_lastupdate(self, *, execution=None, no_cache=None):
+        """economy gdelt_lastupdate: the GDELT v2 rolling-window manifest (lastupdate.txt,
+        3 lines = "<bytes> <md5> <url>"). THE MANIFEST-IS-THE-CONTRACT law: the byte count
+        is an a-priori integrity check (a HEAD Content-Length disagreeing with the manifest
+        means a torn window) and the md5 verifies post-download; the URLs are http:// (a
+        https-anchored regex silently drops all three). Rows: export (event table) /
+        mentions / gkg (global knowledge graph), each with the YYYYMMDDHHMMSS window stamp
+        parsed to ISO. Pointers only — the quarter-hourly bulk is harvest-lane."""
+        self._economy_only("gdelt_lastupdate")
+        r = economy.gdelt.lastupdate_raw(cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="gdelt_lastupdate",
+            input={},
+            reason=(f"GDELT v2 window {result['window'] or '—'}: three manifest lines — "
+                    + ", ".join(f"{x['kind']} {x['bytes']:,}B" for x in rows)
+                    + " (md5-checked, byte-count-verified a priori); "
+                    "the 15-minute window rolls — this face returns pointers, the archives ride the harvest line"),
+            result=result,
+            evidence=[{"quote": f"{x['kind']}: {x['bytes']:,} bytes · md5 {x['md5'][:12]}… · {x['window']}",
+                       "url": x["url"]}
+                      for x in rows],
+            provider_id="gdelt", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": {"path": "/gdeltv2/lastupdate.txt"}},
+        )
+
     # ---------- WHO xMart (global) ----------
 
     def who_xmart_indicators(self, *, filter=None, top=500, skip=0, search=None,

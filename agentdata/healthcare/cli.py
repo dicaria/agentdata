@@ -88,14 +88,34 @@ def register(v, g):
                     help="Request totalCount (upstream param: countTotal; default on)")
 
     f8 = v.add_parser("dailymed_spls", parents=[g()],
-                      help="Drug labeling SPL metadata (DailyMed spls.json)",
-                      description="SPL labeling metadata: setid + title + source URL (full-text XML via the URL); manufacturer/setid filters and page/pagesize/sort pass through upstream verbatim")
+                      help="Drug labeling SPL metadata + section projection (DailyMed)",
+                      description="SPL labeling metadata: setid + title + source URL (full-text XML via the URL); manufacturer/setid filters and page/pagesize/sort pass through upstream verbatim. 0.3.92 section lane: --sections + --setid projects the SPL full-text sections off /spls/{setid}.xml (titles matched numbering-stripped case-insensitive, text flattened incl. nested subsections, 24k-char cap; default trio DRUG INTERACTIONS / DOSAGE AND ADMINISTRATION / GERIATRIC USE — the interactions question after the RxNav interaction API's retirement, booklet 750 ticket)")
     f8.add_argument("--search", default=None, help="Drug name (upstream param: drug_name; raw channel)")
     f8.add_argument("--manufacturer", default=None, help="Labeler filter (upstream param: manufacturer; e.g. Pfizer)")
     f8.add_argument("--setid", default=None, help="Exact SPL setid filter (upstream param: setid)")
     f8.add_argument("--page", type=int, default=None, help="Page number (upstream param: page)")
     f8.add_argument("--pagesize", type=int, default=None, help="Rows per page (upstream param: pagesize; silent clamp at 100 — echoed as elements_per_page)")
     f8.add_argument("--sort", default=None, help="Sort (upstream param: sort; e.g. published_date)")
+    f8.add_argument("--sections", default=None,
+                    help="SPL sections to project off the full-text XML (needs --setid): a comma list of titles (e.g. \"DRUG INTERACTIONS,GERIATRIC USE\") or the literal 'default' for the standard trio")
+
+    # —— 0.3.91 wrap batch E29 (slot: dailymed_spls < ema_epar < epmc_search);
+    #    0.3.92 E30: slug optional — omitted = the 2,365-slug universe index (offline snapshot) ——
+    f8b = v.add_parser("ema_epar", parents=[g()],
+                       help="EMA human EPAR identity card by-slug, or the universe index",
+                       description="EMA EPAR identity card (realtime, local execution; "
+                                   "/en/medicines/human/EPAR/{slug}, keyless server-rendered "
+                                   "dt/dd card). The EU-authoritative medicine identity: active "
+                                   "substance / INN, therapeutic areas (MeSH), EMA product "
+                                   "number, MAH name + address block, authorisation dates; the "
+                                   "PDF ledger (EPAR summary/overview attachments) and the EN "
+                                   "overview PDF are composed from the standard /overview/ path "
+                                   "law. 0.3.92: --slug omitted → the human-EPAR UNIVERSE INDEX "
+                                   "(2,365 slugs, sitemap-swept booklet 754, drift-free "
+                                   "re-verified 2026-12-07, offline snapshot riding the wheel). "
+                                   "The MAH name+address is the EU company anchor.")
+    f8b.add_argument("--slug", default=None,
+                     help="EPAR slug as spelled in the URL (e.g. comirnaty, keytruda); omit for the universe index")
 
     f9 = v.add_parser("epmc_search", parents=[g()],
                       help="Literature evidence (Europe PMC; --search upstream syntax)",
@@ -296,6 +316,23 @@ def register(v, g):
     f_navii.add_argument("--page", type=int, default=0,
                          help="Page, 0-BASED (upstream S2400 semantics; 20 rows/page true pagination)")
 
+    # —— 0.3.91 wrap batch E29 (slot: jp_navii_facilities < merck_labtest < mesh_descriptor) ——
+    f25b = v.add_parser("merck_labtest", parents=[g()],
+                        help="Merck Manual Professional laboratory reference ranges",
+                        description="Merck Manual Professional lab reference ranges (realtime, "
+                                    "local execution; /professional/resources/normal-laboratory-"
+                                    "values/laboratory-reference-ranges, keyless server-rendered). "
+                                    "TWO STATIC TABLES, both carried verbatim: the panels matrix "
+                                    "(26 analytes × 8 panel columns CMP/RFP/BMP/ELEC/HFPA/LPP/"
+                                    "AHP, Yes/No membership) and the therapeutic drug monitoring "
+                                    "table. HONEST-SCOPE: the per-analyte reference-range tab on "
+                                    "this page is CLIENT-SIDE lazy (the dehydrated ViewModel "
+                                    "carries exactly the two static tables — 231 cells measured, "
+                                    "no more), and the consumer /home pages are JS shells (642 "
+                                    "visible chars measured) — neither is wrapped; the "
+                                    "scope_note rides the envelope. Full Review date = the "
+                                    "editorial currency anchor.")
+
     f26 = v.add_parser("mesh_descriptor", parents=[g()],
                       help="Term→MeSH descriptor + synonym pool (NLM lookup API)",
                       description="Drug/disease term → MeSH descriptor candidates + top hit's synonym pool (controlled-vocabulary anchor)")
@@ -303,6 +340,22 @@ def register(v, g):
     f26.add_argument("--match", default="contains", choices=["contains", "exact", "startswith"],
                     help="Match mode (upstream param: match; default contains)")
     f26.add_argument("--limit", type=int, default=10, help="Candidates cap (upstream param: limit; default 10, cap 50)")
+
+    # —— 0.3.91 wrap batch E29 (slot: mesh_descriptor < nice_guidance < rasff_notifications) ——
+    f26b = v.add_parser("nice_guidance", parents=[g()],
+                        help="NICE guidance landing card, by-slug (ng/ta/cg/es/ph/sg families)",
+                        description="NICE guidance card (realtime, local execution; /guidance/"
+                                    "{id}, keyless server-rendered). Title, published/last-"
+                                    "updated dates and the CHAPTER MAP (the readable section "
+                                    "surface of the guidance — the full text is a second "
+                                    "surface, out of scope). Point-query tier: by-slug only, "
+                                    "the /guidance A-Z finder is the index and the "
+                                    "sitemap.xml is a fragment (honest-index note rides the "
+                                    "envelope; a slug outside the measured families answers "
+                                    "honest not-found). Last updated = the editorial "
+                                    "currency anchor GB clinical guidance is judged by.")
+    f26b.add_argument("--slug", required=True,
+                      help="Guidance id (e.g. ng12, ta1028, cg178, es9, ph30, sg2707)")
 
     f27 = v.add_parser("rasff_notifications", parents=[g()],
                        help="EU RASFF food-safety alert search (window backend)",
@@ -366,6 +419,24 @@ def register(v, g):
     f32.add_argument("--skip", type=int, default=0,
                      help="Rows to skip (upstream param: skip; walk to an empty page — no total echo, skip=1200 verified live)")
 
+    # —— 0.3.91 wrap batch E29 (tail: us_npi_organizations < uspstf_recommendation) ——
+    f32b = v.add_parser("uspstf_recommendation", parents=[g()],
+                        help="USPSTF graded recommendation statement, by-slug",
+                        description="USPSTF recommendation statement (realtime, local "
+                                    "execution; /uspstf/recommendation/{slug}, keyless "
+                                    "server-rendered). The GRADED SUMMARY TABLE carries "
+                                    "verbatim: Population | Recommendation | Grade (A/B/C/D/"
+                                    "I — the grade is the last token of the cell, carried as "
+                                    "written); datePublished comes off the ld+json Article "
+                                    "card; the distinct-grade set is folded into the "
+                                    "envelope. Point-query tier: by-slug only — the "
+                                    "recommendations finder is a JS app and the sitemap is a "
+                                    "fragment (double-404 honesty: a slug the index never "
+                                    "published answers upstream not-found). The grade is THE "
+                                    "screening-coverage dial.")
+    f32b.add_argument("--slug", required=True,
+                      help="Recommendation slug as spelled in the URL (e.g. skin-cancer-prevention)")
+
     # —— Wave 10 openFDA family, four faces (2026-10-28; born flat: upstream param original names only, zero sugar, zero deprecation debt) ——
 
 FLAT = {
@@ -392,7 +463,11 @@ FLAT = {
                                "page_size": a.page_size, "page_token": a.page_token,
                                "sort": a.sort, "count_total": a.count_total},
     "dailymed_spls": lambda a: {"search": a.search, "manufacturer": a.manufacturer,
-                                 "setid": a.setid, "page": a.page, "pagesize": a.pagesize, "sort": a.sort},
+                                 "setid": a.setid, "page": a.page, "pagesize": a.pagesize, "sort": a.sort,
+                                 # 0.3.92 section lane: the literal 'default' → None (the standard trio)
+                                 "sections": (None if a.sections in (None, "default") else a.sections)},
+    # 0.3.91 wrap batch E29 (slot: dailymed_spls < ema_epar < epmc_search)
+    "ema_epar": lambda a: {"slug": a.slug},
     "epmc_search": lambda a: {"search": a.search, "result_type": a.result_type,
                                 "page_size": a.page_size, "cursor_mark": a.cursor_mark, "sort": a.sort},
     "eudamed_devices_udi_di_data": lambda a: {"primary_di": a.primary_di, "page": a.page,
@@ -418,7 +493,10 @@ FLAT = {
     # 0.3.56 JP NAVII facility search (slot: gudid_devices < jp_navii_facilities < mesh_descriptor)
     "jp_navii_facilities": lambda a: {"q": a.q, "keyword_type": a.keyword_type,
                                       "pharmacy": bool(a.pharmacy), "page": a.page},
+    # 0.3.91 wrap batch E29 (slots: merck_labtest between jp_navii and mesh; nice_guidance between mesh and rasff)
+    "merck_labtest": lambda a: {},
     "mesh_descriptor": lambda a: {"label": a.label, "match": a.match, "limit": a.limit},
+    "nice_guidance": lambda a: {"slug": a.slug},
     "rasff_notifications": lambda a: {"subject": a.subject, "notification_reference": a.notification_reference,
                                       "ec_valid_date_from": a.ec_valid_date_from, "ec_valid_date_to": a.ec_valid_date_to,
                                       "page_number": a.page_number, "items_per_page": a.items_per_page},
@@ -433,6 +511,8 @@ FLAT = {
                                        "city": a.city, "state": a.state,
                                        "postal_code": a.postal_code,
                                        "limit": a.limit, "skip": a.skip},
+    # 0.3.91 wrap batch E29 (tail: us_npi_organizations < uspstf_recommendation)
+    "uspstf_recommendation": lambda a: {"slug": a.slug},
     # Wave 10 openFDA family, four faces (born flat: upstream param names passed through, no sugar keys)
 }
 
@@ -450,6 +530,8 @@ COUNTRY = {
     "ca_mdall_licence": "CA",
     "ctgov_studies": "US",
     "dailymed_spls": "US",
+    # 0.3.91 wrap batch E29 (slot: dailymed_spls < ema_epar < epmc_search)
+    "ema_epar": "EU",
     "epmc_search": "GLOBAL",
     "eudamed_devices_udi_di_data": "EU",
     "fda_crl_letters": "US",
@@ -469,7 +551,10 @@ COUNTRY = {
     "gudid_devices": "US",
     # 0.3.56 JP NAVII facility search (slot: gudid_devices < jp_navii_facilities < mesh_descriptor)
     "jp_navii_facilities": "JP",
+    # 0.3.91 wrap batch E29 (slots: merck_labtest US between jp_navii and mesh; nice_guidance GB between mesh and rasff)
+    "merck_labtest": "US",
     "mesh_descriptor": "GLOBAL",
+    "nice_guidance": "GB",
     "rasff_notifications": "EU",
     "rxnav_rxcui_atc": "US",
     "rxnav_rxcui_by_name": "US",
@@ -477,4 +562,6 @@ COUNTRY = {
     "safety_gate_report": "EU",
     # 0.3.53 US NPPES organizational face (slot: safety_gate_* < us_npi — tail)
     "us_npi_organizations": "US",
+    # 0.3.91 wrap batch E29 (tail: us_npi_organizations < uspstf_recommendation)
+    "uspstf_recommendation": "US",
 }

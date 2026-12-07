@@ -21,21 +21,45 @@ def register(v, g):
     f2.add_argument("--cursor", type=int, default=0, help="Page index (0-based)")
     f2.add_argument("--server", default="biorxiv", help="Upstream server (closed set: biorxiv|medrxiv; 0.3.88 E28)")
 
-    f3 = v.add_parser("crossref_works", parents=[g()],
-                      help="Crossref works search with funder bridge",
-                      description="Crossref works search with funder bridge (realtime, local execution; query full-text × funder DOI (filter=funder:) × award_number (filter=award.number:, requires --funder) × from/to publication window combine AND; award numbers live only inside rows' funders[].award — select cannot fetch them (probe: select-not-available); offset+rows ≤ 10,000 documented upstream wall — deep paging switches to --cursor, the official deep-pager channel (0.2.9 audit)")
-    f3.add_argument("--query", default=None, help="Full-text query")
-    f3.add_argument("--funder", default=None, help="Funder DOI (e.g. 10.13039/100000001 = NSF)")
-    f3.add_argument("--award-number", dest="award_number", default=None,
-                    help="Award/grant number (requires --funder)")
-    f3.add_argument("--from-pub-date", dest="from_pub_date", default=None,
-                    help="Publication window start YYYY-MM-DD (upstream filter: from-pub-date; 0.2.9 audit)")
-    f3.add_argument("--to-pub-date", dest="to_pub_date", default=None,
-                    help="Publication window end YYYY-MM-DD (upstream filter: until-pub-date; 0.2.9 audit)")
-    f3.add_argument("--rows", type=int, default=25, help="Rows (upstream param: rows; 1-100 politeness, upstream doc cap 1000)")
-    f3.add_argument("--offset", type=int, default=0, help="Result offset (offset+rows ≤ 10,000; mutually exclusive with --cursor)")
+    # —— 0.3.92 E30: the retraction lane (slot: crossref_retractions < crossref_works) ——
+    f3 = v.add_parser("crossref_retractions", parents=[g()],
+                      help="Crossref retraction lane: DOI verdict + notice search",
+                      description="Retraction checking over the DOI registry (realtime, local "
+                                  "execution; filter=update-type:retraction, 82,421 notices "
+                                  "2026-12-07). --doi → THE DOUBLE-LINK VERDICT: one GET "
+                                  "/works/{doi} answers status retracted (updated-by carries the "
+                                  "notices) / retraction_notice (this DOI IS one) / not_marked, "
+                                  "plus the publisher's 'RETRACTED:' title stamp; entries carry "
+                                  "source retraction-watch (w/ record-id) | publisher verbatim. "
+                                  "--query → notice search (query.bibliographic), each row's "
+                                  "update_to[] pointing at the original work(s); a bare call "
+                                  "browses newest notices. THE ENUM-FIRST LAW: type:retraction "
+                                  "and relation-type:is-retraction-of both 400 — update-type is "
+                                  "the only door (booklet 756)")
+    f3.add_argument("--doi", default=None,
+                    help="The work to check (e.g. 10.1177/1758835919874651) — verdict mode")
+    f3.add_argument("--query", default=None, help="Title-shaped search over retraction notices")
+    f3.add_argument("--rows", type=int, default=25, help="Notice rows (1-100)")
     f3.add_argument("--cursor", default=None,
-                    help="Deep-pager cursor ('*' for first page, then feed next_cursor; bypasses the 10,000 offset wall; 0.2.9 audit)")
+                    help="Deep-pager cursor ('*' first page, then next_cursor; bypasses the 10,000 wall)")
+    f3.add_argument("--from-pub-date", dest="from_pub_date", default=None,
+                    help="Notice window start YYYY-MM-DD (upstream filter: from-pub-date)")
+
+    f3b = v.add_parser("crossref_works", parents=[g()],
+                       help="Crossref works search with funder bridge",
+                       description="Crossref works search with funder bridge (realtime, local execution; query full-text × funder DOI (filter=funder:) × award_number (filter=award.number:, requires --funder) × from/to publication window combine AND; award numbers live only inside rows' funders[].award — select cannot fetch them (probe: select-not-available); offset+rows ≤ 10,000 documented upstream wall — deep paging switches to --cursor, the official deep-pager channel (0.2.9 audit)")
+    f3b.add_argument("--query", default=None, help="Full-text query")
+    f3b.add_argument("--funder", default=None, help="Funder DOI (e.g. 10.13039/100000001 = NSF)")
+    f3b.add_argument("--award-number", dest="award_number", default=None,
+                     help="Award/grant number (requires --funder)")
+    f3b.add_argument("--from-pub-date", dest="from_pub_date", default=None,
+                     help="Publication window start YYYY-MM-DD (upstream filter: from-pub-date; 0.2.9 audit)")
+    f3b.add_argument("--to-pub-date", dest="to_pub_date", default=None,
+                     help="Publication window end YYYY-MM-DD (upstream filter: until-pub-date; 0.2.9 audit)")
+    f3b.add_argument("--rows", type=int, default=25, help="Rows (upstream param: rows; 1-100 politeness, upstream doc cap 1000)")
+    f3b.add_argument("--offset", type=int, default=0, help="Result offset (offset+rows ≤ 10,000; mutually exclusive with --cursor)")
+    f3b.add_argument("--cursor", default=None,
+                     help="Deep-pager cursor ('*' for first page, then feed next_cursor; bypasses the 10,000 offset wall; 0.2.9 audit)")
 
     f4 = v.add_parser("datacite_dois", parents=[g()],
                       help="DataCite DOI metadata search (datasets/software/preprints)",
@@ -52,6 +76,22 @@ def register(v, g):
     f5.add_argument("--page-size", dest="page_size", type=int, default=25,
                     help="Results per page (upstream param: pageSize; 1-50 — a requested 101 is silently served as 50)")
     f5.add_argument("--page", type=int, default=1, help="Page number (upstream param: page; 1-based)")
+
+    f5a = v.add_parser("econstor_pdf", parents=[g()],
+                       help="EconStor record + PDF pointer (OAI GetRecord + citation_pdf_url)",
+                       description="EconStor record + PDF pointer (realtime, local execution; OAI GetRecord then the handle page's citation_pdf_url meta — double-evidenced against the visible bitstream href; the record carries THREE identifier systems verbatim (gbv-ppn / hdl.handle.net / RePEc — the RePEc handle joins the economics citation graph) plus title/creators/abstract/series/publisher; identifier = oai:econstor.eu:10419/<N> | 10419/<N> | <N>; robots bans only the DSpace UI search paths, /oai/ and /handle/ are open)")
+    f5a.add_argument("--identifier", required=True,
+                     help="EconStor OAI id / handle / bare number (e.g. 10419/73976)")
+
+    f5b = v.add_parser("econstor_search", parents=[g()],
+                       help="EconStor OAI-PMH harvest walker (economics working papers)",
+                       description="EconStor OAI-PMH harvest walker (realtime, local execution; ListIdentifiers, 100 ids/page; the ZBW economics repository — OAI has NO keyword query: --from/--until (YYYY-MM-DD) window by datestamp, --set restricts to a setSpec, --token resumes a previous page; resumptionToken is EXCLUSIVE — any date/set riding along is refused locally (the upstream badArgument); each row carries the 10419/<N> handle number for econstor_pdf)")
+    f5b.add_argument("--from", dest="from_date", default=None,
+                     help="Window start by datestamp (upstream param: from; YYYY-MM-DD)")
+    f5b.add_argument("--until", dest="until_date", default=None,
+                     help="Window end by datestamp (upstream param: until; YYYY-MM-DD)")
+    f5b.add_argument("--set", default=None, help="setSpec restriction (e.g. open_access, ddc:330, doc-type:workingPaper)")
+    f5b.add_argument("--token", default=None, help="resumptionToken from the previous page (EXCLUSIVE — omit dates/sets)")
 
     f6 = v.add_parser("epmc_citations", parents=[g()],
                       help="Europe PMC citing list for one record",
@@ -184,11 +224,17 @@ FLAT = {
     "ar5iv_fulltext_html": lambda a: {"arxiv_id": a.arxiv_id},
     "biorxiv_details": lambda a: {"from_date": a.from_date, "to_date": a.to_date,
                                   "cursor": a.cursor, "server": a.server},
+    # 0.3.92 E30 (slot: crossref_retractions < crossref_works)
+    "crossref_retractions": lambda a: {"doi": a.doi, "query": a.query, "rows": a.rows,
+                                       "cursor": a.cursor, "from_pub_date": a.from_pub_date},
     "crossref_works": lambda a: {"query": a.query, "funder": a.funder, "award_number": a.award_number,
                                  "rows": a.rows, "offset": a.offset, "cursor": a.cursor,
                                  "from_pub_date": a.from_pub_date, "to_pub_date": a.to_pub_date},
     "datacite_dois": lambda a: {"query": a.query, "page_size": a.page_size, "page": a.page},
     "doaj_articles": lambda a: {"query": a.query, "page_size": a.page_size, "page": a.page},
+    "econstor_pdf": lambda a: {"identifier": a.identifier},
+    "econstor_search": lambda a: {"from_date": a.from_date, "until_date": a.until_date,
+                                   "set": a.set, "token": a.token},
     "epmc_citations": lambda a: {"id": a.id, "page_size": a.page_size, "offset": a.offset},
     "epmc_fulltext": lambda a: {"pmcid": a.pmcid},
     "epmc_literature": lambda a: {"query": a.query, "result_type": a.result_type,
@@ -224,9 +270,13 @@ FLAT = {
 COUNTRY = {
     "ar5iv_fulltext_html": "GLOBAL",
     "biorxiv_details": "GLOBAL",
+    # 0.3.92 E30 (slot: crossref_retractions < crossref_works)
+    "crossref_retractions": "GLOBAL",
     "crossref_works": "GLOBAL",
     "datacite_dois": "GLOBAL",
     "doaj_articles": "GLOBAL",
+    "econstor_pdf": "GLOBAL",
+    "econstor_search": "GLOBAL",
     "epmc_citations": "GLOBAL",
     "epmc_fulltext": "GLOBAL",
     "epmc_literature": "GLOBAL",

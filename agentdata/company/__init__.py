@@ -9,7 +9,7 @@ from . import (at_wiener, au_asx, br_bacen, br_bndes, ca_cse, ca_osb, ca_tmx, cf
                fr_recherche, fr_regafi, fts, gb_fca, gb_lse, gg_gfsc, gleif, hk_hkex, hk_hkexdi, hk_sfc, ie_cbi, in_sebi_intm, it_borsa,
                je_jfsc, jp_fsa, jp_jplatpat, jp_jpx, kr_hometax, kr_kipris, kr_krx, kz_gbd_ul, lacity, lu_luxse,
                nasdaq_nordic, nl_afm,
-               no_brreg, no_ssr, nyc_dcwp, nz_nzx, nzco, ror, ru_cbr_credit, se_fi, se_mfn, sg_datagovsg, sg_sgx, ted, tr_bddk,
+               no_brreg, no_ssr, nyc_dcwp, nz_nzx, nzco, open_payments, ror, ru_cbr_credit, se_fi, se_mfn, sg_datagovsg, sg_sgx, ted, tr_bddk,
                tr_kap, tr_spk_borsa, tw_mops, tw_tpex_openapi, tw_twse, tw_twse_openapi,
                tx_tdlr, uk_fca, usaspending, vies, wa_doh)
 # 0.3.43 rider: jp_fsa was missing from this eager-import list (0.3.42) — the attribute only
@@ -187,3 +187,7 @@ from . import (at_wiener, au_asx, br_bacen, br_bndes, ca_cse, ca_osb, ca_tmx, cf
 # PAGE-N-IS-ZERO-BASED LAW: sitemap segment starts at 0, SDK --page 1-based; security total
 # is PER PAGE (20,000/page cap upstream, walking 306k rows would be ~38 MB/sweep). Slugs are
 # upstream camelCase squeezes (GoldmaSachIntBk) — carried verbatim, never re-derived.
+# 0.3.92 E30: open_payments added in alphabetical slot (nzco < open_payments < ror) — CMS
+# Open Payments (Sunshine Act): DCAT catalog + direct CSVs, two small company-view files
+# wrapped (BY_AMGPO panel 0.8MB + ownership 1.0MB), the GB-scale detail lanes honestly
+# pointed at the harvest route instead (company-view ruling: recipients ride payload only).

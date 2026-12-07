@@ -69,6 +69,11 @@ def resolve_execution(requested=None) -> str:
 
 def enrich_source(provider_id: str, execution: str, *metas) -> dict:
     metas = [m for m in metas if m]
+    if not metas:
+        # the offline-snapshot lane (0.3.92 ema_epar universe): no fetch rode the call —
+        # the snapshot date rides the face's query.source, observed_at stays honestly None
+        return {"provider": provider_id, "execution": execution,
+                "from_cache": False, "observed_at": None}
     from_cache = bool(metas) and all(m.get("from_cache") for m in metas)
     last = metas[-1]
     if from_cache:

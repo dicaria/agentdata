@@ -7354,3 +7354,86 @@ class CompanyFaces:
             query={"source": "live", "upstream": {"api": f"/security/{result['isin']}/{result['security_id']}",
                                                   "params": "none (path-keyed page)"}},
         )
+
+    # —— 0.3.92 E30: CMS Open Payments — the Sunshine-Act payment lane (healthcare-payments
+    #    booklet; company-view ruling ①: company-keyed, recipients ride payload only) ——
+
+    def open_payments(self, *, kind="summary", payer_id=None, payer=None, year=None,
+                      limit=None, execution=None, no_cache=None):
+        """company open_payments: CMS Open Payments (the Sunshine Act) — kind=summary
+        (default): the company payment panel off PBLCTN_SMRY_BY_AMGPO (AMGPO id × nature
+        of payment × transactions × total; year None = the all-years rollup, 0.8 MB —
+        payer_id (CMS payer entity id) exact or payer (name substring) filters and
+        aggregates); kind=ownership: the REVERSE-EQUITY detail (physicians holding an
+        interest in the paying company, 2025 = 1.0 MB — REQUIRES a payer filter, the
+        company-view ruling); kind=catalog: the 74-dataset family read with current
+        download URLs (the version dir rolls monthly). The general/research detail files
+        are 9.2 GB / 897 MB bulk — harvest lane, honestly pointed at, not wrapped."""
+        self._co_only("open_payments")
+        k = str(kind or "summary").strip().lower()
+        if k not in ("summary", "ownership", "catalog"):
+            raise SdkError("usage_error", provider="open_payments",
+                           detail=f"kind must be summary | ownership | catalog, got {kind!r}")
+        cache, nc = self._c._cache, self._c.no_cache if no_cache is None else bool(no_cache)
+        if k == "catalog":
+            n = min(max(1, int(limit or 74)), 200)
+            r = company.open_payments.catalog_raw(cache=cache, no_cache=nc)
+            result = {k2: x for k2, x in r.items() if k2 != "_meta"}
+            result["rows"] = result["rows"][:n]
+            result["count_shown"] = len(result["rows"])
+            gen = [x for x in result["rows"] if x["kind"] == "general"]
+            return self._flat_env(
+                tool="open_payments",
+                input={"kind": "catalog", "limit": n},
+                reason=(f"Open Payments catalog: {result['count']} datasets, current version "
+                        f"dir {result['version_dir']} (rolls monthly — never hardcode); "
+                        f"{len(gen)} general detail files are GB-scale bulk (2025 = 9.2 GB) — "
+                        "harvest lane, the face serves summary + ownership"),
+                result=result,
+                evidence=[{"quote": f"{x['title']} [{x['kind']} {x['year'] or '—'}]", "url": x["url"]}
+                          for x in result["rows"][:5]],
+                provider_id="open_payments", metas=[r["_meta"]],
+                query={"source": "raw", "upstream": {"data.json": "catalog"}},
+            )
+        if k == "ownership":
+            n = min(max(1, int(limit or 200)), 2000)
+            r = company.open_payments.ownership_raw(payer_id=payer_id, payer=payer,
+                                                    year=year, limit=n,
+                                                    cache=cache, no_cache=nc)
+        else:
+            n = min(max(1, int(limit or 500)), 2000)
+            r = company.open_payments.summary_raw(payer_id=payer_id, payer=payer,
+                                                  year=year, limit=n,
+                                                  cache=cache, no_cache=nc)
+        result = {k2: x for k2, x in r.items() if k2 not in ("_meta", "_metas")}
+        if result["kind"] == "summary_amgpo":
+            agg = result.get("aggregate")
+            reason = (f"Open Payments panel (program year {result['year']}): "
+                      + (f"{result['total_matched']} nature row(s) for the payer, "
+                         f"{agg['transactions']:,} transactions, ${agg['total_amount']:,.2f} total"
+                         if agg else f"{result['total_matched']} company×nature rows in the panel")
+                      + f" — {len(result['rows'])} shown (of {result['rows_scanned']} scanned)")
+        else:
+            reason = (f"Open Payments ownership (program year {result['year']}): "
+                      f"{result['total_matched']} physician-interest record(s) in the payer, "
+                      f"{len(result['rows'])} shown — recipients ride the payload only "
+                      "(the company-view ruling)")
+        first = (result["rows"] or [None])[0]
+        if first and result["kind"] == "summary_amgpo":
+            quote = f"{first['name']} — nature {first['nature_code']}: {first['transactions']:,} × ${first['total_amount']:,.2f}"
+        elif first:
+            quote = (f"{first['Physician_Last_Name'] or '—'} (NPI {first['Physician_NPI']}) holds "
+                     f"${first['Total_Amount_Invested_USDollars'] or '—'} in "
+                     f"{first['Applicable_Manufacturer_or_Applicable_GPO_Making_Payment_Name']}")
+        else:
+            quote = "zero rows matched"
+        return self._flat_env(
+            tool="open_payments",
+            input={"kind": result["kind"], "payer_id": payer_id, "payer": payer,
+                   "year": result["year"], "limit": result["limit_applied"]},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": quote, "url": "https://openpaymentsdata.cms.gov/"}],
+            provider_id="open_payments", metas=r["_metas"],
+            query={"source": "raw", "upstream": result["params"]},
+        )
