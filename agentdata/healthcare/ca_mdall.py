@@ -43,16 +43,28 @@ provider = {
 }
 
 # —— HTML dossier anchors (server-rendered WET page; regex parse — the same style as the ungm row family) ——
+# 0.3.97 census fix: the dossier page family is BILINGUAL (lang=eng|fra) — identical WET shapes,
+# translated label vocabulary. Both map to the same canonical fields (the old parse knew only the
+# English labels, so every lang=fra page parsed as empty → a bogus upstream_not_found).
+_LABELS = {
+    "Licence No.:": "licence_no",                                "Numéro de l'homologation:": "licence_no",
+    "Licence name:": "licence_name",                             "Nom de l'homologation:": "licence_name",
+    "Type:": "licence_type",                                     # Type: is untranslated on the page
+    "Device class:": "device_class",                             "Classe de l'instrument:": "device_class",
+    "Device first issue date:": "first_issue_date",
+    "Première date de délivrance de l'instrument:": "first_issue_date",
+}
 _TAGWS = re.compile(r"<[^>]+>|\s+")
-_MFG = re.compile(r"<h2>Manufacturer</h2>\s*<span\s*>(.*?)</span>", re.S)
+_MFG = re.compile(r"<h2>(?:Manufacturer|Fabricant)</h2>\s*<span\s*>(.*?)</span>", re.S)
 _EM_ADDR = re.compile(r"<em>\s*<span[^>]*>(.*?)</span>\s*</em>", re.S)
-_COMPANY_ID = re.compile(r'Company ID:</span></strong>\s*<span\s*>(.*?)</span>', re.S)
-_LABELLED = re.compile(r'<span\s*>(Licence No\.:|Type:|Device class:|Device first issue date:|Licence name:)</span>\s*(?:</strong>)?\s*<span\s*>(.*?)</span>', re.S)
+_COMPANY_ID = re.compile(r'(?:Company ID|Identificateur de l\'entreprise):</span></strong>\s*<span\s*>(.*?)</span>', re.S)
+_LABELLED = re.compile(r'<span\s*>(' + "|".join(re.escape(x) for x in _LABELS) +
+                       r')</span>\s*(?:</strong>)?\s*<span\s*>(.*?)</span>', re.S)
 # the Licence No. pair sits in its own h3 (no </strong> after it) — a second pattern for that shape:
-_LICNO_H3 = re.compile(r'<h3><span\s*>Licence No\.:</span>\s*<span\s*>(.*?)</span>\s*</h3>', re.S)
+_LICNO_H3 = re.compile(r'<h3><span\s*>(?:Licence No\.|Numéro de l\'homologation):</span>\s*<span\s*>(.*?)</span>\s*</h3>', re.S)
 _DEVICE_NAME = re.compile(r'<th id="namedev(\d+)"[^>]*>(.*?)</th>', re.S)
 _DEVICE_ID = re.compile(r'<td headers="datedev(\d+) namedev\d+ idname">(.*?)</td>', re.S)
-_NO_RESULT = re.compile(r'Licence No\.:')  # absence of this marker = the empty page
+_NO_RESULT = re.compile(r"Licence No\.|Numéro de l'homologation")  # either language's marker = the page carries a dossier
 
 
 def _txt(x):
@@ -64,28 +76,33 @@ def licence_from_upstream(html, licence_id):
     """LIMH information page HTML → the licence dossier (pure function, offline-testable).
 
     The labelled pairs come in two shapes (Licence No. lives in an h3; the rest after a </strong>) —
-    both shapes are collected; device identifiers are flattened with their group device name."""
-    if not _NO_RESULT.search(html or ""):
+    both shapes are collected; device identifiers are flattened with their group device name.
+    The page is unescaped FIRST so the bilingual label vocabulary (with its accented apostrophe
+    entities) matches as natural text."""
+    from html import unescape as _unescape
+    page = _unescape(html or "")
+    if not _NO_RESULT.search(page):
         return None  # the 200 empty page = no such licence at this type
-    fields = dict(_LABELLED.findall(html))
-    lic = _LICNO_H3.search(html)
+    fields = {_LABELS[m]: _txt(v) for m, v in _LABELLED.findall(page)}
+    lic = _LICNO_H3.search(page)
     if lic:
-        fields["Licence No.:"] = lic.group(1)
-    names = {int(i): _txt(x) for i, x in _DEVICE_NAME.findall(html)}
+        fields["licence_no"] = _txt(lic.group(1)) or fields.get("licence_no")
+    names = {int(i): _txt(x) for i, x in _DEVICE_NAME.findall(page)}
     # each identifier row names its device group via the headers attribute (datedevN namedevN idname) — the group index is the join
     identifiers = [{"device_name": names.get(int(g)), "device_identifier": _txt(x)}
-                   for g, x in _DEVICE_ID.findall(html)]
+                   for g, x in _DEVICE_ID.findall(page)]
+    mfg = _MFG.search(page)
     return {
         "licence_id": str(licence_id),
-        "licence_no": _txt(fields.get("Licence No.:")),
-        "licence_name": _txt(fields.get("Licence name:")),
-        "licence_type": _txt(fields.get("Type:")),               # e.g. Device Family
-        "device_class": _txt(fields.get("Device class:")),
-        "first_issue_date": _txt(fields.get("Device first issue date:")),
-        "manufacturer": None if not _MFG.search(html) else {
-            "name": _txt(_MFG.search(html).group(1)),
-            "address": [_txt(x) for x in _EM_ADDR.findall(html) if _txt(x)],
-            "company_id": _txt(_COMPANY_ID.search(html).group(1)) if _COMPANY_ID.search(html) else None,
+        "licence_no": fields.get("licence_no"),
+        "licence_name": fields.get("licence_name"),
+        "licence_type": fields.get("licence_type"),               # e.g. Device Family
+        "device_class": fields.get("device_class"),
+        "first_issue_date": fields.get("first_issue_date"),
+        "manufacturer": None if not mfg else {
+            "name": _txt(mfg.group(1)),
+            "address": [_txt(x) for x in _EM_ADDR.findall(page) if _txt(x)],
+            "company_id": _txt(_COMPANY_ID.search(page).group(1)) if _COMPANY_ID.search(page) else None,
         },
         "device_identifiers": identifiers,
         "device_names": [n for n in names.values() if n],

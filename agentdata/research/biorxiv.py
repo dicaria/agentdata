@@ -35,6 +35,9 @@ def _detail_row(c):
     return {
         "doi": c.get("doi"), "title": c.get("title"), "category": c.get("category"),
         "date": c.get("date"), "version": c.get("version"),
+        # 0.3.93: the abstract rides verbatim (upstream carries it per record; measured
+        # 2026-12-07: 1,252-1,702 chars on a live page) — the preprint's payload, not an extra
+        "abstract": c.get("abstract"),
         "authors": c.get("authors"),  # semicolon-joined string (upstream verbatim)
         "author_corresponding": c.get("author_corresponding"),
         "author_corresponding_institution": c.get("author_corresponding_institution"),
@@ -44,11 +47,15 @@ def _detail_row(c):
 
 def details_raw(from_date, to_date, *, cursor=0, server="biorxiv", cache=None, no_cache=False):
     """→ {total, count, rows, has_more, params, _meta}; /details/{server}/{from}/{to}/{cursor} direct.
-    from_date/to_date required (YYYY-MM-DD interval); cursor=page index (0-based, upstream also
-    accepts 1 in practice); server closed set biorxiv|medrxiv (0.3.88 E28 parameter expansion —
-    the same endpoint serves both preprint servers); total=total papers in the interval (string
-    normalized to int); upstream does not echo the page size — has_more judges the boundary
-    conservatively (a non-empty page may not be the end; an empty page certainly is).
+    from_date/to_date required (YYYY-MM-DD interval); server closed set biorxiv|medrxiv
+    (0.3.88 E28 parameter expansion — the same endpoint serves both preprint servers);
+    total=total papers in the interval (string normalized to int); upstream does not echo the
+    page size — has_more judges the boundary conservatively (a non-empty page may not be the
+    end; an empty page certainly is).
+    THE ROW-OFFSET CURSOR LAW (census 2026-12-07, raw-probed): the {cursor} segment is a ROW
+    START OFFSET, not a page index — cursor=1 returns the page-1 list shifted by exactly one
+    row, cursor=30 skips 30 rows into a disjoint set. Page through with cursor += count of
+    the previous page (30), not cursor += 1.
     NOTE (2026-12-04): api.biorxiv.org answered 500 on BOTH servers during the E28 triage window
     (upstream outage — the same endpoint the existing biorxiv_details face rides; their own probe
     the same day got 200). A 500 here is transient-unavailable, not a wall."""
@@ -66,7 +73,7 @@ def details_raw(from_date, to_date, *, cursor=0, server="biorxiv", cache=None, n
                        detail="biorxiv_details requires from_date and to_date (YYYY-MM-DD interval)")
     cur = int(cursor)
     if cur < 0:
-        raise SdkError("usage_error", provider="biorxiv", detail="cursor must be ≥0 (page index)")
+        raise SdkError("usage_error", provider="biorxiv", detail="cursor must be ≥0 (row start offset)")
     params = {"server": sv, "from_date": fd, "to_date": td, "cursor": cur}
     r = call_provider(provider, "details", params, cache=cache, no_cache=no_cache)
     data = r["data"] or {}

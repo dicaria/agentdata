@@ -81,24 +81,28 @@ def register(v, g):
                       description="United Nations Global Marketplace contract awards (www.ungm.org public "
                                   "search, keyless): ~50k awards across the UN-agency buyer universe "
                                   "(UNDP/UNFPA/ILO/UNOPS...) × global vendors — each row is award id + "
-                                  "title/vendor/award date/agency/reference/supplier country. supplier/title/"
-                                  "reference/award_from/award_to/countries/agencies/unspscs are upstream "
-                                  "verbatim; page_index (1-based) and page_size (1-100, site default 15) "
-                                  "page through; newest first by default (sort_field=AwardDate, "
-                                  "sort_ascending=false). The ASP.NET anti-forgery session pairing is "
+                                  "title/vendor/award date/agency/reference/supplier country. Census "
+                                  "2026-12-07: the text/facet filter axis is DEAD upstream — supplier/"
+                                  "title/reference/countries/agencies are echoed but match NOTHING anymore "
+                                  "(own-row values, common words, ISO3 codes and agency names all return 0 "
+                                  "rows; an ignored field would return the baseline page instead); only the "
+                                  "award_from/award_to date window, sort_ascending and page_index paging "
+                                  "still filter/sort. page_size is a hard wall now (only 15 verified live; "
+                                  "25 and 50 draw a bare 400) and sort_field only has AwardDate verified "
+                                  "(Supplier draws a bare 500). The ASP.NET anti-forgery session pairing is "
                                   "handled internally (15-minute reuse, auto re-bootstrap on expiry)")
-    f6.add_argument("--supplier", default=None, help="Vendor name filter (upstream param: Supplier; e.g. DELTA)")
-    f6.add_argument("--title", default=None, help="Title text filter (upstream param: Title)")
-    f6.add_argument("--reference", default=None, help="Reference filter (upstream param: Reference; e.g. rfx_11130_ROAP)")
-    f6.add_argument("--award-from", default=None, help="Award date window start (upstream param: AwardFrom; site picker format dd-MMM-yyyy)")
-    f6.add_argument("--award-to", default=None, help="Award date window end (upstream param: AwardTo)")
-    f6.add_argument("--countries", nargs="+", default=None, help="Project-country filter list (upstream param: Countries[])")
-    f6.add_argument("--agencies", nargs="+", default=None, help="UN-agency filter list (upstream param: Agencies[]; e.g. UNDP ILO)")
-    f6.add_argument("--unspscs", nargs="+", default=None, help="UNSPSC code filter list (upstream param: UNSPSCs[])")
-    f6.add_argument("--page-index", type=int, default=1, help="Page number (upstream param: PageIndex, 1-based)")
-    f6.add_argument("--page-size", type=int, default=15, help="Page size (upstream param: PageSize; 1-100 politeness cap, site default 15)")
-    f6.add_argument("--sort-field", default="AwardDate", help="Sort field (upstream param: SortField; default AwardDate — never empty: null makes the upstream 500)")
-    f6.add_argument("--sort-ascending", action="store_true", help="Sort ascending (upstream param: SortAscending; default false = newest first)")
+    f6.add_argument("--supplier", default=None, help="Vendor name filter (upstream param: Supplier) — DEAD upstream: own-row vendor exact and prefix forms both return 0 rows (census 2026-12-07); kept for wire fidelity")
+    f6.add_argument("--title", default=None, help="Title text filter (upstream param: Title) — DEAD upstream: even single common words from live award titles return 0 rows (census 2026-12-07); kept for wire fidelity")
+    f6.add_argument("--reference", default=None, help="Reference filter (upstream param: Reference) — DEAD upstream: the row's own rfx id and unprefixed/numeric forms all return 0 rows (census 2026-12-07); kept for wire fidelity")
+    f6.add_argument("--award-from", default=None, help="Award date window start (upstream param: AwardFrom; site picker format dd-MMM-yyyy; verified live 2026-12-07)")
+    f6.add_argument("--award-to", default=None, help="Award date window end (upstream param: AwardTo; verified live 2026-12-07 — the bound is EXCLUSIVE: the boundary date's own awards drop out)")
+    f6.add_argument("--countries", nargs="+", default=None, help="Project-country filter list (upstream param: Countries[]) — DEAD upstream: the row's own country name and ISO3 forms both return 0 rows (census 2026-12-07); kept for wire fidelity")
+    f6.add_argument("--agencies", nargs="+", default=None, help="UN-agency filter list (upstream param: Agencies[]) — DEAD upstream: own-row agency and other agency names (ILO/UNDP) return 0 rows (census 2026-12-07); kept for wire fidelity")
+    f6.add_argument("--unspscs", nargs="+", default=None, help="UNSPSC code filter list (upstream param: UNSPSCs[]) — UNSEEDED in the census (no unspsc on award rows); all five sibling facet slots are dead, treat as dead until re-proven")
+    f6.add_argument("--page-index", type=int, default=1, help="Page number (upstream param: PageIndex, 1-based; verified live 2026-12-07)")
+    f6.add_argument("--page-size", type=int, default=15, help="Page size (upstream param: PageSize) — HARD WALL now: only the default 15 is verified live, 25 and 50 draw a bare upstream 400 (census 2026-12-07; the old 1-100 politeness range is gone)")
+    f6.add_argument("--sort-field", default="AwardDate", help="Sort field (upstream param: SortField; default AwardDate — never empty: null makes the upstream 500; only AwardDate verified live now, Supplier draws a bare 500, census 2026-12-07)")
+    f6.add_argument("--sort-ascending", action="store_true", help="Sort ascending (upstream param: SortAscending; default false = newest first; verified live 2026-12-07 — ascending flips to the oldest awards)")
 
     f7 = v.add_parser("wb_procnotices", parents=[g()],
                       help="World Bank procurement notices (keyless)",

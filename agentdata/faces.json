@@ -1,20 +1,21 @@
 {
- "sdk_version": "0.3.92",
- "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider).",
+ "sdk_version": "0.3.102",
+ "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider). License = the redistribution tier of the upstream data (free-with-attribution notes carry the required attribution line; a face without the key is not yet audited — see license-tier-audit booklet).",
  "counts": {
-  "faces": 391,
+  "faces": 409,
   "domains": 9,
   "by_domain": {
-   "company": 195,
-   "economy": 19,
-   "esg": 8,
+   "company": 197,
+   "economy": 24,
+   "esg": 12,
    "healthcare": 38,
    "legal": 89,
    "procurement": 7,
-   "research": 22,
-   "security": 4,
+   "research": 26,
+   "security": 7,
    "transportation": 9
-  }
+  },
+  "license": 18
  },
  "faces": [
   {
@@ -641,6 +642,13 @@
    "summary": "LEI→ultimate parent (GLEIF dedicated endpoint)"
   },
   {
+   "face": "greenhouse_jobs",
+   "domain": "company",
+   "provider": "greenhouse",
+   "jurisdiction": "GLOBAL",
+   "summary": "A company's public Greenhouse job board (boards-api.greenhouse.io; keyless; whole board one call)"
+  },
+  {
    "face": "hk_hkex_securities",
    "domain": "company",
    "provider": "hk_hkex",
@@ -807,6 +815,13 @@
    "provider": "lacity",
    "jurisdiction": "US",
    "summary": "LA Office of Finance active-business tax registrations (data.lacity.org Socrata 6rrh-rzua; keyless)"
+  },
+  {
+   "face": "lever_postings",
+   "domain": "company",
+   "provider": "lever",
+   "jurisdiction": "GLOBAL",
+   "summary": "A company's public Lever posting list (api.lever.co; keyless; whole list one call)"
   },
   {
    "face": "lu_luxse_indices",
@@ -1383,6 +1398,16 @@
    "summary": "Washington DoH health-care provider credentials (data.wa.gov Socrata qxh8-f4bd; keyless)"
   },
   {
+   "face": "abs_sdmx",
+   "domain": "economy",
+   "provider": "abs",
+   "jurisdiction": "AU",
+   "summary": "ABS (Australia) SDMX dataflow catalogue — every series family, one payload",
+   "license": "cc-by-4.0",
+   "license_note": "ABS content is Creative Commons Attribution 4.0 International per the ABS website terms (attribution required); the dataflow catalogue is ABS-authored stub metadata",
+   "license_evidence": "www.abs.gov.au/website-privacy-copyright-and-disclaimer verbatim fetched 2026-12-08 (tmp/probe-economy-0398/, browser-UA lane — the terms page 404s the honest UA): 'Creative Commons Attribution 4.0 International licence'"
+  },
+  {
    "face": "bis_sdmx_series",
    "domain": "economy",
    "provider": "bis",
@@ -1397,6 +1422,16 @@
    "summary": "BLS v2 series observations — up to 25 series x 10 years"
   },
   {
+   "face": "cbs_odata",
+   "domain": "economy",
+   "provider": "cbs",
+   "jurisdiction": "NL",
+   "summary": "CBS (Statistics Netherlands) StatLine OData table — card or $top head slice",
+   "license": "cc-by-4.0",
+   "license_note": "CBS Open Data StatLine — CC BY 4.0 (Centraal Bureau voor de Statistiek attribution)",
+   "license_evidence": "opendata.cbs.nl/portal.html verbatim fetched 2026-12-08 (tmp/probe-economy-0398/): 'Licentie (CC BY 4.0)'"
+  },
+  {
    "face": "comext_flows",
    "domain": "economy",
    "provider": "comext",
@@ -1409,6 +1444,13 @@
    "provider": "ecb",
    "jurisdiction": "EU",
    "summary": "ECB euro reference rate for one currency"
+  },
+  {
+   "face": "esco_search",
+   "domain": "economy",
+   "provider": "esco",
+   "jurisdiction": "EU",
+   "summary": "ESCO occupations/skills taxonomy search (ec.europa.eu/esco/api; keyless)"
   },
   {
    "face": "eurostat_table",
@@ -1451,6 +1493,26 @@
    "provider": "oecd_sdmx",
    "jurisdiction": "GLOBAL",
    "summary": "OECD SDMX series — SDMX generic-CSV channel"
+  },
+  {
+   "face": "ons_datasets",
+   "domain": "economy",
+   "provider": "ons",
+   "jurisdiction": "GB",
+   "summary": "ONS (UK) dataset catalogue — detail card or local keyword scan",
+   "license": "free-with-attribution",
+   "license_note": "OGL v3 — the ONS website terms carry the Open Government Licence for most content (attribution required); individual datasets may carry their own conditions, none observed in catalogue metadata",
+   "license_evidence": "www.ons.gov.uk/help/termsandconditions verbatim fetched 2026-12-08 (tmp/probe-economy-0398/): 'Most content on this website is available under the Open Government Licence (OGL)'"
+  },
+  {
+   "face": "statcan_tables",
+   "domain": "economy",
+   "provider": "statcan",
+   "jurisdiction": "CA",
+   "summary": "Statistics Canada table bundle — metadata card + data head slice, in-memory zip",
+   "license": "free-with-attribution",
+   "license_note": "Statistics Canada Open Licence — free use with attribution to Statistics Canada; known-declared with gap: the licence page lives on the gated marketing host",
+   "license_evidence": "known-declared with gap: www.statcan.gc.ca/en/reference/open-licence unfetchable from this egress (503 challenge page, urllib + curl both, 2026-12-08, tmp/probe-economy-0398/) — the Statistics Canada Open Licence is the published blanket for the agency's data releases, free-with-attribution applied per booklet-762 §4.2; the data host www150.statcan.gc.ca is clean (robots + zip 60,748,256 B fetched)"
   },
   {
    "face": "un_comtrade_trade",
@@ -1530,6 +1592,16 @@
    "summary": "Facility-level GHG sources by owner/filter (Climate TRACE v7)"
   },
   {
+   "face": "copernicus_cdse_products",
+   "domain": "esg",
+   "provider": "copernicus_cdse",
+   "jurisdiction": "GLOBAL",
+   "summary": "Sentinel product-catalogue search (Copernicus Data Space OData v1)",
+   "license": "free-with-attribution",
+   "license_note": "Copernicus Sentinel data — free, full and open access with source credit (the Delegated Regulation (EU) 2023/2491 regime); per-mission slices stay T2 audit position",
+   "license_evidence": "known-declared with gap: dataspace.copernicus.eu terms pages answer soft-404 SPA shells from this egress (66,494B nav-shell both /legal-notices and /terms-conditions, curl+urllib, 2026-12-08, tmp/probe-esg-0399/) — the catalogue API itself is keyless/clean (robots 404, probes 200; the regime citation is the booklet-765 T2 ruling)"
+  },
+  {
    "face": "eiti_companies",
    "domain": "esg",
    "provider": "eiti",
@@ -1556,6 +1628,36 @@
    "provider": "eutl",
    "jurisdiction": "EU",
    "summary": "EU carbon registry bulk-download catalog (EUTL)"
+  },
+  {
+   "face": "gb_environment_agency_stations",
+   "domain": "esg",
+   "provider": "gb_environment_agency",
+   "jurisdiction": "GB",
+   "summary": "England monitoring-station register search (Environment Agency flood-monitoring /id/stations)",
+   "license": "free-with-attribution",
+   "license_note": "OGL v3 (Open Government Licence) — self-declared in meta.licence of every response; attribution under the OGL terms",
+   "license_evidence": "meta.licence 'http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/' verbatim in every JSON-LD response (probes 2026-12-08, tmp/probe-esg-0399/) — the strongest evidence class: the licence rides the payload itself"
+  },
+  {
+   "face": "met_no_weatherapi_locationforecast",
+   "domain": "esg",
+   "provider": "met_no",
+   "jurisdiction": "GLOBAL",
+   "summary": "Global point forecast (MET Norway locationforecast 2.0/compact)",
+   "license": "cc-by-4.0",
+   "license_note": "MET Norway open data — NLOD 2.0 + CC BY 4.0 International dual lane; credit The Norwegian Meteorological Institute",
+   "license_evidence": "api.met.no/license_data.html 302->/doc/License 200 verbatim 'Licence for Open Government Data (NLOD) 2.0 and Creative Commons 4.0 BY International licences. Credit should be given to The Norwegian Meteorologi…' (fetched 2026-12-08, tmp/probe-esg-0399/); licenseURL field self-carried in every sunrise response"
+  },
+  {
+   "face": "met_no_weatherapi_sunrise",
+   "domain": "esg",
+   "provider": "met_no",
+   "jurisdiction": "GLOBAL",
+   "summary": "Per-date sun times for a point (MET Norway sunrise 3.0/sun)",
+   "license": "cc-by-4.0",
+   "license_note": "MET Norway open data — NLOD 2.0 + CC BY 4.0 International dual lane; credit The Norwegian Meteorological Institute",
+   "license_evidence": "api.met.no/license_data.html 302->/doc/License 200 verbatim (fetched 2026-12-08, tmp/probe-esg-0399/); licenseURL field self-carried in the sunrise response itself (probe 2026-12-08)"
   },
   {
    "face": "mx_sgm_concesiones",
@@ -2552,6 +2654,16 @@
    "summary": "DOAJ open-access-journal article search"
   },
   {
+   "face": "ebi_proteins",
+   "domain": "research",
+   "provider": "ebi",
+   "jurisdiction": "GLOBAL",
+   "summary": "UniProtKB protein entries (EBI Proteins API; accession point lookup XOR gene search)",
+   "license": "cc-by-4.0",
+   "license_note": "UniProtKB data via the EBI Proteins API — UniProt releases under CC BY 4.0 (UniProt Consortium attribution required); the EBI layer 'expects attribution' and imposes 'no additional restriction … than those provided by the data owner'; mapped LSS lanes are mixed-upstream beyond the UniProt core",
+   "license_evidence": "ebi.ac.uk/about/terms-of-use verbatim fetched 2026-12-08 (tmp/probe-research-0397/); uniprot.org/help/license declares CC BY 4.0 (known-declared — SPA shell to server fetch, 2026-12-08); proteins/api/doc '200 requests/second/user' verbatim"
+  },
+  {
    "face": "econstor_pdf",
    "domain": "research",
    "provider": "econstor",
@@ -2657,6 +2769,23 @@
    "summary": "OpenCitations COCI citing-DOI list"
   },
   {
+   "face": "pubchem_compound",
+   "domain": "research",
+   "provider": "pubchem",
+   "jurisdiction": "US",
+   "summary": "PubChem compound record slice (PUG-View; CID-addressed — name→CID via wikidata_entity P661)",
+   "license": "public-domain",
+   "license_note": "PubChem computed blocks are a US federal-government work (no copyright, 17 U.S.C. §105); PUG-View also carries third-party deposited annotations — each value row carries its source attribution verbatim (mixed-upstream beyond the computed slice)",
+   "license_evidence": "pubchem docs /pcfe/docs/markdown/pug-view.md USAGE POLICY + CID-only verbatim fetched 2026-12-08 (tmp/probe-research-0397/)"
+  },
+  {
+   "face": "stackexchange_search_advanced",
+   "domain": "research",
+   "provider": "stackexchange",
+   "jurisdiction": "GLOBAL",
+   "summary": "Stack Exchange question search, advanced endpoint (api.stackexchange.com; keyless)"
+  },
+  {
    "face": "unpaywall_doi",
    "domain": "research",
    "provider": "unpaywall",
@@ -2664,32 +2793,84 @@
    "summary": "Unpaywall open-access copy lookup by DOI"
   },
   {
+   "face": "wikidata_entity",
+   "domain": "research",
+   "provider": "wikidata",
+   "jurisdiction": "GLOBAL",
+   "summary": "Wikidata entity card (Special:EntityData JSON; CC0 structured data)",
+   "license": "cc0",
+   "license_note": "Wikidata structured data (main/Property/Lexeme namespaces = the EntityData JSON payload) is CC0; namespace PROSE is CC BY-SA and never rides this endpoint",
+   "license_evidence": "www.wikidata.org/wiki/Wikidata:Licensing verbatim fetched 2026-12-08 (tmp/probe-research-0397/): 'All structured data … is released into the public domain under Creative Commons Zero'"
+  },
+  {
+   "face": "attack_stix",
+   "domain": "security",
+   "provider": "mitre-attack",
+   "jurisdiction": "GLOBAL",
+   "summary": "MITRE ATT&CK STIX knowledge base — techniques/groups/software per matrix",
+   "license": "free-with-attribution",
+   "license_note": "MITRE ATT&CK license: non-exclusive royalty-free incl. commercial use; copies must reproduce \"© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.\" + the license",
+   "license_evidence": "raw.githubusercontent.com/mitre-attack/attack-stix-data/master/LICENSE.txt 200 verbatim (fetched 2026-12-08 tmp/probe-sec-0396/)"
+  },
+  {
    "face": "cisa_kev_catalog",
    "domain": "security",
    "provider": "cisa-kev",
    "jurisdiction": "US",
-   "summary": "CISA Known Exploited Vulnerabilities catalog — static feed ~1.8MB"
+   "summary": "CISA Known Exploited Vulnerabilities catalog — static feed ~1.8MB",
+   "license": "public-domain",
+   "license_note": "US federal government work (CISA/DHS) — no copyright (17 U.S.C. §105)",
+   "license_evidence": "known-declared with gap: cisa.gov HTML pages 403 to non-browser agents (Akamai) and the KEV feed carries no license field — US-gov doctrine (probed 2026-12-08 tmp/probe-sec-0396/)"
+  },
+  {
+   "face": "cve_records",
+   "domain": "security",
+   "provider": "cve",
+   "jurisdiction": "GLOBAL",
+   "summary": "CVE Record 5.x authoritative point lookup (CVE.org AWG)",
+   "license": "free-with-attribution",
+   "license_note": "MITRE perpetual worldwide no-charge royalty-free license: reproduce/derive/redistribute/sublicense CVE allowed; copies must reproduce MITRE's copyright designation + the license; do not modify CVE itself",
+   "license_evidence": "www.cve.org /Legal/TermsOfUse is a JS shell — verbatim grant text recovered from the site's own app bundle assets/index-nLko9xyQ.js + CVEProject/cvelistV5 README \"search, download, and use … per the CVE Program Terms of Use\" (fetched 2026-12-08 tmp/probe-sec-0396/)"
   },
   {
    "face": "euvd_exploited",
    "domain": "security",
    "provider": "euvd",
    "jurisdiction": "EU",
-   "summary": "ENISA EU KEV rolling window — exploited in the wild per EU tracking"
+   "summary": "ENISA EU KEV rolling window — exploited in the wild per EU tracking",
+   "license": "free-with-attribution",
+   "license_note": "ENISA open data — attribution to ENISA / © European Union expected",
+   "license_evidence": "known-declared with gap: www.enisa.europa.eu robots Disallow:/ (legal page unfetchable, /legal-page 404) — EU open-data CC BY 4.0 baseline applied per booklet-762 §4.2 (probed 2026-12-08 tmp/probe-sec-0396/)"
   },
   {
    "face": "euvd_vulnerability",
    "domain": "security",
    "provider": "euvd",
    "jurisdiction": "EU",
-   "summary": "ENISA EUVD single-vulnerability full record by CVE or EUVD code"
+   "summary": "ENISA EUVD single-vulnerability full record by CVE or EUVD code",
+   "license": "free-with-attribution",
+   "license_note": "ENISA open data — attribution to ENISA / © European Union expected",
+   "license_evidence": "known-declared with gap: www.enisa.europa.eu robots Disallow:/ (legal page unfetchable, /legal-page 404) — EU open-data CC BY 4.0 baseline applied per booklet-762 §4.2 (probed 2026-12-08 tmp/probe-sec-0396/)"
+  },
+  {
+   "face": "nvd_cves",
+   "domain": "security",
+   "provider": "nvd",
+   "jurisdiction": "US",
+   "summary": "NVD CVE API 2.0 search — cve/keyword/publication-window lanes",
+   "license": "public-domain",
+   "license_note": "NIST (US federal agency) public-service data — no copyright (17 U.S.C. §105); provided AS-IS",
+   "license_evidence": "nvd.nist.gov/general/legal-disclaimer verbatim \"maintained by NIST, an agency of the Federal Government, and is being provided as a public service\" — live page is an Angular shell, text verified via wayback capture 20241225151219 (fetched 2026-12-08 tmp/probe-sec-0396/)"
   },
   {
    "face": "osv_vulns",
    "domain": "security",
    "provider": "osv",
    "jurisdiction": "GLOBAL",
-   "summary": "Open-source package vulnerability query"
+   "summary": "Open-source package vulnerability query",
+   "license": "free-with-attribution",
+   "license_note": "mixed-upstream — OSV aggregates per-ecosystem advisories (each upstream keeps its own license); the GHSA database component is CC BY 4.0",
+   "license_evidence": "github.com/advisory-database README 200 \"CC-BY 4.0 open source license\" (booklet-762 §3, probed 2026-12-07); api.osv.dev publishes no terms page — mixed-upstream gap noted"
   },
   {
    "face": "ca_ccar_aircraft",

@@ -29,7 +29,12 @@ def register(v, g):
                                   "owner/mark/common-name/model/serial criteria (at least one required, "
                                   "combined = AND), every match a CONTAINS match (the search form's "
                                   "'Anywhere' mode — the Ending/Exact/Beginning modes never surface in "
-                                  "the result URL). Measured shape: the POST form 302-redirects to a "
+                                  "the result URL). Census 2026-12-07: only common-name and model-name "
+                                  "still filter upstream — the owner/mark/serial-number slots ride the "
+                                  "wire (on=|…|/m=|…|/sn=|…| echoed) but no longer narrow the result set "
+                                  "(values seeded from live register rows return 0 rows, including the "
+                                  "doc's own mark example C-F); filter via --common-name/--model-name. "
+                                  "Measured shape: the POST form 302-redirects to a "
                                   "stateless pipe-wrapped GET (RchSimpRes.aspx?on=|owner|&m=|mark|&…), "
                                   "and print=y carries the WHOLE result set in one page (269 rows for an "
                                   "AIR CANADA anywhere-match, 365KB; the interactive page shows 10/page "
@@ -37,11 +42,11 @@ def register(v, g):
                                   "mark/common_name/model_name/serial_number/owner/owner_registered_since "
                                   "+ adet_id (the per-aircraft detail key for ca_ccar_aircraft). "
                                   "Politeness cap 200 rows; total_matched always carries the true count.")
-    f2.add_argument("--owner", default=None, help="Owner name substring (upstream slot on=|value|, contains-match)")
-    f2.add_argument("--mark", default=None, help="Registration mark substring, e.g. C-F (upstream slot m=|value|)")
+    f2.add_argument("--owner", default=None, help="Owner name substring (upstream slot on=|value|, contains-match) — DEAD upstream: echoed on the wire but self-seeded register values return 0 rows (census 2026-12-07); filter via --common-name/--model-name")
+    f2.add_argument("--mark", default=None, help="Registration mark substring, e.g. C-F (upstream slot m=|value|) — DEAD upstream: echoed on the wire but even the doc's own example C-F returns 0 rows (census 2026-12-07); filter via --common-name/--model-name")
     f2.add_argument("--common-name", dest="common_name", default=None, help="Manufacturer common name substring, e.g. Airbus (upstream slot cn=|value|)")
     f2.add_argument("--model-name", dest="model_name", default=None, help="Model name substring, e.g. A321 (upstream slot mn=|value|)")
-    f2.add_argument("--serial-number", dest="serial_number", default=None, help="Serial number substring (upstream slot sn=|value|)")
+    f2.add_argument("--serial-number", dest="serial_number", default=None, help="Serial number substring (upstream slot sn=|value|) — DEAD upstream: echoed on the wire but self-seeded register values return 0 rows (census 2026-12-07); filter via --common-name/--model-name")
     f2.add_argument("--limit", type=int, default=200, help="Rows (local payload wall 1-500, default 200; total_matched carries the true count)")
 
     # —— 0.3.22 transport-compliance axis, migrated verbatim from esg at the 0.3.54 founding ——
@@ -64,7 +69,7 @@ def register(v, g):
 
     f10 = v.add_parser("paris_mou_inspections", parents=[g()],
                       help="Paris MoU historical PSC inspection window search",
-                      description="Paris MoU historical port state control inspections (THETIS form-encoded POST, keyless): period_min/period_max are dd/mm/yyyy STRICT (upstream native order day/month/year — wrong order silently returns zero) and the window must be <= 3 years (enforced locally, upstream silently empties beyond); page is the paging switch — the face always sends it (without page upstream ignores limit and dumps the whole window); page+start+limit = start-offset paging (page 1/2 verified zero overlap); ism_company_imo_number / ism_company_name filter straight to the management company (resume window stats ships/inspections/detentions/ISM deficiencies ride along); psc_inspection_regime upstream-verbatim (1 = PSC default regime, only verified value; omitted = upstream 200 empty); zero rows in window = legal empty")
+                      description="Paris MoU historical port state control inspections (THETIS form-encoded POST, keyless): period_min/period_max are dd/mm/yyyy STRICT (upstream native order day/month/year — wrong order silently returns zero) and the window must be <= 3 years (enforced locally, upstream silently empties beyond); page is the paging switch — the face always sends it (without page upstream ignores limit and dumps the whole window); page+limit paging (page 1/2 verified zero overlap; the start slot is echoed but IGNORED upstream — census 2026-12-07 start=15 returned the page-1 rows verbatim); ism_company_imo_number / ism_company_name filter straight to the management company (resume window stats ships/inspections/detentions/ISM deficiencies ride along); psc_inspection_regime upstream-verbatim (1 = PSC default regime, only verified value; 0 = poisoned empty, 2 = HTTP 500, both walled locally; omitted now ALSO returns rows — the 200-empty behavior recorded at 0.3.5 has drifted upstream, census 2026-12-07 — this face always sends regime=1 so callers see no change); zero rows in window = legal empty")
     f10.add_argument("--period-min", dest="period_min", required=True,
                     help="Window start dd/mm/yyyy (upstream param periodMin; STRICT day-first)")
     f10.add_argument("--period-max", dest="period_max", required=True,
@@ -74,7 +79,9 @@ def register(v, g):
     f10.add_argument("--page", type=int, default=1,
                     help="Page number (upstream param page; the paging switch — always sent by this face)")
     f10.add_argument("--start", type=int, default=0,
-                    help="Row offset within page (upstream param start; page+start+limit paging)")
+                    help="Row offset within page (upstream param start; DEAD — upstream echoes but "
+                         "ignores it, census 2026-12-07 start=15 returned page-1 rows verbatim; "
+                         "kept for wire fidelity, advance with --page)")
     f10.add_argument("--limit", type=int, default=50, help="Rows (politeness cap 500)")
     f10.add_argument("--ism-company-name", dest="ism_company_name", default=None,
                     help="ISM management company name filter (upstream param ismCompanyName)")

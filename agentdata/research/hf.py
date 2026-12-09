@@ -34,9 +34,11 @@ def _row(x):
 
 
 def papers_raw(q=None, *, cache=None, no_cache=False) -> dict:
-    """→ {count, rows, window: "daily", params, _meta}; GET /api/papers?q= — q optional
-    (a name filter within the window). THE TWO-DAY WINDOW LAW: the response is the fixed
-    current window (~50 rows), no pagination, no history — a count IS the whole answer."""
+    """→ {count, rows, window: "daily", params, _meta}; GET /api/papers. THE TWO-DAY WINDOW
+    LAW: the response is the fixed current window (~50 rows), no pagination, no history —
+    a count IS the whole answer. THE DEAD-Q LAW (census 2026-12-07): upstream ignores q —
+    'attention' and a nonsense seed both return the identical day list; the window itself
+    is the answer, filter client-side if you need a subset."""
     from ..transport import call_provider
 
     qq = str(q or "").strip() or None

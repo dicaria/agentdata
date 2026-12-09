@@ -31,6 +31,16 @@ LIVE LAWS (measured 2026-11-13):
     it per row.
 
 Politeness: 0.25/2, concurrency 1, TTL 12h (the register is appended to daily).
+
+WAF GATE (measured 2026-12-09, tmp/probe-census-legal/ round-1+2): BOTH surfaces
+(index view + decision card) answer a 245-byte "Request Rejected … Your support ID
+is: …" page (browser UA does not pass — egress-level gate) where the 15.1 MB
+register rode as of 2026-11-13 (22,344 decisions). The rejection page parses to
+zero viewentries, so before this batch the face answered "zero decisions match the
+filter (an empty result is a legitimate answer)" — an honest-looking 0 that
+actually hides the gate. parse_index and decision_raw now detect the rejection
+marker and raise a clean upstream_unavailable SdkError; the README-anchor unid's
+"not found" was the gate, not a stale id. Do not read the gate as an empty register.
 """
 import html
 import re
@@ -95,6 +105,21 @@ def _label(text):
 def parse_index(xml_text):
     """The index XML → {categories[], years[], rows[]} (pure function — offline testable).
     Each row: {category, year, decision_number, decision_date, parties[], unid, url}."""
+    if xml_text and "Request Rejected" in xml_text and "<viewentry" not in xml_text:
+        # WAF GATE (measured 2026-12-09, tmp/probe-census-legal/ round-1+2): both the
+        # index view and the detail card answer a 245-byte "Request Rejected …
+        # Your support ID is: …" page (browser UA does not help — egress-level gate)
+        # where the 15.1 MB register rode as of 2026-11-13. Before this guard the
+        # rejection page parsed to zero viewentries and the face answered
+        # "zero decisions match the filter (an empty result is a legitimate
+        # answer)" — an honest-looking 0 that actually hides the gate (silent
+        # degradation). Raise the gate error instead of synthesizing silence.
+        raise SdkError("upstream_unavailable", provider="pl_uokik", status=200,
+                       detail=("Upstream 200 returned a WAF rejection page (245B, 'Request Rejected … "
+                               "Your support ID is: …') where the decisions register view was expected "
+                               "(registered working 2026-11-13, 22,344 decisions; gated measured "
+                               "2026-12-09; browser UA does not pass — egress-level). Do not read this "
+                               "as an empty register; retry from another egress or wait out the block"))
     categories, years, rows = [], [], []
     cat_by_pos, year_by_pos = {}, {}
     for pos, attrs, body in _VIEWENTRY.findall(xml_text or ""):
@@ -214,6 +239,14 @@ def decision_raw(unid="", *, cache=None, no_cache=False):
     res = _call("detail", {"unid": u}, cache, no_cache)
     doc = parse_detail(res.get("data") or "")
     if not doc["fields"]:
+        if "Request Rejected" in (res.get("data") or ""):
+            # WAF GATE (2026-12-09): the detail card rides the same egress-level
+            # rejection page as the index — raise the gate, not a stale-id verdict
+            # (the README anchor unid "not found" on 2026-12-08 was the gate, not rot)
+            raise SdkError("upstream_unavailable", provider="pl_uokik", status=200,
+                           detail=("Upstream 200 returned a WAF rejection page ('Request Rejected … "
+                                   "Your support ID is: …') where the decision card was expected "
+                                   "(gated measured 2026-12-09) — do not read this as a stale unid"))
         raise SdkError("upstream_not_found", provider="pl_uokik",
                        detail=f"the decision card for unid {u} is empty — the id may be stale")
     doc["params"] = {"unid": u}

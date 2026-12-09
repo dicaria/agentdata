@@ -42,6 +42,11 @@ def _work_row(it):
         "type": it.get("type"),
         "publisher": it.get("publisher"),
         "year": issued[0] if issued else None,
+        # 0.3.93: the abstract rides verbatim when the publisher deposited one (JATS inline
+        # tags like <jats:p> carried as-is — the SDK does not edit upstream text). SPARSE BY
+        # UPSTREAM REALITY (measured 2026-12-07: 4/20 on a biomedical query; Elsevier/Lancet
+        # deposit none) — None is an honest answer, not a projection gap.
+        "abstract": it.get("abstract"),
         "authors": [{"given": a.get("given"), "family": a.get("family"),
                      "affiliation": [x.get("name") for x in a.get("affiliation") or []]}
                     for a in it.get("author") or []],

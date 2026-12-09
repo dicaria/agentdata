@@ -60,7 +60,10 @@ def establishments_raw(name=None, address=None, rating_key=None, local_authority
             raise SdkError("usage_error", provider="uk_fhrs", detail=f"page is 1-based, got {page!r}")
     if p < 1:
         raise SdkError("usage_error", provider="uk_fhrs", detail=f"page is 1-based, got {page!r}")
-    params["page"] = p
+    # upstream param is pageNumber — the plain "page" name is silently ignored there
+    # (census 2026-12-07: page=2 was echoed back as pageNumber=1 with 10/10 row overlap;
+    # raw probe against api.ratings.food.gov.uk confirmed pageNumber is the real wire name)
+    params["pageNumber"] = p
     size = 20
     if pagesize is not None:
         try:

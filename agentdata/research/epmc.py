@@ -7,9 +7,10 @@ Why a second face for one source: the healthcare face searches by COMPANY AFFILI
 
 THE CORE LAW (probed 2026-12-04, tmp/probe-dx2-research/p3_epmc.py): resultType=lite returns
 NO abstractText (length 0) while resultType=core returns the full abstractText (1,086-2,063
-chars on live rows) plus journalTitle/pubYear/pmid/doi/pubType. The healthcare face keeps
-lite (it wants affiliation rows); this face defaults to core — an abstract-less literature
-search is the finding this face exists to fix.
+chars on live rows) plus journalTitle/pubYear/pmid/doi/pubType. BOTH faces default to core
+since 0.3.93 — the healthcare twin used to keep lite (0.3.86 ruling: "it wants affiliation
+rows"; a medical-course team's feedback flipped it: the abstract is the row's payload, not an
+extra). lite stays one flag away.
 
 The URL-chain row projection is single-sourced from healthcare (one law, not two copies):
 PPR preprints = article/PPR/{id}, pmcid = articles/{pmcid}, PAT has no EPMC page → None.
@@ -41,19 +42,13 @@ provider = {
 
 
 def _literature_row(x: dict, row_from_upstream) -> dict:
-    """Healthcare's URL-chain row + the literature additions (abstract/doi/pub_type/journal).
+    """Healthcare's URL-chain row + the literature additions (doi/pub_type).
 
-    abstractText arrives with inline HTML entities on some rows (e.g. &lt;i&gt;) — carried
-    verbatim, never stripped: the SDK passes upstream text through, it does not edit it.
-
-    THE CORE-SHAPE JOURNAL LAW (probed 2026-12-04): lite rows carry the flat journalTitle,
-    core rows NULL it and nest the journal at journalInfo.journal.title (pub types likewise
-    move to pubTypeList) — the fallback chain serves both shapes."""
+    The abstract AND the journal both ride the BASE row since 0.3.93 — healthcare's
+    row_from_upstream carries abstractText verbatim and the CORE-SHAPE JOURNAL LAW fallback
+    (lite: flat journalTitle; core: journalInfo.journal.title) — one law, not two copies;
+    inline HTML entities like &lt;i&gt; arrive verbatim too, never stripped."""
     row = row_from_upstream(x)
-    row["journal"] = (x.get("journalTitle")
-                      or ((x.get("journalInfo") or {}).get("journal") or {}).get("title")
-                      or row.get("journal"))
-    row["abstract"] = x.get("abstractText") or None
     row["doi"] = x.get("doi")
     row["pub_type"] = x.get("pubTypeList") or None
     return row
@@ -64,8 +59,8 @@ def literature_raw(query, *, result_type="core", page_size=25, cursor_mark="*", 
     """→ {hitCount, count, rows[], next_cursor_mark, page_size, query, _meta}.
 
     Same wire contract as healthcare's search_raw (query/resultType/pageSize/cursorMark/sort
-    verbatim + our defaults) — the ONE behavioral difference is the default result_type=core
-    (abstracts are the point here). Walls shared with the twin: resultType closed set
+    verbatim + our defaults) — since 0.3.93 both twins default result_type=core (abstracts are
+    the point). Walls shared with the twin: resultType closed set
     lite|core|full|idlist; format json only; pageSize 1-1000 (1001 → upstream errCode 404
     «Invalid page size», measured 2026-10-23); sort is a free upstream string ("CITED desc"
     measured working, echoed back in nextPageUrl)."""
@@ -243,7 +238,11 @@ def citations_raw(record_id, *, page_size=25, offset=0, cache=None, no_cache=Fal
     """→ {hitCount, count, rows[], page_size, offset, source, ext_id, params, _meta};
     GET /{SRC}/{ID}/citations?format=json — the citing list of one record (rows: title/
     source/pub_year/journal_abbreviation/volume/page_info/author_string/citation_type/
-    cited_by_count; the row id composes the europepmc.org article url). Read-layer 7d TTL."""
+    cited_by_count; the row id composes the europepmc.org article url). Read-layer 7d TTL.
+    THE DEAD-OFFSET LAW (census 2026-12-07): upstream ignores every row-start spelling on
+    /citations — offset/offSet/start all echo offSet:0 and answer page 1 (raw-probed ×3
+    spellings ×3 offsets on MED/26017442); pageSize still works, deep paging is simply
+    gone from this endpoint — the offset param stays on the wire for the day it returns."""
     from ..transport import call_provider
     from ..errors import SdkError
 

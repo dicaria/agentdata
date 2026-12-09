@@ -4,14 +4,14 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/dicaria/agentdata/blob/main/LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![MCP](https://img.shields.io/badge/MCP-server-blue)](#install)
-[![Commands](https://img.shields.io/badge/391_commands-9_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
+[![Commands](https://img.shields.io/badge/409_commands-9_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
 
-**One MCP server over 391 public datasets — company registries, sanctions
+**One MCP server over 409 public datasets — company registries, sanctions
 lists, procurement awards, drug approvals — with no API keys and no accounts.**
 
 Government data holds the decisive facts about companies, but it is scattered
-across 219 public APIs, each with its own pagination, rate limits, and
-undocumented quirks. **agentdata puts 391 of those datasets behind one MCP
+across 236 public APIs, each with its own pagination, rate limits, and
+undocumented quirks. **agentdata puts 409 of those datasets behind one MCP
 server**: a pure-standard-library Python package across 39 jurisdictions. Every
 upstream gotcha we hit live is already pinned — politeness, rate limiting, and
 caching are built in.
@@ -37,7 +37,7 @@ The server exposes ten tools: nine domain tools (`agentdata_company`,
 
 | Plane | Where it runs | Credentials | Cost |
 |---|---|---|---|
-| **Enrichment** (391 faces) | Locally — your machine calls the public government / open-data APIs directly; our cloud is never in the path | none | free |
+| **Enrichment** (409 faces) | Locally — your machine calls the public government / open-data APIs directly; our cloud is never in the path | none | free |
 | **Corpus** (hosted) | dicaria-hosted service — the data exists nowhere else as an API; we ETL it from bulk archives into a queryable corpus | dicaria-issued token | per service agreement |
 
 Enrichment is the bulk of the catalog: no configuration, no keys, no account.
@@ -53,12 +53,12 @@ instead of an agent:
 python -m pip install agentdata
 ```
 
-Pin the release: `pip install agentdata==0.3.92`. Install from a release
+Pin the release: `pip install agentdata==0.3.102`. Install from a release
 tarball, from git, or track the latest release:
 
 ```bash
-python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.92.tar.gz
-python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.92
+python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.102.tar.gz
+python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.102
 python -m pip install --force-reinstall https://github.com/dicaria/agentdata/releases/latest/download/agentdata-latest.tar.gz
 ```
 
@@ -162,7 +162,7 @@ You can — and then you get to rediscover what is already pinned here:
 - **Quirks are pre-solved, not rediscovered.** Every command encodes traps we
   hit against the live API: anti-forgery token dances, Socrata parameters that
   are silently ignored, registries that clamp your page size without an error.
-- **One envelope across all 391 commands.** Query echo, `reason`, `evidence`,
+- **One envelope across all 409 commands.** Query echo, `reason`, `evidence`,
   source metadata, `jurisdiction` — your code parses one shape.
 - **Upstream parameter names, verbatim.** What the official API docs call a
   parameter is what the SDK takes — no invented vocabulary to unlearn.
@@ -173,18 +173,18 @@ You can — and then you get to rediscover what is already pinned here:
 
 ## Coverage
 
-**391 datasets · 219 upstream providers · 39 jurisdictions:** US 75 · global 53 · UK 33 · EU 31 · Canada 27 · DE 15 · TW 15 · Brazil 10 · France 10 · JP 9 · SG 8 · Switzerland 7 · HK 7 · Korea 7 · ES 6 · India 6 · LU 6 · NL 6 · Türkiye 6 · Australia 5 · IT 5 · New Zealand 5 · SE 4 · AT 3 · Colombia 3 · Ireland 3 · MX 3 · Norway 3 · Czechia 2 · DK 2 · EE 2 · Finland 2 · Guernsey 2 · LV 2 · PL 2 · RU 2 · UA 2 · Jersey 1 · Kazakhstan 1.
+**409 datasets · 236 upstream providers · 39 jurisdictions:** US 77 · global 63 · UK 35 · EU 32 · Canada 28 · DE 15 · TW 15 · Brazil 10 · France 10 · JP 9 · SG 8 · Switzerland 7 · HK 7 · Korea 7 · NL 7 · Australia 6 · ES 6 · India 6 · LU 6 · Türkiye 6 · IT 5 · New Zealand 5 · SE 4 · AT 3 · Colombia 3 · Ireland 3 · MX 3 · Norway 3 · Czechia 2 · DK 2 · EE 2 · Finland 2 · Guernsey 2 · LV 2 · PL 2 · RU 2 · UA 2 · Jersey 1 · Kazakhstan 1.
 
 | Domain | Commands | Sources |
 |---|---|---|
-| `company` | 195 | GLEIF, SEC EDGAR (registry, full-text search, the XBRL structured-facts family, the filing-document body fetch & the holdings-disclosure trio: 13F institutional holdings, Form 4 insider transactions, Schedule 13D/G activist stakes), FDIC, USAspending, TED, VIES, UK Contracts Finder & FTS, Zefix (CH), Brreg (NO), YTJ (FI), recherche-entreprises (FR), RUES (CO), Hometax (KR), ROR, NZ Companies Office, ARES (CZ), GFSC (GG), JFSC (JE), GBD_UL (KZ), SEBI intermediaries (IN), SPK public-company register (TR), BDDK licensed institutions (TR), CBR credit institutions (RU), BACEN institutions, branches, verified domains & open-finance API directory (BR), federal insolvency announcements (DE), FSA licensed-institution registers (JP), CCAA restructuring roster (CA), CNMV supervised entities & BORME gazette (ES), data.gov.sg platform (SG), TDLR licenses (TX) & DOH credentials (WA), Chicago BACP business licenses, LA City business register, NYC DCWP licenses, ACPR Regafi financial-sector register (FR), J-PlatPat IP trio & KIPRIS patents (JP/KR), Unternehmensregister register search (DE), KAP members & disclosures (TR), OEPM BOPI gazette index (ES), INPI accounting ratios (FR), EIOPA IORP pension register (EU), BNDES financing operations (BR), NZX SSR listed/issuer/announcements trio (NZ), SIX official notices & detail (CH), Deutsche Börse T7 universe & Newsboard (DE), KRX Global universe & indices (KR), FCA data-API family: NSM search, Official List + daily activity, FIRDS instruments (GB), ESEF filings & facts (EU), the LSE exchange-universe family: sitemap universe, nrdp master, bond/security card, RIC bridge, FTSE index membership, fundamentals, issuer address & IR profile, RNS archive & full-text articles (GB), the TMX Canada family: directory prefix search + recent/delisted/suspended registers (www.tsx.com JSON) + the GraphQL gateway (company profile 41-field selection, short interest, insider ledger & aggregate, index constituents, WSH events, filings metadata, dividends, instrument search) (CA), the E23 short-selling/holdings vertical: FCA net-short publications (daily history xlsx, aggregated CSV pair, reportable list), AFM short positions + substantial holdings + directors' dealings, Central Bank of Ireland short positions, Norwegian SSR short positions (holder + aggregate), Danish FSA monthly short-position files (dk-ft, the first cross-domain id reuse), Finnish FIN-FSA short positions, Swedish FI.SE net-short register, SFC Hong Kong weekly aggregated shorts (GB/NL/IE/NO/DK/FI/SE/HK), the E24 TW dual-exchange family: the TWSE listed universe + the 25-year delisted register + the t187ap register set (profiles, director holdings, major shareholders, monthly revenue, dividends, financials, remuneration), TPEx OTC/emerging profiles + financials + director holdings + the all-market QFII foreign-holdings register, MOPS keyword company search + the today-only material-info stream (TW), the E25 SGX exchange-data family: the instrument register projected to the identity core (the META-LIE law — the envelope counter lies, the array is the truth), the 731-issuer corporate-information register, the code-bridge market metadata, and the financial-reports / corporate-actions / circulars document indexes (SG), the E26 LuxSE exchange-universe family: the four sitemap-family enumerations (indices 43 / issuers 6,342 / programmes 2,020 / securities 306,439 — sitemap-is-the-universe, --page zero-based wire mapping, totals counted per page) + the ld+json issuer & security detail cards with the camelCase-slug law and the LEI bridge (LU), the E27 SEC quarterly-bulk pair: the EDGAR full-index 13F filing roster + the DERA financial-statement data sets (US), the E30 CMS Open Payments sunshine-act register: DCAT catalog + company payment panel + physician-equity lane with the payer-filter wall (US) |
-| `economy` | 19 | World Bank WDI, Eurostat, ECB reference rates, FRED, WHO xMart, UN Comtrade, ILOSTAT, BLS, BIS, IMF, OECD, Comext, GDELT rolling-window manifest |
-| `esg` | 8 | Climate TRACE, EITI, EU ETS (EUTL), EPA FRS, UK FSA food-hygiene ratings (FHRS), SGM mining concessions (MX) |
+| `company` | 197 | GLEIF, SEC EDGAR (registry, full-text search, the XBRL structured-facts family, the filing-document body fetch & the holdings-disclosure trio: 13F institutional holdings, Form 4 insider transactions, Schedule 13D/G activist stakes), FDIC, USAspending, TED, VIES, UK Contracts Finder & FTS, Zefix (CH), Brreg (NO), YTJ (FI), recherche-entreprises (FR), RUES (CO), Hometax (KR), ROR, NZ Companies Office, ARES (CZ), GFSC (GG), JFSC (JE), GBD_UL (KZ), SEBI intermediaries (IN), SPK public-company register (TR), BDDK licensed institutions (TR), CBR credit institutions (RU), BACEN institutions, branches, verified domains & open-finance API directory (BR), federal insolvency announcements (DE), FSA licensed-institution registers (JP), CCAA restructuring roster (CA), CNMV supervised entities & BORME gazette (ES), data.gov.sg platform (SG), TDLR licenses (TX) & DOH credentials (WA), Chicago BACP business licenses, LA City business register, NYC DCWP licenses, ACPR Regafi financial-sector register (FR), J-PlatPat IP trio & KIPRIS patents (JP/KR), Unternehmensregister register search (DE), KAP members & disclosures (TR), OEPM BOPI gazette index (ES), INPI accounting ratios (FR), EIOPA IORP pension register (EU), BNDES financing operations (BR), NZX SSR listed/issuer/announcements trio (NZ), SIX official notices & detail (CH), Deutsche Börse T7 universe & Newsboard (DE), KRX Global universe & indices (KR), FCA data-API family: NSM search, Official List + daily activity, FIRDS instruments (GB), ESEF filings & facts (EU), the LSE exchange-universe family: sitemap universe, nrdp master, bond/security card, RIC bridge, FTSE index membership, fundamentals, issuer address & IR profile, RNS archive & full-text articles (GB), the TMX Canada family: directory prefix search + recent/delisted/suspended registers (www.tsx.com JSON) + the GraphQL gateway (company profile 41-field selection, short interest, insider ledger & aggregate, index constituents, WSH events, filings metadata, dividends, instrument search) (CA), the E23 short-selling/holdings vertical: FCA net-short publications (daily history xlsx, aggregated CSV pair, reportable list), AFM short positions + substantial holdings + directors' dealings, Central Bank of Ireland short positions, Norwegian SSR short positions (holder + aggregate), Danish FSA monthly short-position files (dk-ft, the first cross-domain id reuse), Finnish FIN-FSA short positions, Swedish FI.SE net-short register, SFC Hong Kong weekly aggregated shorts (GB/NL/IE/NO/DK/FI/SE/HK), the E24 TW dual-exchange family: the TWSE listed universe + the 25-year delisted register + the t187ap register set (profiles, director holdings, major shareholders, monthly revenue, dividends, financials, remuneration), TPEx OTC/emerging profiles + financials + director holdings + the all-market QFII foreign-holdings register, MOPS keyword company search + the today-only material-info stream (TW), the E25 SGX exchange-data family: the instrument register projected to the identity core (the META-LIE law — the envelope counter lies, the array is the truth), the 731-issuer corporate-information register, the code-bridge market metadata, and the financial-reports / corporate-actions / circulars document indexes (SG), the E26 LuxSE exchange-universe family: the four sitemap-family enumerations (indices 43 / issuers 6,342 / programmes 2,020 / securities 306,439 — sitemap-is-the-universe, --page zero-based wire mapping, totals counted per page) + the ld+json issuer & security detail cards with the camelCase-slug law and the LEI bridge (LU), the E27 SEC quarterly-bulk pair: the EDGAR full-index 13F filing roster + the DERA financial-statement data sets (US), the E30 CMS Open Payments sunshine-act register: DCAT catalog + company payment panel + physician-equity lane with the payer-filter wall (US), the E32 ATS hiring-footprint pair: Greenhouse job boards + Lever posting lists (whole board one call, board token = the company slug; GLOBAL) |
+| `economy` | 24 | World Bank WDI, Eurostat, ECB reference rates, FRED, WHO xMart, UN Comtrade, ILOSTAT, BLS, BIS, IMF, OECD, Comext, GDELT rolling-window manifest, ESCO skills/occupations taxonomy search (EU), ABS SDMX dataflow catalogue (AU), CBS StatLine OData (NL), ONS datasets directory (UK), StatCan product bundles (CA) |
+| `esg` | 12 | Climate TRACE, EITI, EU ETS (EUTL), EPA FRS, UK FSA food-hygiene ratings (FHRS), SGM mining concessions (MX), Copernicus Data Space product catalogue (EU), Environment Agency flood-monitoring stations (UK), MET Norway point forecasts & sun times (NO) |
 | `healthcare` | 38 | US FDA approvals & recalls, ClinicalTrials.gov, RxNav, DailyMed, AccessGUDID, UK MHRA alerts, Health Canada DPD & MDALL, EUDAMED, RASFF & Safety Gate (EU), TGA (AU), Europe PMC, MeSH, US NPPES provider organizations, NAVII facility search (JP), CNES facility register (BR), EMA EPAR medicine cards (EU), Merck Manual lab reference ranges (US), NICE guidance chapter maps (UK), USPSTF graded recommendations (US) |
 | `legal` | 89 | US consolidated screening list, eCFR, Federal Register, LDA filings, CourtListener, DG COMP, UK CMA cases, UK Electoral Commission, The Gazette, Irish Revenue defaulters, US OCC enforcement, TNA case law, SIPRI, SIC sanctions (CO), MDB debarment rosters (WB/AfDB/IDB), Canada SEMA, CFPB consumer complaints, SEBI enforcement orders (IN), SPK administrative fines & trading bans (TR), CBR illegal-finance warning register (RU), BACEN special regimes & complaint rankings (BR), RIS case law & consolidated federal law (AT), FERC eLibrary (US), French competition-authority fines (FR), Italian ARERA decisions (IT), CFTC enforcement actions (US), Irish lobbying register (IE), Estonian party-finance disclosures (EE), Ukrainian party-asset register (UA), CNBV sanctions & disciplined servants (MX), Rechtspraak case law (NL), KR statutes & court precedents, BOE gazette table of contents (ES), ASC enforcement & BCSC disciplined (CA), AMF sanctions & transactions (FR), CJEU case-law search (EU), KNAB party finance (LV), EFK party financings & FINMA enforcement news (CH), India Code (IN), Federal Register of Legislation (AU), CADE competition cases (BR), CBSA advance rulings (CA), Bundestag lobby register (DE), Danish FSA supervision archive, AGCM proceedings trio (IT), UOKiK decisions (PL), CBP CROSS rulings (US), administrative-courts judgment archives (FR), OCC EASearch enforcement database (US), ACM publications (NL), CNMV sanctions (ES), FSS sanctions (KR), JFTC decision database (JP), CCI antitrust orders & combinations registers (IN), ACCC actions feed (AU), NMW naming-scheme rounds & single-round dossiers (UK), CFTC RED List & reparation decisions (US), CFTC OGC opinions & adjudicatory orders (US), BIS Entity List + UVL/MEU screening (US) |
 | `procurement` | 7 | PNCP (BR), SECOP II (CO), UNGM, World Bank, New York Authorities / MTA / OGS (US) |
-| `research` | 22 | OpenAlex (works/institutions/sources), NIH RePORTER, NSF, Crossref, UKRI GtR, iCite, bioRxiv/medRxiv, OpenCitations, Europe PMC (literature search with abstracts, full-text section maps, citing lists), ar5iv arXiv full-text section maps, DataCite DOIs, DOAJ articles, Hugging Face daily papers, Unpaywall OA copies, EconStor OAI-PMH working-paper walker + record/PDF pointers, Crossref retraction lane (double-link DOI verdict + notice search) |
-| `security` | 4 | OSV, CISA KEV, ENISA EUVD |
+| `research` | 26 | OpenAlex (works/institutions/sources), NIH RePORTER, NSF, Crossref, UKRI GtR, iCite, bioRxiv/medRxiv, OpenCitations, Europe PMC (literature search with abstracts, full-text section maps, citing lists), ar5iv arXiv full-text section maps, DataCite DOIs, DOAJ articles, Hugging Face daily papers, Unpaywall OA copies, EconStor OAI-PMH working-paper walker + record/PDF pointers, Crossref retraction lane (double-link DOI verdict + notice search), Stack Exchange advanced question search (300/day/IP shared pool; CC BY-SA per row), Wikidata entity cards (CC0 structured data), PubChem PUG-View compound slices (CID-addressed, public-domain computed blocks), EBI UniProtKB protein records (two lanes, CC BY 4.0) |
+| `security` | 7 | OSV, CISA KEV, ENISA EUVD, MITRE ATT&CK, CVE.org, NVD |
 | `transportation` | 9 | Canada TC civil aircraft register (CCAR), EU Air Safety List, Paris MoU port-state control, THETIS-MRV (EU shipping), US FMCSA motor-carrier census |
 
 ## Full operation index
@@ -197,7 +197,7 @@ You can — and then you get to rediscover what is already pinned here:
 > token` and `agentdata capabilities` stay as setup/diagnostic utilities.
 
 One operation per upstream dataset, parameters kept under their upstream
-names — and 391 dataset operations in total. The block below is the complete
+names — and 409 dataset operations in total. The block below is the complete
 index, grouped by domain in `DOMAIN_ORDER` (the package's registration order,
 the 0.3.10 ordering ruling); each line maps 1:1 to an MCP tool call
 (`agentdata_<domain>` tool, `op` + `params`).
@@ -224,11 +224,13 @@ is behind — `pip install -U agentdata`.
 ```bash
 agentdata capabilities --format md
 
-# company (195)
+# company (197)
 agentdata company gleif_lei_records --lei 5493001KJTIIGC8Y1R12
 agentdata company gleif_lei_records_search --filter-entity-legal-name Nestle --filter-entity-jurisdiction CH --page-size 5
 agentdata company gleif_direct_parent --lei 5493001KJTIIGC8Y1R12
 agentdata company gleif_ultimate_parent --lei 5493001KJTIIGC8Y1R12
+agentdata company greenhouse_jobs --board stripe
+agentdata company lever_postings --company leverdemo
 agentdata company eu_eiopa_iorps --limit 5
 agentdata company fdic_failures --filters PSTALP:TX --limit 5
 agentdata company fdic_financials --filters CERT:628 --sort-by REPDTE --sort-order desc
@@ -439,18 +441,23 @@ agentdata company lu_luxse_security_detail --isin XS3309321639 --security-id 507
 agentdata company us_sec_13f_filings --quarter 2026q3 --limit 5
 agentdata company us_sec_financial_statements --quarter 2026q3 --cik 320193 --tag Revenues --limit 5
 agentdata company open_payments --kind summary --payer-id 100000000167 --year 2025 --limit 5
-# economy (19)
+# economy (24)
+agentdata economy abs_sdmx --search "population projection" --limit 5
+agentdata economy cbs_odata --table 85948NED --rows 3
 agentdata economy bis_sdmx_series --flow WS_CBPOL --key M.US --start 2026-01-01
 agentdata economy bls_series --series CUUR0000SA0,LNS14000000,CES0000000001 --start-year 2025 --end-year 2026
 agentdata economy comext_flows --reporter DE --partner CN --product 85 --time 2024
 agentdata economy ecb_fx_rates --currency USD --start 2026-10-01 --end 2026-10-31
+agentdata economy esco_search --text "sales manager" --limit 3
 agentdata economy eurostat_table --table nama_10_a64 --geo DE --time 2023
 agentdata economy fred_series --series GDP --start 2024-01-01 --end 2026-11-01
 agentdata economy gdelt_lastupdate
 agentdata economy ilo_stat_indicator --indicator EMP_TEMP_SEX_ECO_NB_A --ref-area USA --time-from 2020 --time-until 2024
 agentdata economy imf_sdmx_series --flow WEO --country USA --indicator NGDP_RPCH --start 2023 --end 2026
 agentdata economy oecd_sdmx_series --flow OECD.ECO.MAD,DSD_EO@DF_EO,1.5 --key DEU.. --start 2024 --end 2027
+agentdata economy ons_datasets --search "labour market" --limit 1000
 agentdata economy un_comtrade_trade --reporter USA --period 2023 --partner DEU --cmd TOTAL --flow X
+agentdata economy statcan_tables --table 14100287 --rows 5
 agentdata economy unsd_sdg_indicators --search poverty
 agentdata economy unsd_sdg_series --series DC_ODA_POVLG --geo China --time 2020
 agentdata economy wb_countries --per-page 300
@@ -460,13 +467,17 @@ agentdata economy wb_wdi_values --country CHN --indicator NY.GDP.MKTP.CD --date 
 agentdata economy who_xmart_indicators --search tuberculosis --top 20
 agentdata economy who_xmart_values --indicator TB_ppm_enrol_tx_prct --geo PAK --year 2023
 
-# esg (8)
+# esg (12)
 agentdata esg eiti_companies --name Equinor
 agentdata esg eiti_payments --name Equinor
 agentdata esg climatetrace_owners --name Gazprom
 agentdata esg climatetrace_sources --owner-ids E100000001492 --year 2023 --limit 20
+agentdata esg copernicus_cdse_products --collection SENTINEL-2 --since 2026-12-07T00:00:00.000Z --limit 3
 agentdata esg epa_frs_facilities --state-code DE --city-name MILTON --size 3
 agentdata esg eutl_datasets
+agentdata esg gb_environment_agency_stations --search Bourton --limit 2
+agentdata esg met_no_weatherapi_locationforecast --lat 51.5074 --lon -0.1278
+agentdata esg met_no_weatherapi_sunrise --lat 59.91 --lon 10.75 --date 2026-12-08
 agentdata esg mx_sgm_concesiones --titulo 214536
 agentdata esg uk_fhrs_establishments --name "pret a manger" --address london --pagesize 3
 
@@ -614,7 +625,7 @@ agentdata procurement ny_mta_procurements --where "upper(vendor_name) like '%SKA
 agentdata procurement ungm_contract_awards --supplier DELTA
 agentdata procurement ny_ogs_payments --where "upper(vendor) like '%HIGHLAND%'" --limit 5
 
-# research (22)
+# research (26)
 agentdata research nih_reporter_projects --org-name "Stanford University" --fiscal-year 2024 --limit 3
 agentdata research nih_reporter_publications --appl-ids 10491636
 agentdata research nsf_awards --keyword "rare earth" --rpp 3
@@ -630,6 +641,7 @@ agentdata research gb_gtr_projects --q lithium --s 10
 agentdata research icite_pubs --pmid 26017442
 agentdata research biorxiv_details --from-date 2026-10-01 --to-date 2026-10-07 --server medrxiv
 agentdata research opencitations_citations --doi 10.1038/nature12373
+agentdata research stackexchange_search_advanced --q "asset management" --site stackoverflow --pagesize 3
 agentdata research ar5iv_fulltext_html --arxiv-id 2409.05591v2
 agentdata research datacite_dois --query climate --page-size 3
 agentdata research doaj_articles --query vaccine --page-size 3
@@ -637,11 +649,17 @@ agentdata research econstor_search --from 2026-11-01 --until 2026-11-30
 agentdata research econstor_pdf --identifier 10419/344184
 agentdata research hf_papers_daily
 agentdata research unpaywall_doi --doi 10.1038/nature12373
+agentdata research wikidata_entity --qid Q42
+agentdata research pubchem_compound --cid 2244
+agentdata research ebi_proteins --accession P38398
 
-# security (4)
+# security (7)
+agentdata security attack_stix --matrix enterprise --type technique --limit 5
 agentdata security cisa_kev_catalog --limit 5
+agentdata security cve_records --id CVE-2024-3094
 agentdata security euvd_exploited --limit 5
 agentdata security euvd_vulnerability --id CVE-2024-3400
+agentdata security nvd_cves --keyword ransomware --limit 5
 agentdata security osv_vulns --package lodash --ecosystem npm
 
 # transportation (9)
@@ -686,6 +704,194 @@ runs on the same machine — that is by design.
 
 The complete batch log — every release back to 0.1.0 — lives in the source
 repo's Chinese README; this public README carries the most recent batches:
+
+
+**0.3.102 — company param-census repair batch (0 new faces — 409 held). One SDK fix: the sg_sgx family
+(six faces) is pinned to the curl transport — api.sgx.com started rejecting the stdlib-urllib channel with 403
+on every op (17 probe slots) while the system curl, SAME machine, SAME polite UA, SAME minute, answers 200 with
+real payloads on four op paths (8.7MB marketmetadata, corporateactions, circulars, securities' well-formed
+SGX_4041) — a TLS-fingerprint stack differential, not an egress or auth change (the nasdaq-nordic precedent);
+the round-4 re-probe rides the pin and answers ok:true. Company 198-face census complete over seven probe
+rounds (1,103 captures): ZERO dead params (every ==base candidate went APPLIED on a different value; the two
+IGNORED verdicts were harness seed-echo artifacts — ch_six page=1 equals the 1-based default, jpx maxdisp=100
+equals the cap; page=2 and maxdisp=50 re-probes prove both applied); five gate families recorded (tr_spk_listed
+WinError 10054 — the same persistent egress block as the legal tr_spk faces; kz_gbd SSL certificate verify — the
+mx_cnv class; de_inso host resets on both lanes; chi_bacp 503/timeout; nzco_directors upstream 500; vies_vat's
+MS_MAX_CONCURRENT_REQ cleared on one retry); the usage_error lanes are legitimate local walls (TED's expert
+DSL, the us_sec_frames CY format, tw_twse YYYYMMDD, the gb_lse RIC and nasdaq TX-prefix walls, closed sets on
+jp_fsa/es_cnmv, de_inso's az SIGN and register-court code formats); sibling-ID harvest landed across the board
+(ca_tmx ×9, the gb_lse family, gleif ×3, us_sec cik+concept, nasdaq orderbookId, the 980KB hkexnews full_url,
+zefix ehraid, ch_six noticeId, borme day+notice, cz_ares ico, kr_hometax, lu_luxse, nz_nzx, se_mfn, it_borsa,
+hkexdi ×2, sg_datagovsg, tw_mops, usaspending, no_brreg_roller, greenhouse stripe 738 rows, nzco q 15 rows,
+lever leverdemo); harness artifacts documented (the tokenizer ate the SoQL where closing quotes, 13 param-name
+guess walls, two seed-echo discriminators) plus two harvest lessons (provider-id family match with hyphen
+normalization; short generic keys never fall back across families). Probes tmp/probe-census-company/.
+**0.3.101 — legal param-census repair batch (0 new faces — 409 held). Two SDK guards fixed, three upstream gates documented:**
+`legal kr_fss_sanctions` — the excelDown POST now answers 200 text/html with a 310-byte host-WAF block page
+("The request / response that are contrary to the Web firewall security policies have been blocked") where the
+PK xlsx rode as of 2026-11-16 — before the fix that HTML fed zipfile and the face escaped the SdkError envelope
+with a raw BadZipFile traceback; rows_from_upstream now validates the PK magic and answers a clean
+upstream_unavailable carrying the block-page evidence (the list.do HTML register stays reachable).
+`legal pl_uokik_decisions` + `pl_uokik_decision` — both surfaces (index view + decision card) answer a 245-byte
+"Request Rejected … Your support ID is: …" WAF page (browser UA does not pass — egress-level gate; registered
+working 2026-11-13 with 22,344 decisions). Before the fix the rejection page parsed to zero viewentries and the
+face answered "zero decisions match the filter (an empty result is a legitimate answer)" — an honest-looking 0
+that actually hides the gate; parse_index and decision_raw now detect the rejection marker and raise a clean
+upstream_unavailable (the README-anchor unid's "not found" was the gate, not a stale id).
+`legal courtlistener_opinions_search` — SEARCH GATE documented: the anonymous lane is dead (401 "Authentication
+credentials were not provided." on every search query, v3 says the same), while /api/rest/v4/courts/ still serves
+full data anonymously (3,363 courts) — the lock is search-endpoint-specific, registered keyless 2026-10-26 and
+gated 2026-12-08; a token would reopen the face (the user's call), bulk history goes over the S3 archives.
+Census verdicts: legal 89 faces, round-1 + round-2 (42 ==base re-probes, twelve 1-based page lanes, paired
+required-param seeding, sibling-ID harvest) + round-3 (correct enum values) — ZERO dead params (every ==base
+candidate went APPLIED on a different value = seed echo, not an ignored slot; every page lane went APPLIED at
+page=2); the usage_error lanes are legitimate local walls (dgcomp's bare ES-bool-JSON query, jp_jftc's era year
+1-99, the sipri/us_ferc/cfpb/mx_cnv/us_bis enum sets, au_accc's int topic); gates recorded: tr_spk (WinError 10054,
+two rounds), mx_cnv (SSL certificate verify), in_cci (upstream 500), br_cade (503), ee_erjk (upstream 500), ie_sipo
+(403 on page=2). Probes tmp/probe-census-legal/.
+**0.3.100 — batch E36, the esg environmental trio (+3 providers gb_environment_agency/met_no/
+copernicus_cdse, 405→409 faces, 233→236 providers, esg 8→12; 39 jurisdictions held — GB and
+GLOBAL both already in-register; the booklet-765 developed-esg depth round, re-probed live).
+copernicus_cdse_products — the Copernicus Data Space product catalogue (OData v1; the
+NAVIGATION-PROPERTY law: collection rides `Collection/Name eq`, invalid values 400
+self-describing, no local closed set; S3Path is the direct object path, the catalogue is not the
+download; Delegated Regulation (EU) 2023/2491 regime). gb_environment_agency_stations — the
+Environment Agency flood-monitoring station register (5,559 stations / 6,844 measure rows; the
+JOIN-BUDGET law: upstream `_limit`/`_offset` count station×measure join rows, not stations —
+`_limit=100` answers 73 — so limit/offset are local slices over one fetch per filter set and
+`total` is the exact match count; the READINGS wall: every station/measure URI filter on
+/data/readings is dead upstream, so no readings face ships; the EXACT-MATCH law; OGL v3
+self-declared in every response). met_no_weatherapi_locationforecast + met_no_weatherapi_sunrise
+— MET Norway point forecasts and per-date sun times (the DOC-PAGE SHADOW law: nowcast 2.0's data
+path serves its own documentation page byte-identical, so nowcast ships no face — booklet 765's
+"nowcast OK" corrected; the ACCEPT-NEGOTIATION law: sunrise 3.0 speaks JSON only under
+`Accept: application/json`; the IDENTIFIABLE-UA law: their terms require a self-identifying
+User-Agent and caching; NLOD 2.0 + CC BY 4.0). VERSION: opened as 0.3.99, renumbered to 0.3.100
+before its first commit (the healthcare census fix batch !414 took 0.3.99 on main — the fourth
+collision of this queue). NAMING: the booklet labels were corrected per command-naming.md —
+uk_env_agency → gb_environment_agency (uk is not ISO 3166-1 alpha-2), met_no_weather → met_no +
+the /weatherapi/ path family. License three-keys continue (esg 4/4 — counts.license 14→18).
+Probes tmp/probe-esg-0399/ (2026-12-08/09).**
+
+**0.3.99 — healthcare param-census repair batch (0 new faces — 405 held). Two SDK defects fixed:
+`healthcare dailymed_spls --sections default` silently answered the LIST lane (the CLI mapped the
+documented literal to None, colliding with the face's None = "no section lane" — and the Python
+API spelled the same string as a literal section title; both wrong, now one: the literal rides
+verbatim and the face resolves the standard trio). `healthcare ca_mdall_licence --lang fra`
+answered not_found for every licence since 0.3.19 (the parser knew only the English label
+vocabulary; the French dossiers carry the same WET shapes under translated labels — now parsed
+into the same canonical fields). Two upstream weakenings documented: RASFF
+notificationReference rides verbatim but the portal answers the unfiltered default page
+(regression since 2026-11-02), and jp_navii --page renders page 0 for any value (regression
+since 2026-11-12). live-probed 2026-12-08 tmp/probe-census-healthcare/.**
+
+**0.3.98 — batch E35, the economy quartet (+4 providers abs/cbs/ons/statcan, 401→405 faces,
+229→233 providers, economy 20→24; 39 jurisdictions held — AU/NL/GB/CA all already in-register,
+economy's first non-EU/US/GLOBAL rows; US Census stays OUT on the API-key gate, keyless-only).
+abs_sdmx — the ABS SDMX 2.1 structure catalogue (data.api.abs.gov.au live vs api. dead vhost;
+detail=allstubs 449KB one-shot, 1,229 dataflows, nameless flows skipped, search/limit/offset all
+local; robots 403 = RFC 9309 no declaration; CC BY 4.0). cbs_odata — CBS StatLine OData v4
+(the SKIP-ONLY law: $skip answers 500 "available only on the ODataFeed endpoint" verbatim,
+literal AND %24-encoded both — rows lane is a $top head slice, no offset; the CASE law: robots
+bans only the caps-variants /ODataAPI/OData/*, the live lane case-differs, RFC 9309 matching is
+case-sensitive; coded dim keys verbatim; CC BY 4.0). ons_datasets — the ONS /v1/datasets
+directory (the DEAD-SEARCH law: upstream ?search= decorative, byte-identical lists proven, the
+param never rides the wire; the ONE-PAGE law: 339 datasets fit limit=1000, 5000→400; OGL).
+statcan_tables — the StatCan product bundle (the ZIP-ONLY law: robots bans /*.csv$ /*.txt$ but
+NOT .zip — only {id}-eng.zip is formed; the CRAWL-DELAY law: robots Crawl-delay: 2 → 0.5 rps,
+concurrency 1; the 522 law: Cloudflare origin-timeout joins transport RETRYABLE; the STREAM law:
+1.18GB/5.5M rows streamed via zipfile.open+csv, row totals never claimed; free-with-attribution
+known-declared with gap — the open-licence page 503-challenges both stacks, booklet-762 §4.2).
+License three-keys continue (economy 4/4 — counts.license 10→14). Probes tmp/probe-economy-0398/.
+**0.3.97 — batch E34, the research trio (+3 providers wikidata/pubchem/ebi, 398→401 faces,
+226→229 providers, research 23→26; 39 jurisdictions held, GLOBAL×2+US deepened).
+`wikidata_entity` — Wikidata entity cards off the Special:EntityData JSON door (the only
+robots-clean lane on www.wikidata.org; the missing-English-label fallback exact lang →
+lang-* variants → sitelink title with label_source recording the lane; compact datatype-typed
+claims; P661 = the name→PubChem CID bridge; CC0 structured data).
+`pubchem_compound` — PubChem PUG-View compound slices (the robots door: /rest/pug/ is
+disallowed INCLUDING the name→CID resolver while the robots file's own comment carves
+/rest/pug_view/ back in; the CID-only law — heading slices one TOC subtree, default
+Computed Properties, unknown CID and unknown heading share the honest 404; official
+5 req/s, pinned 1/3).
+`ebi_proteins` — UniProtKB protein records over the EBI Proteins API (the two-lane law:
+accession = one full entry, gene = accession-ordered search where the canonical Swiss-Prot
+entry is NOT guaranteed on page one, info.type rides every row; malformed accession =
+upstream 400, well-formed-but-absent = a real 200 entry; official 200 req/s/user, pinned
+0.5/2). pubmed_eutils stays OUT on the eutils blanket robots ban (E28 negative re-checked
+2026-12-08, trigger not fired). The license three-keys axis continues (research 3 —
+counts.license 7→10). Probed live tmp/probe-research-0397/.
+
+**0.3.96 — batch E33, the security three + the license three-keys axis (+3 providers
+mitre-attack/cve/nvd, 395→398 faces, 223→226 providers, security 4→7; 39 jurisdictions held).
+`security attack_stix` — the MITRE ATT&CK STIX knowledge base (REPO-DRIFT: the `cti` repo is
+renamed `attack-stix-data`; one immutable {matrix, version} snapshot — enterprise v20.1 is
+55MB/26,699 objects, versions[0] is latest, ONE-SHOT-NO-PAGING with a local sort).
+`security cve_records` — the authoritative CVE Record 5.x point lookup (CVE.org AWG; CNA+ADP
+containers merged, CVSS scanned across V4/V3.1/V3.0/V2 — the list/search endpoints sit behind
+the CVE-API-ORG→USER→KEY gate and are not a face; search rides nvd_cves).
+`security nvd_cves` — the NVD CVE API 2.0 search face (cve/keyword/publication-window lanes;
+the anonymous lane is the exact official 5/30s — the apikey lane is never ridden). Same MR
+lands the license three-keys in faces.json (license/license_note/license_evidence per face,
+security 7/7 covered — the tiering-audit axis B).
+
+**0.3.95 — batch E32, the ATS + occupations batch (+4 providers greenhouse/lever/esco/
+stackexchange, 391→395 faces, 219→223 providers, company 195→197 + economy 19→20 + research
+22→23; 39 jurisdictions held — GLOBAL 53→56, EU 31→32 deepened). The hiring-footprint pair:
+`company greenhouse_jobs` / `company lever_postings` — a company's whole public ATS board in
+ONE call (ONE-SHOT-NO-PAGING: stripe = 752 rows; the board token is the company's own slug,
+no central directory — a 404 is a miss, never a block). `economy esco_search` — the EU
+skills/occupations taxonomy (THE HOST LAW: the live API is ec.europa.eu/esco/api, the portal
+domain answers HTML 404; type is SINGULAR occupation|skill|competence — plurals 400 with a
+body that names no enum). `research stackexchange_search_advanced` — practitioner Q&A
+evidence on the advanced endpoint (sort=relevance exists only there; THE QUOTA LAW: the
+anonymous pool is 300/day/IP shared machine-wide — quarter-rps pacing, 24h cache, no
+fan-out, quota_remaining rides every envelope; THE GZIP LAW: SE gzips only when the client
+advertises Accept-Encoding — the house transport receives plain JSON; THE LICENSE LAW: every
+row carries content_license verbatim, per-site CC BY-SA version).**
+
+
+**0.3.94 — the param-census audit fix batch, 0 new faces (391 faces / 219 providers /
+39 jurisdictions held; the first domain-wide upstream-weakening sweep — two SDK defects
+fixed, dead slots annotated, live-probed 2026-12-07 tmp/probe-census-fixes/).**
+`esg uk_fhrs_establishments` (THE WIRE-NAME LAW: the upstream pager rides `pageNumber` —
+the plain `page` name is silently ignored there, so page 2 came back as page 1 with 10/10
+row overlap; a raw probe pinned the root cause and the fix re-probed clean: pageNumber=2
+echoed, 0/10 overlap) · `procurement ungm_contract_awards` (THE TOTAL-ECHO LAW: upstream's
+trailing `#searchTotal` script is gone — total is None and the baseline crashed on a bare
+`{total:,}` TypeError before the total_s guard; it now answers `?`, never a fabricated
+number. THE IGNORED-VS-APPLIED LAW: a slot upstream ignores answers the baseline page
+verbatim; a slot upstream applies-but-nothing-matches answers 0 rows — the five text/facet
+slots are the second kind: supplier/title/reference/countries/agencies seeded with own-row
+vendor exact+prefix, a common title word, the row's own rfx id in three forms, country
+name+ISO3 and agency names all return 0 rows. THE HARD-WALL DRIFT LAW: page_size is walled
+to 15 live — 25/50 draw a bare 400, the old 1-100 politeness band is gone; sort_field only
+AwardDate is live (Supplier draws a bare 500); award_from/award_to (the to-bound is
+EXCLUSIVE), sort_ascending and page_index all verified live) · annotation-only (no wire
+change): `transportation ca_ccar_search` (only --common-name/--model-name still filter
+upstream — the owner/mark/serial-number slots ride the wire but no longer narrow the
+result set) and `paris_mou_inspections` (page+limit paging; the --start slot is echoed but
+ignored upstream; regime-less calls now return rows — the 0.3.5-era 200-empty contract has
+drifted, and the face always sends regime=1 so callers see no change). The census ledger
+(param-census.md) lands the sweep rows; offline pins updated.
+**0.3.93 — the abstract + weakening batch, rows deepened in place (zero new faces, 391
+held; triggered by a medical-course team reporting `epmc_search` shipped no abstract in any
+mode, then a sweep of the research domain for upstream data weakened by our projections).**
+`healthcare epmc_search` + `research epmc_literature` (THE LITE→CORE RULING FLIP: both twins
+default resultType=core — lite ships no abstractText; the abstract rides the single-sourced
+URL-chain row verbatim, lite stays one flag away) · `research crossref_works` /
+`biorxiv_details` / `datacite_dois` (THE ABSTRACT-VERBATIM LAW: upstream abstract text rides
+verbatim, JATS inline entities never stripped; DataCite reads descriptions[descriptionType=
+"Abstract"]; crossref stays sparse-by-upstream — publisher-deposited, None is honest) ·
+`research nih_reporter_projects` (THE TRIM-KNIFE LAW: upstream include_fields is a whitelist
+TRIM, not the additive passthrough the old docs claimed — a caller following them got
+all-null rows; param removed, row enriched 12→33 keys: grant numbers, start/end + budget
+dates, direct/indirect costs, terms, spending categories, public-health relevance, detail
+url, status flags) · `research gb_gtr_projects` (THE PATH-DRIFT DEATH repaired: the old
+/gb_gtr/api baseUrl 404s since the UKRI rebuild — every call died upstream_unavailable; live
+path /gtr/api, row enriched 8→14 keys with abstracts and impact statements) ·
+`research unpaywall_doi` (THE FULL-COPY-LIST LAW: oa_locations[] rides whole, was a bare
+count; live-probed 2026-12-07).
 
 **0.3.92 — wrap batch E30, the Open Payments + retraction pair (+1 provider open_payments;
 389→391 faces, 218→219 providers, company 194→195 + research 21→22; 39 jurisdictions held;

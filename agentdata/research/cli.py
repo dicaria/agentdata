@@ -18,7 +18,8 @@ def register(v, g):
                       description="bioRxiv/medRxiv preprint metadata window stream (realtime, local execution; /details/{server}/{from}/{to}/{cursor}; 0.3.88 E28 parameterizes the server segment — closed set biorxiv|medrxiv; authors arrive as a semicolon-joined string and jatsxml is a full-text XML URL, not inline — full-text bulk belongs to the jatsxml_url links; message counts are strings upstream, normalized here)")
     f2.add_argument("--from-date", dest="from_date", required=True, help="Window start YYYY-MM-DD")
     f2.add_argument("--to-date", dest="to_date", required=True, help="Window end YYYY-MM-DD")
-    f2.add_argument("--cursor", type=int, default=0, help="Page index (0-based)")
+    f2.add_argument("--cursor", type=int, default=0,
+                    help="Row start offset, NOT a page index (census 2026-12-07 raw-probed: cursor=1 shifts one row, cursor=30 skips 30 rows to a disjoint page; page through with cursor += count of the previous page)")
     f2.add_argument("--server", default="biorxiv", help="Upstream server (closed set: biorxiv|medrxiv; 0.3.88 E28)")
 
     # —— 0.3.92 E30: the retraction lane (slot: crossref_retractions < crossref_works) ——
@@ -77,6 +78,32 @@ def register(v, g):
                     help="Results per page (upstream param: pageSize; 1-50 — a requested 101 is silently served as 50)")
     f5.add_argument("--page", type=int, default=1, help="Page number (upstream param: page; 1-based)")
 
+    # —— 0.3.97 E34 the entity/compound/protein trio (dictionary slot: doaj_articles <
+    # ebi_proteins < econstor_pdf — 'do'<'eb'<'ec'; jurisdiction GLOBAL) ——
+    f_ebi = v.add_parser("ebi_proteins", parents=[g()],
+                         help="UniProtKB protein entries (EBI Proteins API; accession point lookup XOR gene search)",
+                         description="UniProtKB protein entries (realtime, local execution; "
+                                     "www.ebi.ac.uk/proteins/api). TWO LANES, XOR: --accession is the "
+                                     "point lookup (P38398 = full Swiss-Prot entry: 313 features, 342 "
+                                     "dbReferences); --gene is the ACCESSION-ORDERED search — THE "
+                                     "TWO-LANE LAW: the canonical Swiss-Prot entry is NOT guaranteed "
+                                     "on page one (BRCA1 page one = TrEMBL fragments A0A087WTT3…), "
+                                     "info.type on every row is the quality signal, --taxid narrows "
+                                     "to one organism. Rows carry identity + names/genes + keywords "
+                                     "+ feature/db-reference type counts; the sequence body never "
+                                     "rides. Data CC BY 4.0 (UniProt), EBI layer expects "
+                                     "attribution; official 200 req/s/user, pinned 0.5/2 polite.")
+    f_ebi.add_argument("--accession", default=None,
+                       help="UniProtKB accession, point lane (upstream path: /proteins/{accession}; 6 or 10 chars — P38398, A0A087WTT3; gene names refused here)")
+    f_ebi.add_argument("--gene", default=None,
+                       help="Gene name, search lane (upstream param: gene; e.g. BRCA1 — accession-ordered, check entry_type per row)")
+    f_ebi.add_argument("--taxid", type=int, default=None,
+                       help="NCBI taxonomy id filter for the gene lane (upstream param: taxid; 9606 = human)")
+    f_ebi.add_argument("--limit", type=int, default=10,
+                       help="Rows per page, gene lane (upstream param: size; 1-100)")
+    f_ebi.add_argument("--offset", type=int, default=0,
+                       help="Row offset, gene lane (upstream param: offset)")
+
     f5a = v.add_parser("econstor_pdf", parents=[g()],
                        help="EconStor record + PDF pointer (OAI GetRecord + citation_pdf_url)",
                        description="EconStor record + PDF pointer (realtime, local execution; OAI GetRecord then the handle page's citation_pdf_url meta — double-evidenced against the visible bitstream href; the record carries THREE identifier systems verbatim (gbv-ppn / hdl.handle.net / RePEc — the RePEc handle joins the economics citation graph) plus title/creators/abstract/series/publisher; identifier = oai:econstor.eu:10419/<N> | 10419/<N> | <N>; robots bans only the DSpace UI search paths, /oai/ and /handle/ are open)")
@@ -100,7 +127,8 @@ def register(v, g):
                     help="Europe PMC record id (34265844 | PMC8371605 | MED/34265844 | PMC/PMC8371605)")
     f6.add_argument("--page-size", dest="page_size", type=int, default=25,
                     help="Results per page (upstream param: pageSize; 1-1000)")
-    f6.add_argument("--offset", type=int, default=0, help="Result offset (upstream param: offSet)")
+    f6.add_argument("--offset", type=int, default=0,
+                    help="DEAD upstream (census 2026-12-07: /citations ignores every row-start spelling — offset/offSet/start all echo offSet:0 and answer page 1 raw-probed ×3; kept on wire for the day it returns)")
 
     f7 = v.add_parser("epmc_fulltext", parents=[g()],
                       help="Europe PMC full-text section map (JATS XML, parsed)",
@@ -109,7 +137,7 @@ def register(v, g):
 
     f8 = v.add_parser("epmc_literature", parents=[g()],
                       help="Europe PMC topic literature search (abstracts included)",
-                      description="Europe PMC topic literature search (realtime, local execution; /search Europe PMC all-field syntax; result_type=core by default — the lite rows carry NO abstractText (probed 2026-12-04: abstract length 0) while core carries the full abstract plus journalTitle/pubYear/pmid/doi/pubType; the healthcare epmc_search face searches by company affiliation (AFF:\"…\") and keeps lite — same provider id, one politeness bucket; pageSize 1-1000 upstream wall; sort is a free upstream string, e.g. 'CITED desc')")
+                      description="Europe PMC topic literature search (realtime, local execution; /search Europe PMC all-field syntax; result_type=core by default — the lite rows carry NO abstractText (probed 2026-12-04: abstract length 0) while core carries the full abstract plus journalTitle/pubYear/pmid/doi/pubType; since 0.3.93 the healthcare epmc_search face defaults core too (medical-course team feedback) — same provider id, one politeness bucket; pageSize 1-1000 upstream wall; sort is a free upstream string, e.g. 'CITED desc')")
     f8.add_argument("--query", required=True,
                      help="Europe PMC all-field query (e.g. 'transformer attention')")
     f8.add_argument("--result-type", dest="result_type", default="core",
@@ -131,7 +159,8 @@ def register(v, g):
     f10 = v.add_parser("hf_papers_daily", parents=[g()],
                        help="Hugging Face daily papers (social-signal corpus)",
                        description="Hugging Face daily papers (realtime, local execution; GET /api/papers?q= — upvotes = what the AI community is actually reading, a facet no scholarly index carries; ai_summary is HF's own gloss, carried verbatim; THE TWO-DAY WINDOW LAW: the response is the fixed current window (~50 rows), NO pagination, NO history walk — a count IS the whole answer)")
-    f10.add_argument("--q", default=None, help="Filter within the current window (optional)")
+    f10.add_argument("--q", default=None,
+                     help="DEAD upstream (census 2026-12-07: /api/papers ignores q — 'attention' and a nonsense seed both return the identical day list; the day list itself is the whole answer)")
 
     f11 = v.add_parser("icite_pubs", parents=[g()],
                        help="NIH iCite citation-impact card for a PubMed paper",
@@ -140,13 +169,11 @@ def register(v, g):
 
     f12 = v.add_parser("nih_reporter_projects", parents=[g()],
                        help="NIH RePORTER project search",
-                       description="NIH RePORTER project search (realtime, local execution; POST /v2/projects/search; criteria=snake_case and include_fields=camelCase are separately hard-bound upstream — wrong shapes are silently ignored, so bare passthrough is not exposed; org match is exact, not fuzzy; offset+limit cap 15,000)")
+                       description="NIH RePORTER project search (realtime, local execution; POST /v2/projects/search; criteria=snake_case hard-bound upstream — wrong shapes are silently ignored, so bare passthrough is not exposed; org match is exact, not fuzzy; offset+limit cap 15,000; rows carry the 0.3.93 enrichment axis: grant numbers, start/end + budget dates, direct/indirect costs, terms, spending categories, public-health relevance, detail url, active status)")
     f12.add_argument("--org-name", dest="org_name", default=None,
                      help="Receiving organization name (exact match upstream; scalar auto-wrapped into org_names array)")
     f12.add_argument("--fiscal-year", dest="fiscal_year", type=int, default=None,
                      help="Fiscal year (goes into fiscal_years array)")
-    f12.add_argument("--include-fields", dest="include_fields", default=None,
-                     help="Comma list of camelCase fields (upstream include_fields; wrong names are silently ignored upstream)")
     f12.add_argument("--limit", type=int, default=25, help="Page size (upstream param: limit; 1-500)")
     f12.add_argument("--offset", type=int, default=0, help="Result offset (offset+limit ≤ 15,000)")
 
@@ -193,7 +220,8 @@ def register(v, g):
                      help="Title substring match (filter=title.search:)")
     f17.add_argument("--per-page", dest="per_page", type=int, default=25,
                      help="Results per page (upstream param: per-page; 1-200)")
-    f17.add_argument("--cursor", default=None, help="Pagination cursor from next_cursor (constraints must be re-sent)")
+    f17.add_argument("--cursor", default=None,
+                     help="Pagination cursor from next_cursor (constraints must be re-sent; the '*' bootstrap works — but token continuation is gated upstream right now: raw-probed 2026-12-07 three encodings + mailto, every continuation 401s, so per-page offset paging is the working channel)")
     f17.add_argument("--select", default=None,
                      help="Comma list of extra fields (core fields are force-merged, never stripped; friendly names alias through: abstract->abstract_inverted_index, venue->primary_location; unknown keys refused locally against upstream's own closed set — 69 fields; 0.3.90)")
     f17.add_argument("--from-publication-date", dest="from_publication_date", default=None,
@@ -210,12 +238,89 @@ def register(v, g):
                        description="OpenCitations COCI citing-DOI list (realtime, local execution; /index/v1/citations/{doi}; doi: prefix and doi.org URLs are normalized away — upstream 400s otherwise; upstream limit param is silently ignored (probe: ?limit=3 still returns all 217) so no fake pagination, the full list comes back with a count)")
     f18.add_argument("--doi", required=True, help="Cited DOI (doi: prefix auto-stripped)")
 
+    # —— 0.3.97 E34 pubchem_compound (dictionary slot: opencitations_citations <
+    # pubchem_compound < stackexchange_search_advanced — 'o'<'p'<'s'; jurisdiction US) ——
+    f_pc = v.add_parser("pubchem_compound", parents=[g()],
+                        help="PubChem compound record slice (PUG-View; CID-addressed — name→CID via wikidata_entity P661)",
+                        description="PubChem compound record slice (realtime, local execution; "
+                                    "/rest/pug_view/data/compound/{cid}/JSON). THE ROBOTS DOOR "
+                                    "LAW: /rest/pug/ (PUG-REST — including the name→CID resolver) "
+                                    "is Disallow'd and the robots comment carves /rest/pug_view/ "
+                                    "back in, so the face rides pug_view only. THE CID-ONLY LAW "
+                                    "(upstream docs): PUG-View takes only CID — names/InChIKeys "
+                                    "do not address this endpoint; resolve via wikidata_entity "
+                                    "--prop P661 first. heading slices ONE TOC subtree off a "
+                                    "1.8MB-scale record (default 'Computed Properties' = the "
+                                    "PubChem-computed identity block; formula/SMILES live under "
+                                    "'Names and Identifiers' — unknown heading on a known CID "
+                                    "404s clean, the docs' 'not all records will have all "
+                                    "possible headings'). Official USAGE POLICY 5 req/s for the "
+                                    "shared pool — pinned 1/3; 503 may answer as HTML "
+                                    "(transient). License: US federal work (computed blocks); "
+                                    "third-party annotations ride their deposit terms.")
+    f_pc.add_argument("--cid", required=True,
+                      help="PubChem CID (upstream path: /compound/{cid}; integer — 2244 = aspirin)")
+    f_pc.add_argument("--heading", default="Computed Properties",
+                      help="TOC heading to slice (upstream param: heading; default 'Computed Properties'; e.g. 'Molecular Formula', 'Experimental Properties')")
+    f_pc.add_argument("--limit", type=int, default=50,
+                      help="Value rows kept (local slice over the flattened heading subtree; 1-500)")
+
+    # —— 0.3.95 E32 Stack Exchange advanced search (dictionary slot: opencitations_citations <
+    # stackexchange_search_advanced < unpaywall_doi — 'o'<'s'<'u'; jurisdiction GLOBAL — the
+    # network spans the world, site is the per-row data dimension) ——
+    f_se = v.add_parser("stackexchange_search_advanced", parents=[g()],
+                        help="Stack Exchange question search, advanced endpoint (api.stackexchange.com; keyless)",
+                        description="Practitioner Q&A evidence (book-761 class ②): question "
+                                    "search across any SE site. The ADVANCED endpoint "
+                                    "precisely because sort=relevance exists only here (the "
+                                    "plain /search has no relevance ordering). THE QUOTA LAW: "
+                                    "the anonymous pool is 300/day/IP and SHARED — "
+                                    "quota_remaining rides the envelope, the engine caches 24h "
+                                    "and never fans out; local execution only. Every row "
+                                    "carries content_license verbatim (CC BY-SA 3.0 on "
+                                    "stackoverflow, 4.0 on workplace — per-site; "
+                                    "redistribution inherits that licence). owner is a "
+                                    "pseudonymous account payload — the face queries "
+                                    "QUESTIONS, not persons.")
+    f_se.add_argument("--q", required=True, help="Free-text term (upstream param: q; advanced operators [tag] and \"exact phrase\" apply)")
+    f_se.add_argument("--site", required=True, help="SE site slug (upstream param: site; e.g. stackoverflow, workplace, serverfault)")
+    f_se.add_argument("--sort", default="relevance", help="Sort: relevance | activity | votes | creation (upstream param: sort; relevance is advanced-only)")
+    f_se.add_argument("--order", default="desc", help="Order: desc | asc (upstream param: order)")
+    f_se.add_argument("--tagged", default=None, help="Semicolon-joined tag list (upstream param: tagged; AND-joined)")
+    f_se.add_argument("--pagesize", type=int, default=None, help="Rows per page (upstream param: pagesize; 1-100; upstream default 30)")
+    f_se.add_argument("--page", type=int, default=None, help="Page number (upstream param: page; >=1)")
+
     f19 = v.add_parser("unpaywall_doi", parents=[g()],
                        help="Unpaywall open-access copy lookup by DOI",
                        description="Unpaywall open-access copy lookup by DOI (realtime, local execution; GET /{doi}?email=; THE EMAIL LAW: the email parameter is REQUIRED upstream (422 without — probed 2026-12-04), a documented placeholder ships by default, pass your own for volume use; best_oa carries the one link that resolves (url/url_for_pdf/license/version/evidence/host_type); journal_issn_l joins back to openalex_sources; unknown DOIs answer upstream_not_found — not indexed is a real answer)")
     f19.add_argument("--doi", required=True, help="DOI (10.1038/nature12373; doi:/doi.org wrappers stripped)")
     f19.add_argument("--email", default=None,
                      help="Contact email for the Unpaywall polite pool (pass your own; a documented placeholder is sent by default)")
+
+    # —— 0.3.97 E34 wikidata_entity (dictionary slot: unpaywall_doi < wikidata_entity —
+    # 'u'<'w'; jurisdiction GLOBAL — a global knowledge graph, not a source country) ——
+    f_wd = v.add_parser("wikidata_entity", parents=[g()],
+                        help="Wikidata entity card (Special:EntityData JSON; CC0 structured data)",
+                        description="Wikidata entity card (realtime, local execution; "
+                                    "/wiki/Special:EntityData/{qid}.json — THE ENTITYDATA LAW: the "
+                                    "only robots-clean door on the host; the REST /w/ route is "
+                                    "blanket-disallowed while the EntityData lane is explicitly "
+                                    "Allowed back in). qid: a Q<digits> id (Q42). THE "
+                                    "MISSING-ENGLISH-LABEL LAW: an entity can carry 75 labels and "
+                                    "not one 'en' (Q42 proves it) — the label falls back exact "
+                                    "lang → regional variants → the {lang}wiki sitelink title, "
+                                    "label_source records which lane answered. prop drills ONE "
+                                    "property to full rows (rank/qualifiers/reference counts) "
+                                    "instead of the compact {prop: [values]} map. Claims are the "
+                                    "CC0 identifier bridge — P661 resolves name→PubChem CID for "
+                                    "pubchem_compound. Entity JSON = CC0 structured data; "
+                                    "namespace prose (CC BY-SA) never rides this endpoint.")
+    f_wd.add_argument("--qid", required=True,
+                      help="Wikidata entity id (upstream path: /wiki/Special:EntityData/{qid}.json; Q42)")
+    f_wd.add_argument("--lang", default="en",
+                      help="Projection language (labels/descriptions/aliases + the {lang}wiki sitelink lane; default en)")
+    f_wd.add_argument("--prop", default=None,
+                      help="Drill one property to full claim rows (P31, P661…; default = the compact property→values map)")
 
 FLAT = {
     # research (grants axis stood up in 0.2.2, renamed research with 8 more faces in 0.2.4;
@@ -232,6 +337,9 @@ FLAT = {
                                  "from_pub_date": a.from_pub_date, "to_pub_date": a.to_pub_date},
     "datacite_dois": lambda a: {"query": a.query, "page_size": a.page_size, "page": a.page},
     "doaj_articles": lambda a: {"query": a.query, "page_size": a.page_size, "page": a.page},
+    # 0.3.97 E34 (slot: doaj_articles < ebi_proteins < econstor_pdf)
+    "ebi_proteins": lambda a: {"accession": a.accession, "gene": a.gene, "taxid": a.taxid,
+                               "limit": a.limit, "offset": a.offset},
     "econstor_pdf": lambda a: {"identifier": a.identifier},
     "econstor_search": lambda a: {"from_date": a.from_date, "until_date": a.until_date,
                                    "set": a.set, "token": a.token},
@@ -244,7 +352,6 @@ FLAT = {
     "hf_papers_daily": lambda a: {"q": a.q},
     "icite_pubs": lambda a: {"pmid": a.pmid},
     "nih_reporter_projects": lambda a: {"org_name": a.org_name, "fiscal_year": a.fiscal_year,
-                                        "include_fields": [x for x in (a.include_fields or "").split(",") if x.strip()] or None,
                                         "limit": a.limit, "offset": a.offset},
     "nih_reporter_publications": lambda a: {"pmids": [int(x) for x in (a.pmids or "").split(",") if x.strip()] or None,
                                             "appl_ids": [int(x) for x in (a.appl_ids or "").split(",") if x.strip()] or None,
@@ -260,7 +367,16 @@ FLAT = {
                                  "per_page": a.per_page,
                                  "cursor": a.cursor, "select": a.select},
     "opencitations_citations": lambda a: {"doi": a.doi},
+    # 0.3.97 E34 (slot: opencitations_citations < pubchem_compound < stackexchange_search_advanced)
+    "pubchem_compound": lambda a: {"cid": a.cid, "heading": a.heading, "limit": a.limit},
+    # 0.3.95 E32 Stack Exchange (slot: opencitations_citations < stackexchange_search_advanced
+    # < unpaywall_doi — 'o'<'s'<'u')
+    "stackexchange_search_advanced": lambda a: {"q": a.q, "site": a.site, "order": a.order,
+                                                "sort": a.sort, "tagged": a.tagged,
+                                                "pagesize": a.pagesize, "page": a.page},
     "unpaywall_doi": lambda a: {"doi": a.doi, "email": a.email},
+    # 0.3.97 E34 (slot: unpaywall_doi < wikidata_entity)
+    "wikidata_entity": lambda a: {"qid": a.qid, "lang": a.lang, "prop": a.prop},
 }
 
 
@@ -275,6 +391,9 @@ COUNTRY = {
     "crossref_works": "GLOBAL",
     "datacite_dois": "GLOBAL",
     "doaj_articles": "GLOBAL",
+    # 0.3.97 E34 (slot: doaj_articles < ebi_proteins < econstor_pdf — the UniProt data
+    # lane rides the EBI infrastructure: a global archive, GLOBAL per the epmc precedent)
+    "ebi_proteins": "GLOBAL",
     "econstor_pdf": "GLOBAL",
     "econstor_search": "GLOBAL",
     "epmc_citations": "GLOBAL",
@@ -290,5 +409,13 @@ COUNTRY = {
     "openalex_sources": "GLOBAL",
     "openalex_works": "GLOBAL",
     "opencitations_citations": "GLOBAL",
+    # 0.3.97 E34 (slot: opencitations_citations < pubchem_compound < stackexchange_search_advanced
+    # — pubchem.ncbi.nlm.nih.gov is a US federal resource, jurisdiction US per the icite/nsf precedent)
+    "pubchem_compound": "US",
+    # 0.3.95 E32 Stack Exchange (slot: opencitations_citations < stackexchange_search_advanced
+    # < unpaywall_doi)
+    "stackexchange_search_advanced": "GLOBAL",
     "unpaywall_doi": "GLOBAL",
+    # 0.3.97 E34 (slot: unpaywall_doi < wikidata_entity)
+    "wikidata_entity": "GLOBAL",
 }

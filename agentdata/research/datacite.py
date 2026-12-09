@@ -37,9 +37,15 @@ def _creator_names(creators):
 def _row(x):
     a = x.get("attributes") or {}
     titles = a.get("titles") or []
+    # 0.3.93: the abstract lives in descriptions[] (descriptionType=="Abstract") — take the
+    # first; other description types (Methods/TechnicalInfo/…) are separate payloads, not here
+    abstract = next(((d.get("description") or None)
+                     for d in (a.get("descriptions") or [])
+                     if isinstance(d, dict) and d.get("descriptionType") == "Abstract"), None)
     return {
         "doi": a.get("doi") or x.get("id"),
         "title": (titles[0] or {}).get("title") if titles else None,
+        "abstract": abstract,
         "creators": _creator_names(a.get("creators")),
         "publisher": a.get("publisher"),
         "publication_year": a.get("publicationYear"),

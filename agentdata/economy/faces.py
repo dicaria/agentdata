@@ -717,3 +717,201 @@ class EconomyFaces:
             provider_id="bls", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
         )
+
+    # —— 0.3.95 E32: EU skills/occupations taxonomy (book-761 class ②; the reference
+    #    vocabulary for mapping ATS postings — company greenhouse_jobs/lever_postings) ——
+
+    def esco_search(self, *, text, type="occupation", language="en", limit=20, offset=0,
+                    execution=None, no_cache=None):
+        """economy esco_search: ESCO taxonomy search (ec.europa.eu/esco/api — NOT
+        esco.ec.europa.eu, the new portal domain whose /api/* is a styled HTML 404, THE HOST
+        LAW). text matches labels in the requested language; type is SINGULAR from
+        occupation|skill|competence (plurals 400 with a body naming no enum; competence is
+        accepted-but-empty upstream — total=None honestly); occupation rows carry the
+        ISCO-anchored code + broaderOccupation parent URI, skill rows carry NO code and point
+        up via broaderHierarchyConcept (ISCED-F) + hasSkillType/hasReuseLevel;
+        preferred_label is the multilingual dict verbatim. HAL response; limit/offset paging
+        (5 and 20 observed honored live)."""
+        self._economy_only("esco_search")
+        r = economy.esco.search_raw(text, type=type, language=language, limit=limit,
+                                    offset=offset, cache=self._c._cache,
+                                    no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        total = result.get("total")
+        return self._flat_env(
+            tool="esco_search",
+            input={"text": result["text"], "type": result["type"],
+                   "language": result["language"], "limit": result["limit"],
+                   "offset": result["offset"]},
+            reason=(f"ESCO {result['type']} search '{result['text']}' ({result['language']}): "
+                    + (f"{total:,} taxonomy node(s)" if isinstance(total, int)
+                       else "total=None (the competence shelf answers empty — an upstream "
+                            "property, not an error)")
+                    + f", {len(rows)} rows from offset {result['offset']}"
+                    + (f", top {top.get('title') or '—'}" + (f" [{top.get('code')}]" if top.get("code") else "") if top else "")),
+            result=result,
+            evidence=[{"quote": f"{x.get('title') or '—'}"
+                                + (f" [{x.get('code')}]" if x.get("code") else "")
+                                + (f" · hit: {x.get('search_hit')}" if x.get("search_hit") else ""),
+                       "url": x.get("detail_url") or "https://ec.europa.eu/esco/api/search"}
+                      for x in rows[:5]],
+            provider_id="esco", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    # ---------- 0.3.98 E35 booklet-764 economy depth: ABS / CBS / ONS / StatCan ----------
+
+    def abs_sdmx(self, *, search=None, limit=50, offset=0, execution=None, no_cache=None):
+        """economy abs_sdmx: the ABS (Australia) Data API dataflow catalogue
+        (/rest/dataflow/ABS/all/latest?detail=allstubs — every series family in one SDMX-ML
+        payload, 1229 rows on probe day; THE HOST LAW: data.api.abs.gov.au is live,
+        api.data.abs.gov.au is a dead vhost; THE ROBOTS-4XX LAW: robots.txt 403 = RFC 9309
+        no-restrictions). search is a LOCAL substring over id + name; the data itself rides
+        the harvest line."""
+        self._economy_only("abs_sdmx")
+        r = economy.abs.sdmx_dataflows_raw(search, limit=limit, offset=offset,
+                                            cache=self._c._cache,
+                                            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="abs_sdmx",
+            input={"search": r["params"]["search"], "limit": r["params"]["limit"],
+                   "offset": r["params"]["offset"]},
+            reason=(f"ABS dataflow catalogue — {result['total']} flows in the index"
+                    + (f", {result['count']} match '{r['params']['search']}'" if r["params"]["search"] else "")
+                    + (f", top {top['id']} v{top['version']} — {top['name'][:110]}" if top else ", zero rows")),
+            result=result,
+            evidence=[{"quote": f"{x['id']} (v{x['version']}) = {x['name'][:160]}", "url": x["url"]}
+                      for x in result["rows"][:5]],
+            provider_id="abs", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def cbs_odata(self, *, table=None, rows=0, execution=None, no_cache=None):
+        """economy cbs_odata: the CBS (Statistics Netherlands) StatLine OData service.
+        rows=0 answers the table card: TableInfos row (title/period/modified/language) +
+        the navigation list (TypedDataSet / DataProperties / CategoryGroups + the
+        per-dimension code tables). rows>0 answers a $top HEAD SLICE of TypedDataSet —
+        THE SKIP LAW: $skip answers upstream 500 on the ODataApi (ODataFeed-only, measured),
+        so there is no offset. THE CODED-KEYS LAW: dimension keys ride verbatim
+        (Geslacht T001038, Perioden 2007SJ00) — nothing is joined."""
+        self._economy_only("cbs_odata")
+        r = economy.cbs.odata_table_raw(table, rows=rows, cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k not in ("_meta", "_meta_info")}
+        info = result.get("info") or {}
+        title = info.get("Title") or info.get("ShortTitle") or r["table"]
+        if r["params"]["rows"] == 0:
+            reason = (f"CBS StatLine {r['table']} — {str(title)[:110]} (modified {info.get('Modified')}, "
+                      f"period {info.get('Period')}) — {len(result.get('navigation') or [])} "
+                      "navigation members (TypedDataSet / DataProperties / code tables)")
+            input_ = {"table": r["table"], "rows": 0}
+        else:
+            nrows = result.get("rows") or []
+            top = (nrows or [None])[0]
+            reason = (f"CBS StatLine {r['table']} — {str(title)[:90]} — {result['count']} rows "
+                      f"$top head slice ($skip is ODataApi-unsupported upstream, 500)"
+                      + (f", first ID {top.get('ID')}" if top else ""))
+            input_ = {"table": r["table"], "rows": r["params"]["rows"]}
+        metas = [r["_meta"], r["_meta_info"]]
+        return self._flat_env(
+            tool="cbs_odata", input=input_, reason=reason, result=result,
+            evidence=[{"quote": f"{info.get('Title') or r['table']} · {info.get('Period') or '—'}",
+                       "url": f"https://opendata.cbs.nl/ODataApi/odata/{r['table']}/TableInfos"}]
+                     + [{"quote": f"nav: {x.get('name')}", "url": x.get("url")}
+                        for x in (result.get("navigation") or [])[:4]],
+            provider_id="cbs", metas=metas,
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def ons_datasets(self, *, id=None, search=None, limit=100, offset=0,
+                     execution=None, no_cache=None):
+        """economy ons_datasets: the ONS dataset catalogue (api.beta.ons.gov.uk/v1/datasets).
+        THE DEAD-SEARCH LAW: the upstream ?search= is decorative (byte-identical lists,
+        measured 2026-12-08) — never sent; the keyword scan is LOCAL over the fetched page.
+        THE ONE-PAGE CATALOGUE LAW: 339 datasets on probe day, limit=1000 holds the whole
+        catalogue (5000 answers 400). --id answers the detail card verbatim (contacts /
+        methodologies / qmi / links.latest_version)."""
+        self._economy_only("ons_datasets")
+        r = economy.ons.datasets_raw(id, search, limit=limit, offset=offset,
+                                      cache=self._c._cache,
+                                      no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        if "dataset" in result:
+            d = result["dataset"]
+            lv = ((d.get("links") or {}).get("latest_version") or {})
+            return self._flat_env(
+                tool="ons_datasets",
+                input={"id": d.get("id")},
+                reason=(f"ONS dataset '{d.get('id')}' — {d.get('title')} ({d.get('release_frequency')}, "
+                        f"state {d.get('state')}, unit {d.get('unit_of_measure') or '—'}, "
+                        f"latest version {lv.get('id') or '—'})"),
+                result=result,
+                evidence=[{"quote": f"{d.get('id')} = {d.get('title')} — {str(d.get('description') or '')[:160]}",
+                           "url": ((d.get("links") or {}).get("self") or {}).get("href")
+                                  or "https://api.beta.ons.gov.uk/v1/datasets"}],
+                provider_id="ons", metas=[r["_meta"]],
+                query={"source": "raw", "upstream": r["params"]},
+            )
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        return self._flat_env(
+            tool="ons_datasets",
+            input={"search": r["params"]["search"], "limit": r["params"]["limit"],
+                   "offset": r["params"]["offset"]},
+            reason=(f"ONS catalogue — {result['total']} datasets total, {result['page_count']} on this "
+                    f"upstream page, {len(rows)} match '{r['params']['search']}' locally"
+                    + (f", top {top['id']} — {str(top.get('title'))[:90]}" if top
+                       else " (no match on this page — widen the scan or walk --offset)")),
+            result=result,
+            evidence=[{"quote": f"{x['id']} = {x.get('title')} ({x.get('release_frequency') or '—'})",
+                       "url": f"https://api.beta.ons.gov.uk/v1/datasets/{x['id']}"}
+                      for x in rows[:5]],
+            provider_id="ons", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def statcan_tables(self, *, table=None, rows=20, execution=None, no_cache=None):
+        """economy statcan_tables: the Statistics Canada table bundle
+        (www150.statcan.gc.ca/n1/tbl/csv/{table}-eng.zip, parsed in memory). THE ZIP-ONLY
+        LAW: the wildcard robots group bans /*.csv$ /*.txt$ but NOT .zip — only the -eng.zip
+        URL is ever formed. THE STREAM LAW: the data member can reach 1.18GB and is streamed
+        (head slice only, row total never claimed). The answer carries the full metadata card
+        (cube / dimensions / member counts + sample / symbol legend / survey / subjects) plus
+        the data head slice; bulk rides the harvest line."""
+        self._economy_only("statcan_tables")
+        r = economy.statcan.table_raw(table, rows=rows, cache=self._c._cache,
+                                       no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        meta = result.get("meta") or {}
+        cube = meta.get("cube") or {}
+        data = result.get("data") or {}
+        mb = (data.get("uncompressed_bytes") or 0) / 1e6
+        heavy = " — THE 1.18GB-class member: head slice only, bulk rides the harvest line" if mb > 100 else ""
+        title = cube.get("Cube Title") or r["table"]
+        top = ((data.get("rows") or [None])[0])
+        zip_url = cube.get("URL") or f"https://www150.statcan.gc.ca/n1/tbl/csv/{r['table']}-eng.zip"
+        return self._flat_env(
+            tool="statcan_tables",
+            input={"table": r["table"], "rows": r["params"]["rows"]},
+            reason=(f"StatCan {r['table']} — {str(title)[:110]} (CANSIM {cube.get('CANSIM Id') or '—'}, "
+                    f"{cube.get('Frequency') or '—'}, {cube.get('Start Reference Period') or '—'}.."
+                    f"{cube.get('End Reference Period') or '—'}, archive {cube.get('Archive Status') or '—'}) — "
+                    f"{len(meta.get('dimensions') or [])} dimensions, {meta.get('members_total')} members, "
+                    f"zip {result['zip_bytes']/1e6:.1f}MB, data member {mb:.0f}MB{heavy}"
+                    + (f", head slice {data.get('rows_returned')} rows" if data.get("rows_returned") else "")),
+            result=result,
+            evidence=[{"quote": f"{cube.get('Cube Title') or r['table']} · {cube.get('CANSIM Id') or '—'} · "
+                                f"{cube.get('Archive Status') or '—'}",
+                       "url": zip_url},
+                      {"quote": "dimensions: " + ", ".join(str(d.get("name")) for d in (meta.get("dimensions") or [])),
+                       "url": zip_url}]
+                     + [{"quote": f"{x.get('REF_DATE')} {x.get('GEO') or ''} = {x.get('VALUE')}",
+                         "url": zip_url}
+                        for x in (data.get("rows") or [])[:3]],
+            provider_id="statcan", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )

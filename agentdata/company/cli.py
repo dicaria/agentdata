@@ -1362,6 +1362,26 @@ def register(v, g):
                        help="LEI→ultimate parent (GLEIF dedicated endpoint)",
                        description="Ultimate parent card (top of the control chain); 404 = honestly no parent (not an error)")
     f11.add_argument("--lei", required=True, help="LEI, 20 chars ISO 17442 (upstream path param: lei)")
+    # —— 0.3.95 E32 ATS hiring footprint (dictionary slot: gleif_* < greenhouse_jobs <
+    # hk_hkex_securities — 'l'<'r'; board token = the company's own slug, no central
+    # directory; jurisdiction GLOBAL — offices span the world, the country is a data
+    # dimension not a source property) ——
+    f_gh = v.add_parser("greenhouse_jobs", parents=[g()],
+                        help="A company's public Greenhouse job board (boards-api.greenhouse.io; keyless; whole board one call)",
+                        description="The ATS hiring-footprint face: board = the company's "
+                                    "Greenhouse token (slug, e.g. stripe — walk by company "
+                                    "name lowercase; there is NO central directory of boards, "
+                                    "the caller names the token). ONE-SHOT-NO-PAGING (stripe = "
+                                    "752 rows in a single response; no page parameter exists "
+                                    "upstream). 404 = the token is not a Greenhouse board (a "
+                                    "miss, never a block — netflix/brex walk misses measured "
+                                    "2026-10-20). Row: title × location × departments × "
+                                    "offices × first_published/updated_at × url; --content "
+                                    "adds the full JD HTML per row (heavy).")
+    f_gh.add_argument("--board", required=True,
+                      help="Greenhouse board token (upstream path param: board — the company slug, e.g. stripe)")
+    f_gh.add_argument("--content", action="store_true",
+                      help="Include the full JD HTML per row (upstream param: content=true; heavy on large boards)")
     # —— 0.3.70 E12 HKEX deep (dictionary slot: gleif_* < hk_hkex_securities < hk_hkexnews_{document,search} < in_sebi_* — '_'<'n'; one provider id over two hosts) ——
     f_hksec = v.add_parser("hk_hkex_securities", parents=[g()],
                            help="HKEX listed-securities universe (ListOfSecurities.xlsx, 17,336 rows)",
@@ -1781,6 +1801,25 @@ def register(v, g):
                       help="Row offset (upstream param: $offset; >=0 — Socrata deep-offset friendly)")
     f_la.add_argument("--order", default=None,
                       help="Sort column [ASC|DESC] (upstream param: $order; rejects NULLS — e.g. location_start_date DESC)")
+    # —— 0.3.95 E32 ATS hiring footprint (dictionary slot: lacity_registrations <
+    # lever_postings < lu_luxse_* — 'a'<'e'<'u'; THE MODE-JSON LAW pinned in the engine;
+    # jurisdiction GLOBAL — categories/country span the world) ——
+    f_lev = v.add_parser("lever_postings", parents=[g()],
+                         help="A company's public Lever posting list (api.lever.co; keyless; whole list one call)",
+                         description="The second ATS hiring-footprint face: company = the "
+                                     "Lever postings slug (e.g. leverdemo, the official demo "
+                                     "board; no central directory — a 404 is a miss, not a "
+                                     "block). THE MODE-JSON LAW: without mode=json upstream "
+                                     "302s to an HTML shell — the engine pins it on every "
+                                     "call. ONE-SHOT-NO-PAGING (leverdemo = 10 rows; no page "
+                                     "parameter exists upstream). Row: title × department/team "
+                                     "× location/all_locations × commitment × workplace_type × "
+                                     "salary_range × created_at; --content adds the full JD "
+                                     "plain text per row.")
+    f_lev.add_argument("--company", required=True,
+                       help="Lever postings slug (upstream path param: company — e.g. leverdemo)")
+    f_lev.add_argument("--content", action="store_true",
+                       help="Include the full JD plain text per row (descriptionPlain; heavy on large boards)")
     # —— 0.3.83 E26 LuxSE registers (dictionary slot: lacity_registrations < lu_luxse_* <
     # nasdaq_nordic_company_details — 'a'<'u'<'n'; ONE provider lu-luxse on www.luxse.com,
     # six faces; LU the 39th jurisdiction) ——
@@ -3223,6 +3262,8 @@ FLAT = {
                                            "filter_entity_status": a.filter_entity_status,
                                            "page_number": a.page_number},
     "gleif_ultimate_parent": lambda a: {"lei": a.lei},
+    # 0.3.95 E32 ATS (slot: gleif_* < greenhouse_jobs < hk_hkex_securities — 'l'<'r')
+    "greenhouse_jobs": lambda a: {"board": a.board, "content": a.content},
     # 0.3.70 E12 HKEX deep (slot: gleif_* < hk_hkex_securities < hk_hkexnews_{document,search}
     # < in_sebi_* — "_" (0x5F) sorts before "n" (0x6E): hk_hkex_securities < hk_hkexn…)
     "hk_hkex_securities": lambda a: {"code": a.code, "name": a.name, "category": a.category,
@@ -3271,6 +3312,8 @@ FLAT = {
     # 0.3.49 US city-license trio (dictionary slot: lacity between kz_gbd_ul and no_brreg — 'k'<'l'<'n')
     "lacity_registrations": lambda a: {"where": a.where, "limit": a.limit, "offset": a.offset,
                                        "order": a.order},
+    # 0.3.95 E32 ATS (slot: lacity_registrations < lever_postings < lu_luxse_* — 'a'<'e'<'u')
+    "lever_postings": lambda a: {"company": a.company, "content": a.content},
     # 0.3.83 E26 LuxSE registers (dictionary slot: lacity_registrations < lu_luxse_* <
     # nasdaq_nordic_company_details — 'a'<'u'<'n'; six faces in dictionary order:
     # indices < issuer_detail < issuers < programmes < securities < security_detail)
@@ -3554,6 +3597,8 @@ COUNTRY = {
     "gleif_lei_records": "GLOBAL",
     "gleif_lei_records_search": "GLOBAL",
     "gleif_ultimate_parent": "GLOBAL",
+    # 0.3.95 E32 ATS (slot: gleif_* < greenhouse_jobs < hk_hkex_securities)
+    "greenhouse_jobs": "GLOBAL",
     # 0.3.70 E12 HKEX deep (slot: gleif_* < hk_hkex_securities < hk_hkexnews_* < in_sebi_*)
     "hk_hkex_securities": "HK",
     # 0.3.71 E13 HKEX DI (slot: hk_hkex_securities < hk_hkexdi_{corp_list,form,ir_summaries} < hk_hkexnews_document)
@@ -3584,6 +3629,8 @@ COUNTRY = {
     "kr_krx_listed": "KR",
     "kz_gbd_ul_companies": "KZ",
     "lacity_registrations": "US",
+    # 0.3.95 E32 ATS (slot: lacity_registrations < lever_postings < lu_luxse_*)
+    "lever_postings": "GLOBAL",
     # 0.3.83 E26 LuxSE registers (LU the 39th jurisdiction — first LU faces SDK-wide)
     "lu_luxse_indices": "LU",
     "lu_luxse_issuer_detail": "LU",

@@ -55,7 +55,9 @@ class TransportationFaces:
                        serial_number=None, *, limit=200, execution=None, no_cache=None):
         """transportation ca_ccar_search: Canadian Civil Aircraft Register contains-search (stateless
         pipe-wrapped GET on the print rendition — no ViewState, no pager; the whole result set ships in
-        one page, at least one criterion required)."""
+        one page, at least one criterion required). Census 2026-12-07: only common_name/model_name
+        still filter upstream — the owner/mark/serial_number slots ride the wire but no longer narrow
+        the result set (self-seeded register values return 0 rows)."""
         self._transportation_only("ca_ccar_search")
         r = transportation.ca_ccar.search_raw(owner=owner, mark=mark, common_name=common_name,
                                               model_name=model_name, serial_number=serial_number,
@@ -194,7 +196,8 @@ class TransportationFaces:
                               execution=None, no_cache=None):
         """transportation paris_mou_inspections: Paris MoU historical PSC inspection stream window search (THETIS getPublicInspections
         form-encoded POST; period_min/period_max dd/mm/yyyy window <= 3 years + psc_inspection_regime (1 = the only live
-        value, 0.3.20 audit: 0 -> poisoned empty, 2 -> HTTP 500, walled with evidence) + page/start/limit paging +
+        value, 0.3.20 audit: 0 -> poisoned empty, 2 -> HTTP 500, walled with evidence) + page/limit paging (the start
+        slot is echoed but ignored upstream — census 2026-12-07) +
         ism_company_name/ism_company_imo_number direct company query (IMO padded/unpadded both accepted) — the resume
         window stats ride along)."""
         self._transportation_only("paris_mou_inspections")

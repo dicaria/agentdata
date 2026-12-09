@@ -3,6 +3,18 @@
 The SGX REST family on api.sgx.com — six faces, ONE provider id, ONE host,
 plain GET. Probed live 2026-11-30 (tmp/probe-e25/ in the harvest repo):
 
+TLS-FINGERPRINT GATE (measured 2026-12-09, tmp/probe-census-company/ round-1):
+api.sgx.com started rejecting the stdlib-urllib channel with 403 on every op —
+all six faces, 17 probe slots — while the system curl, SAME machine, SAME
+polite UA, SAME minute, answers 200 with real payloads on four op paths
+(securities' well-formed SGX_4041 error, marketmetadata 8.7MB, corporateactions,
+circulars). A stack-level differential, not an egress or auth change: the
+nasdaq-nordic precedent. ALL six ops are pinned transport="curl" (the curl
+subprocess channel sends exactly the documented UA/Accept and no fingerprinting
+surface); the round-4 re-probe rides the pin and answers ok:true. Not retried —
+the 401/403 family never is.
+
+
   * THE META-LIE LAW (securities only): /securities/v1.1 answers
     meta.totalItems = 1 while data.prices carries 1,351 rows — the counter
     lies, the ARRAY is the truth (the 2026-11-20 probe recorded the same
@@ -48,12 +60,19 @@ provider = {
     "baseUrl": "https://api.sgx.com",
     "rate": {"rps": 1.0, "burst": 2},
     "ops": {
-        "securities": {"path": "/securities/v1.1", "timeout": 120.0},
-        "corpinfo": {"path": "/corporateinformation/v1.0", "timeout": 60.0},
-        "mm2": {"path": "/marketmetadata/v2", "timeout": 120.0},
-        "finrep": {"path": "/financialreports/v1.0", "timeout": 60.0},
-        "corpact": {"path": "/corporateactions/v1.0", "timeout": 60.0},
-        "circulars": {"path": "/circulars/v1.0", "timeout": 60.0},
+        # TLS-FINGERPRINT GATE (measured 2026-12-09, tmp/probe-census-company/ round-1):
+        # api.sgx.com started rejecting the stdlib-urllib channel with 403 on every op
+        # (all six faces, 17 probe slots) while the system curl — SAME machine, SAME
+        # polite UA, SAME minute — answers 200 with real payloads on four op paths
+        # (securities SGX_4041 well-formed error, marketmetadata 8.7MB, corporateactions,
+        # circulars). Stack-level differential, not egress: the nasdaq-nordic precedent
+        # (all ops transport='curl'). Not retried (401/403 family).
+        "securities": {"path": "/securities/v1.1", "timeout": 120.0, "transport": "curl"},
+        "corpinfo": {"path": "/corporateinformation/v1.0", "timeout": 60.0, "transport": "curl"},
+        "mm2": {"path": "/marketmetadata/v2", "timeout": 120.0, "transport": "curl"},
+        "finrep": {"path": "/financialreports/v1.0", "timeout": 60.0, "transport": "curl"},
+        "corpact": {"path": "/corporateactions/v1.0", "timeout": 60.0, "transport": "curl"},
+        "circulars": {"path": "/circulars/v1.0", "timeout": 60.0, "transport": "curl"},
     },
     "ttl": {"securities": 4 * 3600, "corpinfo": 24 * 3600, "mm2": 24 * 3600,
             "finrep": 24 * 3600, "corpact": 24 * 3600, "circulars": 24 * 3600},

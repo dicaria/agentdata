@@ -1,10 +1,9 @@
 """nih_reporter — NIH RePORTER API v2 (US NIH funded projects and the funding↔paper bridge; keyless).
 
 No key needed, POST search faces (probed 2026-10-26). The projects face has two shape axes:
-criteria only accepts snake_case (org_names/fiscal_years), include_fields only accepts
-camelCase (ApplId/ProjectTitle/…) — a wrong shape is **silently ignored** (no error), so
-both faces hard-code their fields instead of passing bare params through. The org_names array
-semantics = exact match (not fuzzy — re-measured 0.2.9: the abbreviation "NHLBI"→0 rows, the
+criteria only accepts snake_case (org_names/fiscal_years); a wrong shape is **silently ignored**
+(no error), so the faces hard-bind their fields instead of passing bare params through. The
+org_names array semantics = exact match (not fuzzy — re-measured 0.2.9: the abbreviation "NHLBI"→0 rows, the
 full name "NATIONAL HEART, LUNG, AND BLOOD INSTITUTE"→173 rows for FY2023); the fiscal_years
 array is a set of years. Deep-paging wall: upstream rejects offset+limit > 15,000 (probed);
 limit 1-500 is a real documented cap (0.2.9 re-counted limit=500 → all 500 rows returned,
@@ -16,6 +15,14 @@ inner shapes (search_text/searchtext/all three keys operator+searchfield+searcht
 silently ignored both alone and combined (the combined send gives total=173, identical to a
 bare org+fy send, with no keyword filtering on the title) — a documented key is not a live key,
 do not adopt it.
+0.3.93 projection axis (probed live 2026-12-07): upstream's DEFAULT response is the full
+46-field record; the include_fields whitelist is a TRIM knife (include_fields=["ApplId"] → a
+1-field payload), so it fought this face's full-row contract — a caller following the old
+"passthrough" docstring got rows of nulls (the fixed projection stripped the trimmed payload).
+The param is REMOVED and the fixed row now carries the value-bearing fields it was dropping
+(grant numbers, start/end + budget dates, direct/indirect costs, terms/pref_terms,
+spending_categories_desc, phr_text, funding_mechanism, agency_ic_admin, program_officers,
+project_detail_url, is_active/is_new/covid_response).
 publications = the funding↔paper bridge table (added to the research domain in 0.2.4):
 criteria accepts exactly two keys, pmids/appl_ids.
 """
@@ -41,6 +48,8 @@ def _project_row(p):
     org = p.get("organization") or {}
     return {
         "appl_id": p.get("appl_id"), "fiscal_year": p.get("fiscal_year"),
+        "project_num": p.get("project_num"), "core_project_num": p.get("core_project_num"),
+        "project_serial_num": p.get("project_serial_num"),
         "project_title": p.get("project_title"),
         "org_name": org.get("org_name"), "org_city": org.get("org_city"),
         "org_state": org.get("org_state"), "org_country": org.get("org_country"),
@@ -48,20 +57,42 @@ def _project_row(p):
         "pis": [{"full_name": x.get("full_name"), "is_contact_pi": x.get("is_contact_pi"),
                  "profile_id": x.get("profile_id")}
                 for x in p.get("principal_investigators") or []],
+        # the 0.3.93 enrichment axis (was dropped by the old 12-key projection; the default
+        # upstream response always carried these — no include_fields needed)
+        "project_start_date": p.get("project_start_date"),
+        "project_end_date": p.get("project_end_date"),
+        "budget_start": p.get("budget_start"), "budget_end": p.get("budget_end"),
+        "direct_cost_amt": p.get("direct_cost_amt"),
+        "indirect_cost_amt": p.get("indirect_cost_amt"),
         "award_amount": p.get("award_amount"),
+        "terms": p.get("terms"),                # "<term><term>…" MeSH-ish bag (upstream verbatim)
+        "pref_terms": p.get("pref_terms"),      # "term;term;…" normalized topics (upstream verbatim)
+        "spending_categories_desc": p.get("spending_categories_desc"),
+        "phr_text": p.get("phr_text"),          # public-health-relevance statement (null on many rows — honest)
+        "funding_mechanism": p.get("funding_mechanism"),
+        "activity_code": p.get("activity_code"),
+        "agency_ic_admin": p.get("agency_ic_admin"),  # {code, abbreviation, name, …} nested verbatim
+        "program_officers": [{"full_name": x.get("full_name")}
+                             for x in p.get("program_officers") or []],
+        "project_detail_url": p.get("project_detail_url"),
+        "is_active": p.get("is_active"), "is_new": p.get("is_new"),
+        "covid_response": p.get("covid_response"),
         "abstract_text": p.get("abstract_text"),
     }
 
 
-def projects_raw(org_name=None, *, fiscal_year=None, include_fields=None, limit=25, offset=0,
+def projects_raw(org_name=None, *, fiscal_year=None, limit=25, offset=0,
                  cache=None, no_cache=False):
     """→ {total, count, rows, search_url, params, _meta}; /v2/projects/search POST direct, verbatim name.
     At least one of org_name/fiscal_year (local safety wall: a bare scan of the ~4M-project
     corpus is served by the bulk pipeline); a scalar org_name is auto-wrapped into the array
-    (org_names array semantics upstream); fiscal_year→fiscal_years; include_fields is a
-    camelCase whitelist passed through (a wrong shape is silently ignored upstream — the face
-    does not validate spelling, a wrong name just returns more fields); limit 1-500 (upstream API
-    doc); offset+limit ≤15,000 (upstream deep-paging wall)."""
+    (org_names array semantics upstream); fiscal_year→fiscal_years; limit 1-500 (upstream API
+    doc); offset+limit ≤15,000 (upstream deep-paging wall).
+    0.3.93: the include_fields passthrough is REMOVED — upstream reads it as a whitelist TRIM
+    (include_fields=["ApplId"] → a 1-field payload; probed live 2026-12-07), which against this
+    face's fixed-row projection produced all-null rows for callers following the old docstring.
+    The default response is the full 46-field record and the row now carries the value-bearing
+    fields — trimming belongs to the bulk pipeline, not the realtime face."""
     from ..transport import call_provider
     from ..errors import SdkError
 
@@ -87,8 +118,6 @@ def projects_raw(org_name=None, *, fiscal_year=None, include_fields=None, limit=
     if fy is not None:
         criteria["fiscal_years"] = [fy]
     body = {"criteria": criteria, "offset": off, "limit": lim}
-    if include_fields:
-        body["include_fields"] = [str(x).strip() for x in include_fields if str(x).strip()]
     r = call_provider(provider, "projectsSearch", body, cache=cache, no_cache=no_cache)
     data = r["data"] or {}
     meta = data.get("meta") or {}

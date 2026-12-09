@@ -34,6 +34,14 @@ LIVE LAWS (measured 2026-11-16, tmp/probe-e4/):
 Politeness: 0.2/1, concurrency 1 (a heavy single-file host), TTL 24h
 (register posture; the cache key rolls daily with edate=today, the ru_cbr
 warning-list precedent).
+
+WAF GATE (2026-12-08, tmp/probe-census-legal/ round-1): the excelDown POST
+answers 200 text/html with a 310-byte host-WAF block page instead of the PK
+xlsx (registered working 2026-11-16) — the one-shot corpus channel is gated
+client-stack/egress dependent; rows_from_upstream validates the PK magic and
+answers a clean upstream_unavailable SdkError (never a raw BadZipFile
+traceback). The list.do HTML register (664KB, measured same day) stays
+reachable — the face degrades to the gate error, not to silence.
 """
 import datetime
 import html as _html
@@ -78,7 +86,22 @@ def rows_from_upstream(text):
     """accept='bytes' payload (latin-1 string) → sanction rows (pure function;
     re-encodes to the original bytes, unzips sheet1, maps the six columns by
     the MEASURED data shape A/B/C/D/E/F)."""
-    z = zipfile.ZipFile(io.BytesIO(text.encode("latin-1")))
+    blob = text.encode("latin-1")
+    if not blob.startswith(b"PK"):
+        # WAF GATE (measured 2026-12-08, tmp/probe-census-legal/): the excelDown POST
+        # answers 200 text/html with a 310-byte block page ("The request / response
+        # that are contrary to the Web firewall security policies have been blocked")
+        # where the PK xlsx used to ride (registered working 2026-11-16). Before this
+        # guard the HTML fed zipfile and the face escaped the SdkError envelope with a
+        # raw BadZipFile traceback (census SDK defect). list.do stays reachable —
+        # register the gate, do not re-pin the channel blindly.
+        raise SdkError("upstream_unavailable", provider="kr_fss", status=200,
+                       detail=(f"Upstream 200 returned a {len(blob)}B non-zip body where the PK xlsx "
+                               f"was expected (body head {blob[:80]!r}) — the excelDown POST channel is "
+                               "WAF-gated (block page 'contrary to the Web firewall security policies', "
+                               "measured 2026-12-08; registered working 2026-11-16); the list.do HTML "
+                               "register stays reachable, retry from another egress or wait out the block"))
+    z = zipfile.ZipFile(io.BytesIO(blob))
     sheet = z.read("xl/worksheets/sheet1.xml").decode("utf-8", "replace")
     rows = []
     for xr in re.findall(r"<row[^>]*>.*?</row>", sheet, re.S)[1:]:

@@ -16,8 +16,10 @@ SESSION-FIRST CHAIN (the transport keeps no cookie jar — the UNGM pairing patt
      VERIFIED riding the SAME S2400 results page (kikanKbn=5 rows, live 2026-11-12).
      keywordType 1=自由語/2=施設名/3=診療科目 (内科 → 59,281)/4=所在地.
   3. GET /znk-web/juminkanja/S2400/initialize?id=<検索ID>&page=<0-BASED>&sortNo=1 → the
-     results page, TRUE 20-row pagination (page0∩page1 kikanCd overlap = 0 measured; deep
-     pages reachable). Rows are <div class="item"> blocks: the S2430 detail link carries the
+     results page, 20-row pagination (TRUE pagination measured 2026-11-12: page0∩page1 kikanCd
+     overlap = 0; WEAKENED 2026-12-08: any page value renders page 0 — base/page1/page2 calls
+     return byte-identical kikan_cd sequences; deep pages currently unreachable). Rows are
+     <div class="item"> blocks: the S2430 detail link carries the
      three-key grain prefCd×kikanCd (9-10 digit 保険医療機関コード)×kikanKbn (1/2=医療機関,
      5=薬局), plus name, 〒 address, (昼)/(夜) telephone, website, departments, hours and
      外来特記事項 notes in the details dl-rows. The face flattens the verified fields and
@@ -154,7 +156,9 @@ def search_raw(q, *, keyword_type="3", pharmacy=False, page=0, cache=None, no_ca
     q = keyword (required); keyword_type 1=自由語/2=施設名/3=診療科目/4=所在地 (default 3 —
     the 診療科目 walk is the enumeration channel); pharmacy=True → 薬局 corpus
     (initializeYakk/yakkyokuSearch/iyakuKbn=2 — VERIFIED on the shared S2400 page, rows
-    kikanKbn=5); page is 0-BASED (upstream semantics), 20 rows/page true pagination. Each call
+    kikanKbn=5; the 薬局 corpus rejects keyword_type=3 — pair with 1/2); page is 0-BASED
+    (upstream semantics), 20 rows/page — WEAKENED upstream 2026-12-08: any page value renders
+    page 0 (byte-identical rows), deep pages currently unreachable. Each call
     runs a fresh session-bound search (2 live requests; the warm session is cached 20min)."""
     from ..transport import call_provider
 

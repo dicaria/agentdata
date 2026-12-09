@@ -6,8 +6,8 @@ from . import (at_wiener, au_asx, br_bacen, br_bndes, ca_cse, ca_osb, ca_tmx, cf
                edgar_xbrl,
                es_borme, es_cnmv, es_oepm, eu_eiopa, eu_esef, eu_euronext, fdic_bankfind, fi_finsa, fi_ytj,
                fr_inpi,
-               fr_recherche, fr_regafi, fts, gb_fca, gb_lse, gg_gfsc, gleif, hk_hkex, hk_hkexdi, hk_sfc, ie_cbi, in_sebi_intm, it_borsa,
-               je_jfsc, jp_fsa, jp_jplatpat, jp_jpx, kr_hometax, kr_kipris, kr_krx, kz_gbd_ul, lacity, lu_luxse,
+               fr_recherche, fr_regafi, fts, gb_fca, gb_lse, gg_gfsc, gleif, greenhouse, hk_hkex, hk_hkexdi, hk_sfc, ie_cbi, in_sebi_intm, it_borsa,
+               je_jfsc, jp_fsa, jp_jplatpat, jp_jpx, kr_hometax, kr_kipris, kr_krx, kz_gbd_ul, lacity, lever, lu_luxse,
                nasdaq_nordic, nl_afm,
                no_brreg, no_ssr, nyc_dcwp, nz_nzx, nzco, open_payments, ror, ru_cbr_credit, se_fi, se_mfn, sg_datagovsg, sg_sgx, ted, tr_bddk,
                tr_kap, tr_spk_borsa, tw_mops, tw_tpex_openapi, tw_twse, tw_twse_openapi,
@@ -191,3 +191,6 @@ from . import (at_wiener, au_asx, br_bacen, br_bndes, ca_cse, ca_osb, ca_tmx, cf
 # Open Payments (Sunshine Act): DCAT catalog + direct CSVs, two small company-view files
 # wrapped (BY_AMGPO panel 0.8MB + ownership 1.0MB), the GB-scale detail lanes honestly
 # pointed at the harvest route instead (company-view ruling: recipients ride payload only).
+# 0.3.95: greenhouse/lever added in alphabetical slots (gleif < greenhouse < hk_hkex —
+# 'l'<'r'; lacity < lever < lu_luxse — 'a'<'e'<'u') — the ATS hiring-footprint faces
+# (keyless public job boards; board token = company slug, no central directory).

@@ -12,9 +12,11 @@ POST /rasff-window/backend/public/notification/search/consolidated/en/
   **Pit nailed (Origin/Referer are mandatory): the POST carries Origin + Referer to the window
   screen plus the session cookie — the probe's requests without them do not return the search
   envelope.**
-  Verified filter shapes (all three confirmed by the totalElements oracle, 2026-11-02):
-    subject               → free text on the alert subject (aflatoxin → 2,919 hits)
-    notificationReference → the reference number, exact (2026.9701 → 1 hit)
+  Verified filter shapes (confirmed by the totalElements oracle, 2026-11-02; re-censused 2026-12-08):
+    subject               → free text on the alert subject (aflatoxin → 2,919 hits; still applied 2026-12-08)
+    notificationReference → the reference number, exact (2026.9701 → 1 hit at build; WEAKENED 2026-12-08:
+                            the filter rides verbatim but the portal answers the unfiltered default page
+                            — total_elements=full corpus, rows identical to no-param; kept for the day it returns)
     ecValidDateFrom/To    → the window dates, format "dd-MM-yyyy 00:00:00" (01-09-2026 → 70 hits).
       The format is the upstream's own (the SPA's formatDate helper: en-GB dd/MM/yyyy → dd-MM-yyyy
       + " 00:00:00"); ISO input is rejected with 400.

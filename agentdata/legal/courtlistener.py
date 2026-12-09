@@ -1,4 +1,17 @@
-"""courtlistener — CourtListener Search API v4 provider (Free Law Project; US federal + state case law; keyless).
+"""courtlistener — CourtListener Search API v4 provider (Free Law Project; US federal + state case law; keyless→GATED).
+
+SEARCH GATE (measured 2026-12-08, tmp/probe-census-legal/ round-1): the
+anonymous keyless lane is dead — /api/rest/v4/search/ answers 401
+"Authentication credentials were not provided." for every query (v3 says
+"Anonymous users don't have permission to access the API."), where the
+2026-10-26 probe rode keyless (type=o count 8.3M). The gate is
+search-endpoint-specific: /api/rest/v4/courts/ still serves full data
+anonymously (3,363 courts, measured same day), so the wall is a targeted
+lock on search, not a site-wide auth change. A token (Free Law Project
+account) would reopen the face — under the keyless-only ruling the face
+stays but answers the transport's clean 401 SdkError (the 401/403 family is
+never retried); a key decision belongs to the user. Bulk history still goes
+over the S3 monthly archives (courtlistener-s3-bulk lane, unaffected).
 
 Anonymous keyless GET search (probed 2026-10-26, type=o count 8.3M across the whole corpus) — this overturns the
 old finding that "the API face needs a token": that held only for the dedicated endpoints. Covers federal +

@@ -42,16 +42,20 @@ class ResearchFaces:
             query={"source": "raw", "upstream": r["params"]},
         )
 
-    def nih_reporter_projects(self, *, org_name=None, fiscal_year=None, include_fields=None,
+    def nih_reporter_projects(self, *, org_name=None, fiscal_year=None,
                               limit=25, offset=0, execution=None, no_cache=None):
         """research nih_reporter_projects: NIH funded-project search (/v2/projects/search POST;
-        at least one of org_name/fiscal_year (local safety wall); criteria=snake_case and
-        include_fields=camelCase are the two axes each hard-bound upstream (a wrong shape is
-        silently ignored — bare params are not passed through); offset+limit ≤15,000 upstream
-        deep-paging wall)."""
+        at least one of org_name/fiscal_year (local safety wall); criteria=snake_case hard-bound
+        upstream (a wrong shape is silently ignored — bare params are not passed through);
+        offset+limit ≤15,000 upstream deep-paging wall. 0.3.93: the include_fields passthrough
+        is removed (upstream reads it as a whitelist TRIM — a 1-field payload — and the old
+        projection turned that into all-null rows); the fixed row now carries the enrichment
+        axis it was dropping: grant numbers, start/end + budget dates, direct/indirect costs,
+        terms/pref_terms, spending_categories_desc, phr_text, funding_mechanism,
+        agency_ic_admin, program_officers, project_detail_url, is_active/is_new/covid_response)."""
         self._research_only("nih_reporter_projects")
         r = research.nih_reporter.projects_raw(org_name, fiscal_year=fiscal_year,
-                                                include_fields=include_fields, limit=limit, offset=offset,
+                                                limit=limit, offset=offset,
                                                 cache=self._c._cache,
                                                 no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
         result = {k: x for k, x in r.items() if k != "_meta"}
@@ -72,14 +76,14 @@ class ResearchFaces:
         return self._flat_env(
             tool="nih_reporter_projects",
             input={"org_name": org_name, "fiscal_year": fiscal_year,
-                   "include_fields": include_fields, "limit": r["params"]["limit"],
+                   "limit": r["params"]["limit"],
                    "offset": r["params"]["offset"]},
             reason=reason,
             result=result,
             evidence=[{"quote": f"{p['appl_id'] or '—'} = {p['project_title'] or '—'}"
                                 f" ({p['org_name'] or '—'}, "
                                 f"{'/'.join(x['full_name'] or '—' for x in p['pis'][:2]) or '—'})",
-                       "url": f"https://reporter.nih.gov/project-details/{p['appl_id']}"}
+                       "url": p.get("project_detail_url") or f"https://reporter.nih.gov/project-details/{p['appl_id']}"}
                       for p in result["rows"][:5]],
             provider_id="nih-reporter", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
@@ -97,7 +101,11 @@ class ResearchFaces:
         when continuing, the constraint parameters must be re-sent unchanged; select is
         force-merged with the core fields (adversarial-review constraints 2/3); 0.3.86 DX2 adds
         the narrowing filters (publication-date window, upstream's work-type vocabulary, sort
-        order) and the abstract/venue projection — a paper found here can now be read)."""
+        order) and the abstract/venue projection — a paper found here can now be read). THE
+        CURSOR-CONTINUATION GATE (census 2026-12-07): the '*' bootstrap works and hands a
+        token, but every token continuation 401s upstream from our egress (raw-probed three
+        encodings + mailto; the SDK channel identical) — not a param death, a gate; per-page
+        offset paging is the working channel while it stands."""
         self._research_only("openalex_works")
         r = research.openalex.works_raw(search, ror=ror, doi=doi, title_search=title_search,
                                          from_publication_date=from_publication_date,
@@ -378,7 +386,9 @@ class ResearchFaces:
         server segment — closed set biorxiv|medrxiv; authors is a semicolon-joined string,
         jatsxml = a full-text XML link, not inline — the full-text bulk path goes through
         jatsxml_url, this face is metadata only; the messages count strings are already
-        normalized)."""
+        normalized). THE ROW-OFFSET CURSOR LAW (census 2026-12-07): the {cursor} segment is
+        a row start offset, not a page index — cursor=1 shifts one row, cursor=30 skips 30;
+        page through with cursor += previous count."""
         self._research_only("biorxiv_details")
         r = research.biorxiv.details_raw(from_date, to_date, cursor=cursor, server=server,
                                           cache=self._c._cache,
@@ -438,10 +448,11 @@ class ResearchFaces:
         """research epmc_literature: Europe PMC topic literature search (realtime, local
         execution; /search Europe PMC all-field syntax; result_type=core by default — the
         lite rows carry NO abstractText (probed 2026-12-04: abstract length 0) while core
-        carries the full abstract plus journalTitle/pubYear/pmid/doi/pubType; the healthcare
-        epmc_search face searches by company affiliation (AFF:"…") and keeps lite — same
-        provider id, one politeness bucket, two domain faces (the dk-ft precedent); pageSize
-        1-1000 upstream wall; sort is a free upstream string ("CITED desc"))."""
+        carries the full abstract plus journalTitle/pubYear/pmid/doi/pubType; since 0.3.93
+        the healthcare epmc_search face defaults core too (medical-course team feedback —
+        the abstract is the row's payload); same provider id, one politeness bucket, two
+        domain faces (the dk-ft precedent); pageSize 1-1000 upstream wall; sort is a free
+        upstream string ("CITED desc"))."""
         self._research_only("epmc_literature")
         r = research.epmc.literature_raw(query, result_type=result_type, page_size=page_size,
                                           cursor_mark=cursor_mark, sort=sort,
@@ -502,7 +513,10 @@ class ResearchFaces:
         /{SRC}/{ID}/citations?format=json). THE ID-FORM LAW: bare digits → MED/{digits},
         PMC\\d+ → PMC/PMC\\d+; a WRONG form answers a SILENT hitCount=0 upstream (probed:
         /PMC/8371605 → 0 while /PMC/PMC8371605 → 36,206), so the PMC-vs-bare-digits mix is
-        refused locally."""
+        refused locally. THE DEAD-OFFSET LAW (census 2026-12-07): upstream ignores every
+        row-start spelling here — offset/offSet/start all echo offSet:0 and answer page 1
+        (raw ×3 spellings ×3 offsets); pageSize works, deep paging is gone from this
+        endpoint; offset stays on the wire for the day it returns."""
         self._research_only("epmc_citations")
         r = research.epmc.citations_raw(id, page_size=page_size, offset=offset,
                                          cache=self._c._cache,
@@ -743,7 +757,9 @@ class ResearchFaces:
         social-signal corpus: upvotes = what the AI community is actually reading, a facet
         no scholarly index carries; ai_summary is HF's own gloss, carried verbatim). THE
         TWO-DAY WINDOW LAW: the response is the fixed current window (~50 rows), NO
-        pagination, NO history walk — a count IS the whole answer."""
+        pagination, NO history walk — a count IS the whole answer. THE DEAD-Q LAW (census
+        2026-12-07): upstream ignores q — 'attention' and a nonsense seed both answer the
+        identical day list; the window is the answer, filter client-side."""
         self._research_only("hf_papers_daily")
         r = research.hf.papers_raw(q, cache=self._c._cache,
                                     no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
@@ -753,7 +769,7 @@ class ResearchFaces:
             tool="hf_papers_daily",
             input={"q": q},
             reason=(f"HF daily papers: {result['count']} rows in the current window"
-                    + (f", filtered '{q}'" if q else ", unfiltered")
+                    + (f", q='{q}' sent upstream but ignored (DEAD-Q LAW)" if q else ", unfiltered")
                     + (" (the window is fixed — no history walk upstream)" if not q else "")
                     + (f", top {top['arxiv_id']} '{(top['title'] or '—')[:60]}' ({top['upvotes']} upvotes)"
                        if top else ", zero rows")),
@@ -764,6 +780,177 @@ class ResearchFaces:
                        "url": x["url"]}
                       for x in result["rows"][:5]],
             provider_id="hf", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    # —— 0.3.95 E32: practitioner Q&A evidence (book-761 class ②; local execution only —
+    #    the 300/day/IP anonymous pool is shared and CC BY-SA redistribution is heavy) ——
+
+    def stackexchange_search_advanced(self, *, q, site, order="desc", sort="relevance",
+                                      tagged=None, pagesize=None, page=None,
+                                      execution=None, no_cache=None):
+        """research stackexchange_search_advanced: Stack Exchange question search
+        (/2.3/search/advanced — the advanced endpoint precisely because sort=relevance exists
+        only there; the plain /search has no relevance ordering). q is the free-text term
+        (upstream advanced operators [tag] / "exact phrase" apply); site = the SE site slug
+        (stackoverflow, workplace, serverfault…); tagged = the AND-joined semicolon list;
+        paging = page/pagesize (upstream default pagesize=30, bound 100). THE QUOTA LAW: the
+        anonymous pool is 300/day/IP and SHARED — quota_remaining rides the envelope, the
+        engine caches 24h and never fans out. Every row carries content_license verbatim
+        (CC BY-SA 3.0 on stackoverflow, 4.0 on workplace — per-site; redistribution inherits
+        that licence and its obligations). owner is a pseudonymous account payload — the face
+        queries QUESTIONS, not persons."""
+        self._research_only("stackexchange_search_advanced")
+        r = research.stackexchange.search_advanced_raw(
+            q, site=site, order=order, sort=sort, tagged=tagged, pagesize=pagesize, page=page,
+            cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        return self._flat_env(
+            tool="stackexchange_search_advanced",
+            input={"q": result["params"]["q"], "site": result["params"]["site"],
+                   "sort": result["params"]["sort"], "order": result["params"]["order"],
+                   "tagged": result["params"].get("tagged"), "page": result["page"],
+                   "pagesize": result["pagesize"]},
+            reason=(f"Stack Exchange {result['params']['site']}: {result['count']} question(s)"
+                    + (f", top '{top.get('title') or '—'}' (score {top.get('score')}, "
+                       f"{top.get('answer_count')} answers)" if top else ", zero rows")
+                    + (" — more pages available" if result.get("has_more") else "")
+                    + f" — quota {result.get('quota_remaining')}/{result.get('quota_max')} left "
+                      "on the shared 300/day/IP pool"),
+            result=result,
+            evidence=[{"quote": f"{x.get('title') or '—'} · {x.get('score')} pts · "
+                                f"{x.get('answer_count')} answers"
+                                + (f" · {x.get('content_license')}" if x.get("content_license") else ""),
+                       "url": x.get("link") or "https://api.stackexchange.com/"}
+                      for x in rows[:5]],
+            provider_id="stackexchange", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    # —— 0.3.97 E34: the entity/compound/protein trio (robots-clean doors only; the
+    #    eutils + PUG-REST lanes stay OUT on the robots band) ———
+
+    def ebi_proteins(self, *, accession=None, gene=None, taxid=None, limit=10, offset=0,
+                     execution=None, no_cache=None):
+        """research ebi_proteins: UniProtKB protein entries (EBI Proteins API; two lanes
+        XOR — --accession is the point lookup (Swiss-Prot grade: P38398 = 313 features,
+        342 dbReferences), --gene the ACCESSION-ORDERED search (THE TWO-LANE LAW: the
+        canonical Swiss-Prot entry is NOT guaranteed on page one — TrEMBL fragments sort
+        first; info.type on every row is the quality signal, --taxid narrows to one
+        organism). Rows carry identity + names/genes + keywords + feature/db-reference
+        type counts — the sequence body never rides (facts, not payload). Data CC BY 4.0
+        (UniProt), EBI layer expects attribution; official rate 200 req/s/user, pinned
+        0.5/2 polite."""
+        self._research_only("ebi_proteins")
+        r = research.ebi.proteins_raw(accession=accession, gene=gene, taxid=taxid,
+                                      limit=limit, offset=offset,
+                                      cache=self._c._cache,
+                                      no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        if result["lane"] == "accession":
+            reason = (f"EBI Proteins: accession {r['params']['accession']} — "
+                      + (f"{top['entry_id']} ({top['organism']}, {top['sequence_length']} aa, "
+                         f"{top['features_total']} features, {top['entry_type']})"
+                         if top else "no entry object upstream"))
+            input_ = {"accession": r["params"]["accession"]}
+        else:
+            reason = (f"EBI Proteins: gene '{r['params']['gene']}'"
+                      + (f" @taxid {r['params'].get('taxid')}" if r["params"].get("taxid") else "")
+                      + f" — {result['count']} rows this page"
+                      + (" (full page, likely more — continue with --offset)" if result.get("has_more") else "")
+                      + (f", top {top['accession']} {top['entry_id']} ({top['entry_type']}, "
+                         f"{top['organism']})" if top else " (zero hits)"))
+            input_ = {"gene": r["params"]["gene"], "taxid": r["params"].get("taxid"),
+                      "limit": r["limit"], "offset": r["offset"]}
+        return self._flat_env(
+            tool="ebi_proteins", input=input_, reason=reason, result=result,
+            evidence=[{"quote": f"{x['accession']} = {x['protein_name'] or x['entry_id'] or '—'}"
+                                f" ({x['organism'] or '—'}, {x['sequence_length']} aa, "
+                                f"{x['entry_type'] or '—'})",
+                       "url": x["url"]}
+                      for x in result["rows"][:5]],
+            provider_id="ebi", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def pubchem_compound(self, *, cid, heading=None, limit=50, execution=None, no_cache=None):
+        """research pubchem_compound: PubChem compound record slice (PUG-View; THE
+        ROBOTS DOOR LAW — /rest/pug/ is Disallowed and the robots comment carves
+        /rest/pug_view/ back in, so this face rides pug_view and PUG-REST stays out;
+        THE CID-ONLY LAW upstream's own docs confirm — names do not address this
+        endpoint, resolve name→CID via wikidata_entity --prop P661 first). cid: a
+        PubChem CID (2244 = aspirin); heading: the TOC heading to slice (default
+        "Computed Properties" — MW/XLogP3/H-bond/TPSA…; formula/SMILES live under
+        "Names and Identifiers", e.g. --heading "Molecular Formula"; unknown heading
+        on a known CID 404s clean). Every value row carries its source attribution
+        (the "Computed by PubChem <release>" stamps ride the reference field)."""
+        self._research_only("pubchem_compound")
+        r = research.pubchem.compound_raw(cid, heading=heading, limit=limit,
+                                          cache=self._c._cache,
+                                          no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["values"] or [None])[0]
+        return self._flat_env(
+            tool="pubchem_compound",
+            input={"cid": result["cid"], "heading": result["heading"], "limit": limit},
+            reason=(f"PubChem {result['record_title'] or result['cid']} (CID {result['cid']}): "
+                    f"{result['count']} value rows for heading '{result['heading']}'"
+                    + (" (more — raise --limit)" if result.get("values_truncated") else "")
+                    + (f", e.g. {top['toc_heading']} = "
+                       f"{(top['strings'] or top['numbers'] or ['—'])[0]}"
+                       f"{(' ' + top['unit']) if top.get('unit') else ''}" if top else ", empty slice")),
+            result=result,
+            evidence=[{"quote": f"{v['toc_heading']}: "
+                                f"{', '.join(map(str, v['strings'] or v['numbers'] or ['—']))}"
+                                f"{(' ' + v['unit']) if v.get('unit') else ''}"
+                                f" — {v.get('source') or '—'}",
+                       "url": r["url"]}
+                      for v in result["values"][:5]],
+            provider_id="pubchem", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def wikidata_entity(self, *, qid, lang="en", prop=None, execution=None, no_cache=None):
+        """research wikidata_entity: Wikidata entity card (Special:EntityData — THE
+        ENTITYDATA LAW: the only robots-clean door on the host; the REST /w/ route is
+        blanket-disallowed, the EntityData lane explicitly Allowed back in). qid: a
+        Q<digits> id (Q42); lang: the projection language — THE MISSING-ENGLISH-LABEL
+        LAW: an entity can carry 75 labels and not one "en" (Q42 proves it), so the
+        label falls back labels[lang] → regional variants → the {lang}wiki sitelink
+        title and label_source records which lane answered; prop: drill ONE property
+        to full rows (rank/qualifiers/reference counts) instead of the compact
+        {prop: [values]} map. Claims are the CC0 identifier bridge — P661 resolves
+        name→PubChem CID for pubchem_compound."""
+        self._research_only("wikidata_entity")
+        r = research.wikidata.entity_raw(qid, lang=lang, prop=prop,
+                                         cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        return self._flat_env(
+            tool="wikidata_entity",
+            input={"qid": r["params"]["qid"], "lang": r["lang"],
+                   "prop": r["params"].get("prop")},
+            reason=(f"Wikidata {result['qid']}: '{result.get('label') or '—'}'"
+                    f" (label via {result.get('label_source') or 'none'}) — "
+                    f"{result['properties_total']} properties / {result['claims_total']} claims, "
+                    f"{result['sitelinks_count']} sitelinks"
+                    + (f", description '{(result.get('description') or '—')[:80]}'"
+                       if result.get("description") else "")
+                    + (f", prop {result['prop']}: {result['claims_shown']} claim row(s)"
+                       if result.get("prop") else "")),
+            result=result,
+            evidence=[{"quote": f"{result['qid']} = {result.get('label') or '—'} — "
+                                f"{(result.get('description') or '—')[:120]}",
+                       "url": f"https://www.wikidata.org/wiki/{result['qid']}"}]
+            + ([{"quote": f"{result['prop']} = {row.get('value')} (rank {row.get('rank')}, "
+                          f"{row.get('references')} reference(s))",
+                 "url": f"https://www.wikidata.org/wiki/{result['qid']}#{result['prop']}"}
+                for row in result.get("prop_rows", [])[:4]]),
+            provider_id="wikidata", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
         )
 

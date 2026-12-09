@@ -121,8 +121,8 @@ def register(v, g):
                       help="Literature evidence (Europe PMC; --search upstream syntax)",
                       description="Literature search incl. full PubMed: raw query syntax via --search (AFF: for affiliations); cursor pagination via next_cursor_mark")
     f9.add_argument("--search", default=None, help="Raw query expression (upstream param: query; e.g. 'AFF:\"Novartis\" AND \"psoriasis\"')")
-    f9.add_argument("--result-type", dest="result_type", default="lite", choices=["lite", "core", "full", "idlist"],
-                    help="Row depth (upstream param: resultType; default lite)")
+    f9.add_argument("--result-type", dest="result_type", default="core", choices=["lite", "core", "full", "idlist"],
+                    help="Row depth (upstream param: resultType; default core — lite ships no abstract)")
     f9.add_argument("--page-size", dest="page_size", type=int, default=25, help="Rows per page (upstream param: pageSize; 1-1000, default 25)")
     f9.add_argument("--cursor-mark", dest="cursor_mark", default="*", help="Pagination cursor (upstream param: cursorMark; * = first page)")
     f9.add_argument("--sort", default=None, help="Sort (upstream param: sort; e.g. 'CITED desc')")
@@ -165,7 +165,7 @@ def register(v, g):
     f13.add_argument("--search", default=None, help="Raw query expression (upstream param: search; e.g. 'device_name:\"syringe\"' — required)")
     f13.add_argument("--limit", type=int, default=20, help="Rows to return (upstream param: limit; 1-1000 hard wall, default 20)")
     f13.add_argument("--skip", type=int, default=0, help="Rows to skip (upstream param: skip; default 0)")
-    f13.add_argument("--sort", default=None, help="Sort (upstream param: sort; no default — this face has no date field)")
+    f13.add_argument("--sort", default=None, help="Sort (upstream param: sort; no default — this face has no date field; upstream rejects sorting on the common fields — an analyzed-only wall, product_code/device_class/regulation_number all 400)")
 
     f14 = v.add_parser("fda_device_pma", parents=[g()],
                        help="FDA device PMA approvals (openFDA device/pma; upstream-verbatim params)",
@@ -295,9 +295,10 @@ def register(v, g):
                                        "SESSION CHAIN, transparent to the caller: initialize mints "
                                        "the cookie jar (cached 20min), the keyword search answers a "
                                        "SESSION-BOUND 検索ID (never cached — a stale session just "
-                                       "runs a fresh search), and the S2400 page renders 20-row TRUE "
-                                       "pagination (page0∩page1 kikanCd overlap = 0 measured; deep "
-                                       "pages reachable; --page is 0-BASED upstream). --keyword-type: "
+                                       "runs a fresh search), and the S2400 page renders 20-row "
+                                       "pagination, --page is 0-BASED upstream (TRUE pagination "
+                                       "measured 2026-11-12; WEAKENED 2026-12-08: any page value "
+                                       "renders page 0 — deep pages currently unreachable). --keyword-type: "
                                        "1=自由語 2=施設名 3=診療科目 (default — the 科目 walk is the "
                                        "enumeration channel: 内科 → 59,281) 4=所在地. --pharmacy "
                                        "rides the 薬局 corpus (initializeYakk/yakkyokuSearch — VERIFIED "
@@ -312,9 +313,9 @@ def register(v, g):
     f_navii.add_argument("--keyword-type", dest="keyword_type", default="3", choices=["1", "2", "3", "4"],
                          help="Keyword axis (upstream param: keywordType; 1=自由語 2=施設名 3=診療科目 4=所在地; default 3)")
     f_navii.add_argument("--pharmacy", action="store_true", default=None,
-                         help="Search the 薬局 corpus instead of 医療機関 (iyakuKbn=2)")
+                         help="Search the 薬局 corpus instead of 医療機関 (iyakuKbn=2; pair with --keyword-type 1 or 2 — the default 3 診療科目 axis is invalid on the pharmacy corpus and the portal rejects the combo)")
     f_navii.add_argument("--page", type=int, default=0,
-                         help="Page, 0-BASED (upstream S2400 semantics; 20 rows/page true pagination)")
+                         help="Page, 0-BASED (upstream S2400 semantics; 20 rows/page. WEAKENED UPSTREAM 2026-12: any page value renders page 0 — deep pages currently unreachable, the row set itself stays true)")
 
     # —— 0.3.91 wrap batch E29 (slot: jp_navii_facilities < merck_labtest < mesh_descriptor) ——
     f25b = v.add_parser("merck_labtest", parents=[g()],
@@ -361,7 +362,7 @@ def register(v, g):
                        help="EU RASFF food-safety alert search (window backend)",
                        description="The consolidated English RASFF window: subject/reference/date-window filters (the proven ones — enum-shaped country filters stay unprobed upstream) + paging; 33k-notification corpus, notifying country × product × risk rows")
     f27.add_argument("--subject", default=None, help="Free text on the alert subject (upstream param: subject; e.g. aflatoxin)")
-    f27.add_argument("--notification-reference", dest="notification_reference", default=None, help="Reference number, exact (upstream param: notificationReference; e.g. 2026.9701)")
+    f27.add_argument("--notification-reference", dest="notification_reference", default=None, help="Reference number, exact (upstream param: notificationReference; e.g. 2026.9701). WEAKENED UPSTREAM 2026-12: the filter rides verbatim but the portal answers the unfiltered default page (total_elements=full corpus) — kept for the day it returns")
     f27.add_argument("--ec-valid-date-from", dest="ec_valid_date_from", default=None, help="Window start (upstream param: ecValidDateFrom; format dd-MM-yyyy, e.g. 01-09-2026 — ISO input is rejected upstream)")
     f27.add_argument("--ec-valid-date-to", dest="ec_valid_date_to", default=None, help="Window end (upstream param: ecValidDateTo; format dd-MM-yyyy)")
     f27.add_argument("--page-number", dest="page_number", type=int, default=1, help="Page number, 1-based (upstream param: pageNumber)")
@@ -464,8 +465,11 @@ FLAT = {
                                "sort": a.sort, "count_total": a.count_total},
     "dailymed_spls": lambda a: {"search": a.search, "manufacturer": a.manufacturer,
                                  "setid": a.setid, "page": a.page, "pagesize": a.pagesize, "sort": a.sort,
-                                 # 0.3.92 section lane: the literal 'default' → None (the standard trio)
-                                 "sections": (None if a.sections in (None, "default") else a.sections)},
+                                 # 0.3.92 section lane; 0.3.97 census fix: 'default' rides verbatim —
+                                 # the FACE resolves the literal to the trio. The old None-mapping here
+                                 # collided with the face's None = "no section lane", so the documented
+                                 # --sections default silently fell back to the list lane.
+                                 "sections": a.sections},
     # 0.3.91 wrap batch E29 (slot: dailymed_spls < ema_epar < epmc_search)
     "ema_epar": lambda a: {"slug": a.slug},
     "epmc_search": lambda a: {"search": a.search, "result_type": a.result_type,

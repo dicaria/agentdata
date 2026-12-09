@@ -7437,3 +7437,67 @@ class CompanyFaces:
             provider_id="open_payments", metas=r["_metas"],
             query={"source": "raw", "upstream": result["params"]},
         )
+
+    # —— 0.3.95 E32: ATS hiring footprint (book-761 class ⑤; board token = the company's own
+    #    slug, no central directory — the caller names it; 404 = a miss, never a block) ——
+
+    def greenhouse_jobs(self, *, board, content=False, execution=None, no_cache=None):
+        """company greenhouse_jobs: a company's public Greenhouse job board — the WHOLE board
+        in one call (ONE-SHOT-NO-PAGING: stripe = 752 rows in a single response; no page
+        parameter exists upstream). board = the Greenhouse token (slug, e.g. stripe — walk by
+        company name lowercase); 404 = the token is not a Greenhouse board (a miss, not a
+        block). content=true adds the full JD HTML per row (heavy — off by default). The
+        hiring-footprint row: title × location × departments × offices ×
+        first_published/updated_at (repeat-pull diffs are the expansion signal)."""
+        self._co_only("greenhouse_jobs")
+        r = company.greenhouse.jobs_raw(
+            board, content=content, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        return self._flat_env(
+            tool="greenhouse_jobs",
+            input={"board": result["board"], "content": bool(content)},
+            reason=(f"Greenhouse board '{result['board']}': {result['count']} open posting(s)"
+                    + (f", top {top.get('title') or '—'} · {top.get('location') or '—'}" if top
+                       else " (the board is empty)")
+                    + " — whole board one call, no paging upstream"),
+            result=result,
+            evidence=[{"quote": f"{x.get('title') or '—'} · {x.get('location') or '—'}"
+                                + (f" · {', '.join(x['departments'])}" if x.get("departments") else ""),
+                       "url": x.get("url") or "https://boards.greenhouse.io/"} for x in rows[:5]],
+            provider_id="greenhouse", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def lever_postings(self, *, company, content=False, execution=None, no_cache=None):
+        """company lever_postings: a company's public Lever posting list — the WHOLE list in
+        one call (leverdemo = 10 rows; no page parameter exists upstream; mode=json is pinned
+        by the engine — without it upstream 302s to an HTML shell, THE MODE-JSON LAW).
+        company = the Lever postings slug (e.g. leverdemo); 404 = not a Lever board (a miss,
+        not a block). content=true adds the full JD plain text per row (off by default). The
+        row: title × department/team × location/all_locations × commitment × workplace_type ×
+        salary_range × created_at."""
+        self._co_only("lever_postings")
+        from . import lever as _eng  # local alias — the `company` param shadows the package
+        r = _eng.postings_raw(
+            company, content=content, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        return self._flat_env(
+            tool="lever_postings",
+            input={"company": result["company"], "content": bool(content)},
+            reason=(f"Lever board '{result['company']}': {result['count']} open posting(s)"
+                    + (f", top {top.get('title') or '—'} · {top.get('location') or '—'}" if top
+                       else " (the board is empty)")
+                    + " — whole list one call, no paging upstream"),
+            result=result,
+            evidence=[{"quote": f"{x.get('title') or '—'} · {x.get('location') or '—'}"
+                                + (f" · {x.get('department')}" if x.get("department") else ""),
+                       "url": x.get("url") or "https://jobs.lever.co/"} for x in rows[:5]],
+            provider_id="lever", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )

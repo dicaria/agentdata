@@ -11,6 +11,14 @@ ilo_stat / imf_sdmx / oecd_sdmx / un_comtrade / unsd_sdg / wb / who_xmart).
 
 
 def register(v, g):
+    # —— 0.3.98 E35 booklet-764 economy depth (alphabetical head: abs_sdmx < bis_sdmx_series) ——
+    f_abs = v.add_parser("abs_sdmx", parents=[g()],
+                         help="ABS (Australia) SDMX dataflow catalogue — every series family, one payload",
+                         description="The ABS Data API dataflow catalogue (realtime, local execution; /rest/dataflow/ABS/all/latest?detail=allstubs — 449KB SDMX-ML 2.1, 1229 dataflows on probe day; THE HOST LAW: data.api.abs.gov.au is the live host, api.data.abs.gov.au is a dead vhost; THE ROBOTS-4XX LAW: robots.txt answers 403 and RFC 9309 treats an unreachable robots as NO restrictions; --search is a LOCAL case-insensitive substring over id + name — the upstream has no server-side filter on this route; --limit/--offset slice the fetched index locally; the data itself rides the harvest line, this face is the catalogue)")
+    f_abs.add_argument("--search", default=None, help="Local keyword scan over id + name (case-insensitive substring, e.g. 'population projection')")
+    f_abs.add_argument("--limit", type=int, default=50, help="Local page size after the search filter")
+    f_abs.add_argument("--offset", type=int, default=0, help="Local page offset (the whole index rides one payload)")
+
     f1 = v.add_parser("bis_sdmx_series", parents=[g()],
                       help="BIS SDMX series — SDMX 2.1 generic-CSV channel",
                       description="BIS SDMX series (realtime, local execution; /api/v1/data/{flow}/{key}/all, the SDMX 2.1 generic-CSV channel; key = the raw dot-separated series key with AT LEAST two segments — the segment order is flow-specific: WS_CBPOL FREQ.REF_AREA (M.US), WS_DSR FREQ.BORROWERS_CTY.DSR_BORROWERS (Q.US.N), WS_XRU FREQ.REF_AREA.CURRENCY.COLLECTION (M.CN.CNY.E); a one-segment key is every area at once — a multi-megabyte answer; a wrong key answers 404 with an SDMX error, which is not a block; --start / --end are the upstream startPeriod / endPeriod bounds)")
@@ -26,6 +34,13 @@ def register(v, g):
                      help="BLS series id(s), comma-separated, <= 25 (e.g. CUUR0000SA0 = CPI-U, LNS14000000 = unemployment rate, CES0000000001 = nonfarm payrolls)")
     f18.add_argument("--start-year", dest="start_year", default=None, help="Window start year (upstream param: startyear; travels with --end-year)")
     f18.add_argument("--end-year", dest="end_year", default=None, help="Window end year (upstream param: endyear; travels with --start-year)")
+
+    # —— 0.3.98 E35 (slot: bls_series < cbs_odata < comext_flows) ——
+    f_cbs = v.add_parser("cbs_odata", parents=[g()],
+                         help="CBS (Statistics Netherlands) StatLine OData table — card or $top head slice",
+                         description="The CBS Open Data StatLine OData service (realtime, local execution; opendata.cbs.nl/ODataApi/odata/{table}; THE CASE LAW: robots disallows only the capital-variant paths /ODataAPI/OData/* /ODataFeed/OData/* — the live lane /ODataApi/odata/ differs by case and RFC 9309 matching is case-sensitive, so the host is clean; --rows 0 (default) answers the table card: TableInfos row + the service navigation list (TypedDataSet / DataProperties / CategoryGroups + the per-dimension code tables); --rows > 0 answers a $top HEAD SLICE of TypedDataSet — THE SKIP LAW: upstream answers 500 '$skip is not supported on the ODataApi' (verbatim, measured literal AND percent-encoded), so there is no --skip; THE CODED-KEYS LAW: rows carry coded dimension keys verbatim (Geslacht T001038, Perioden 2007SJ00) and Dutch measure columns with _N suffixes — nothing is joined, the code tables ride the navigation list)")
+    f_cbs.add_argument("--table", required=True, help="StatLine table id, digits+letters (e.g. 85948NED, 83765NED, 37296ned)")
+    f_cbs.add_argument("--rows", type=int, default=0, help="0 = table card + navigation (default); >0 = TypedDataSet $top head slice (max 1000; bulk rides the harvest line)")
 
 
     f2 = v.add_parser("comext_flows", parents=[g()],
@@ -52,6 +67,31 @@ def register(v, g):
     f3.add_argument("--currency", required=True, help="ISO 4217 currency code (e.g. USD, JPY, GBP)")
     f3.add_argument("--start", default=None, help="Window start date (upstream param: startPeriod)")
     f3.add_argument("--end", default=None, help="Window end date (upstream param: endPeriod)")
+
+    # —— 0.3.95 E32 ESCO taxonomy (dictionary slot: ecb_fx_rates < esco_search <
+    # eurostat_table — 'b'<'s'<'u'; jurisdiction EU — the provider's own name already carries
+    # the EU scope, no eu_ prefix stacked) ——
+    f_es = v.add_parser("esco_search", parents=[g()],
+                        help="ESCO occupations/skills taxonomy search (ec.europa.eu/esco/api; keyless)",
+                        description="The EU skills-and-occupations reference vocabulary "
+                                    "(book-761 class ②): the standard taxonomy for mapping ATS "
+                                    "postings (company greenhouse_jobs/lever_postings) and CVs "
+                                    "onto occupations/skills/competences. THE HOST LAW: the API "
+                                    "answers at ec.europa.eu/esco/api — esco.ec.europa.eu (the "
+                                    "new portal domain) answers a styled HTML 404. type is "
+                                    "SINGULAR occupation|skill|competence (plurals 400 with a "
+                                    "body that names no enum; competence is accepted-but-empty "
+                                    "upstream, total=None). Occupation rows carry the "
+                                    "ISCO-anchored code + broaderOccupation parent; skill rows "
+                                    "carry NO code and point up via broaderHierarchyConcept "
+                                    "(ISCED-F) + hasSkillType/hasReuseLevel. preferred_label is "
+                                    "the multilingual dict verbatim; HAL response, limit/offset "
+                                    "paging.")
+    f_es.add_argument("--text", required=True, help="Free-text term matched against labels (e.g. 'project management')")
+    f_es.add_argument("--type", default="occupation", help="Taxonomy type: occupation | skill | competence (SINGULAR — upstream 400s on plurals)")
+    f_es.add_argument("--language", default="en", help="Label language (upstream param: language; default en)")
+    f_es.add_argument("--limit", type=int, default=20, help="Rows per page (upstream param: limit; 5 and 20 observed honored live)")
+    f_es.add_argument("--offset", type=int, default=0, help="Row offset (upstream param: offset; >=0)")
 
     f4 = v.add_parser("eurostat_table", parents=[g()],
                       help="Eurostat table query — JSON-stat grid decoded to flat rows",
@@ -106,6 +146,21 @@ def register(v, g):
     f8.add_argument("--key", required=True, help="Dot-separated series key, one segment per DSD dimension, empty = wildcard (e.g. DEU.. for DSD_EO = Germany, all measures, all frequencies)")
     f8.add_argument("--start", default=None, help="Period window start (upstream param: startPeriod)")
     f8.add_argument("--end", default=None, help="Period window end (upstream param: endPeriod)")
+
+    # —— 0.3.98 E35 (slots: oecd_sdmx_series < ons_datasets < statcan_tables < un_comtrade_trade) ——
+    f_ons = v.add_parser("ons_datasets", parents=[g()],
+                         help="ONS (UK) dataset catalogue — detail card or local keyword scan",
+                         description="The ONS datasets API catalogue (realtime, local execution; api.beta.ons.gov.uk/v1/datasets; THE ROBOTS-4XX LAW: robots.txt answers 404 and RFC 9309 treats an unreachable robots as NO restrictions; THE DEAD-SEARCH LAW: the upstream ?search= parameter is DECORATIVE — measured byte-identical lists 2026-12-08 — so it is never sent and --search is a LOCAL case-insensitive scan over title/description/id/keywords on the fetched page; THE ONE-PAGE CATALOGUE LAW: 339 datasets on probe day — limit=1000 holds the whole catalogue, limit=5000 answers 400 (the local cap); upstream honors limit/offset with the envelope {items, count, offset, limit, total_count}; --id answers the detail card verbatim: contacts/methodologies/qmi/related_datasets/links with the latest-version pointer)")
+    f_ons.add_argument("--id", default=None, help="Dataset id for the detail card lane (e.g. wellbeing-quarterly; exclusive with --search)")
+    f_ons.add_argument("--search", default=None, help="Local keyword scan over the fetched page (e.g. 'labour market')")
+    f_ons.add_argument("--limit", type=int, default=100, help="Upstream page size (1-1000; 1000 holds the whole catalogue)")
+    f_ons.add_argument("--offset", type=int, default=0, help="Upstream offset (beyond the end answers an empty page)")
+
+    f_st = v.add_parser("statcan_tables", parents=[g()],
+                        help="Statistics Canada table bundle — metadata card + data head slice, in-memory zip",
+                        description="The Statistics Canada table bundle (realtime, local execution; www150.statcan.gc.ca/n1/tbl/csv/{table}-eng.zip downloaded through the bytes channel and parsed in memory; THE ZIP-ONLY LAW: robots on this host has no root disallow and the wildcard group bans extension paths /*.csv$ /*.txt$ but NOT .zip — the face constructs only the -eng.zip URL, never a naked csv/txt one; THE CRAWL-DELAY LAW: Crawl-delay 2 -> 0.5 rps pinned, concurrency 1; --table is the product id, 8 digits (14100287) or the dd-dd-dddd-dd form (33-10-0377-01); the answer carries the FULL _MetaData.csv card (cube title/CANSIM/frequency/coverage, dimensions, member counts + a sample, symbol legend, survey/subjects/notes) plus a $rows HEAD SLICE of the data CSV — THE STREAM LAW: the data member can reach 1.18GB / 5.5M rows and is streamed, never expanded, and its row total is never claimed; bulk rides the harvest line; 522 answers are Cloudflare transients the retry band covers)")
+    f_st.add_argument("--table", required=True, help="Statistics Canada product id (8 digits, e.g. 14100287, or dd-dd-dddd-dd, e.g. 33-10-0377-01)")
+    f_st.add_argument("--rows", type=int, default=20, help="Data CSV head slice rows (max 200; 0 = metadata card only)")
 
     f9 = v.add_parser("un_comtrade_trade", parents=[g()],
                       help="UN Comtrade trade mirror, public preview",
@@ -199,12 +254,18 @@ FLAT = {
     # economy (0.3.23 + 0.3.24 + 0.3.26): the country-level denominator layer — macro indicators,
     # reference rates, official statistics and the trade mirror (upstream param names verbatim
     # + our defaults; lambdas only shuttle names across namespaces)
+    # 0.3.98 E35 (abs_sdmx alphabetical head; cbs_odata bls<cbs<comext; ons/statcan oecd<ons<statcan<un)
+    "abs_sdmx": lambda a: {"search": a.search, "limit": a.limit, "offset": a.offset},
     "bis_sdmx_series": lambda a: {"flow": a.flow, "key": a.key, "start": a.start, "end": a.end},
     "bls_series": lambda a: {"series": a.series, "start_year": a.start_year, "end_year": a.end_year},
+    "cbs_odata": lambda a: {"table": a.table, "rows": a.rows},
     "comext_flows": lambda a: {"reporter": a.reporter, "partner": a.partner, "product": a.product,
                                "flow": a.flow, "indicators": a.indicators, "time": a.time,
                                "since": a.since, "until": a.until},
     "ecb_fx_rates": lambda a: {"currency": a.currency, "start": a.start, "end": a.end},
+    # 0.3.95 E32 ESCO (slot: ecb_fx_rates < esco_search < eurostat_table)
+    "esco_search": lambda a: {"text": a.text, "type": a.type, "language": a.language,
+                               "limit": a.limit, "offset": a.offset},
     "eurostat_table": lambda a: {"table": a.table, "geo": a.geo, "time": a.time,
                                  "dims": a.dim, "since": a.since, "until": a.until,
                                  "lang": a.lang},
@@ -217,6 +278,8 @@ FLAT = {
                                   "indicator": a.indicator, "frequency": a.frequency,
                                   "start": a.start, "end": a.end},
     "oecd_sdmx_series": lambda a: {"flow": a.flow, "key": a.key, "start": a.start, "end": a.end},
+    "ons_datasets": lambda a: {"id": a.id, "search": a.search, "limit": a.limit, "offset": a.offset},
+    "statcan_tables": lambda a: {"table": a.table, "rows": a.rows},
     "un_comtrade_trade": lambda a: {"reporter": a.reporter, "period": a.period,
                                     "partner": a.partner, "cmd": a.cmd, "flow": a.flow,
                                     "type_code": a.type_code, "freq_code": a.freq_code,
@@ -242,16 +305,23 @@ FLAT = {
 # jurisdiction; institutions covering global phenomena = GLOBAL; vocabulary = ISO-3166 alpha-2
 # + EU + GLOBAL) —— merged by the root cli.py into _JURISDICTION
 COUNTRY = {
+    # 0.3.98 E35: abs AU / cbs NL / ons GB / statcan CA
+    "abs_sdmx": "AU",
     "bis_sdmx_series": "GLOBAL",
     "bls_series": "US",
+    "cbs_odata": "NL",
     "comext_flows": "EU",
     "ecb_fx_rates": "EU",
+    # 0.3.95 E32 ESCO (slot: ecb_fx_rates < esco_search < eurostat_table — EU jurisdiction)
+    "esco_search": "EU",
     "eurostat_table": "EU",
     "fred_series": "US",
     "gdelt_lastupdate": "GLOBAL",
     "ilo_stat_indicator": "GLOBAL",
     "imf_sdmx_series": "GLOBAL",
     "oecd_sdmx_series": "GLOBAL",
+    "ons_datasets": "GB",
+    "statcan_tables": "CA",
     "un_comtrade_trade": "GLOBAL",
     "unsd_sdg_indicators": "GLOBAL",
     "unsd_sdg_series": "GLOBAL",

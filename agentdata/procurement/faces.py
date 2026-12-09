@@ -171,7 +171,10 @@ class ProcurementFaces:
         AwardTo/Countries/Agencies/UNSPSCs under their upstream names, page_index/page_size
         paging). Full corpus ~50k awards — the UN-agency buyer universe (UNDP/UNFPA/ILO/
         UNOPS…) × global suppliers (vendor name + supplier country); rows = id (the award
-        key) + six slots. The anti-forgery pairing session is reused for 15 minutes and
+        key) + six slots. Census 2026-12-07: the text/facet filter axis is dead upstream —
+        supplier/title/reference/countries/agencies match nothing (only the date window,
+        sort direction and page_index still act; page_size hard-walled to 15, sort_field
+        only AwardDate live). The anti-forgery pairing session is reused for 15 minutes and
         re-collected on a 400; the browser-UA gate is built into the provider layer."""
         self._pr_only("ungm_contract_awards")
         r = ungm.awards_raw(supplier, title=title, reference=reference, award_from=award_from,
@@ -183,15 +186,21 @@ class ProcurementFaces:
         res = {k: v for k, v in r.items() if k != "_meta"}
         rows = res["rows"]
         n_vendor = sum(1 for x in rows if x.get("vendor"))
+        # total comes from the trailing #searchTotal script and is None when the echo is absent
+        # upstream (2026-12-07 census: baseline crashed here with a bare TypeError on {total:,}
+        # before this guard — mirrors transportation/faces.py total_s precedent); "?" = not
+        # echoed, never fabricated
+        total = res.get("total")
+        total_s = f"{total:,}" if isinstance(total, int) else "?"
         if rows:
-            reason = (f"UNGM award search: {res['total']:,} total hits, page {page_index} returned {len(rows)} rows"
+            reason = (f"UNGM award search: {total_s} total hits, page {page_index} returned {len(rows)} rows"
                       f" ({n_vendor} rows carry a vendor name) — UN-agency buyers × global suppliers"
                       + (f", supplier=\"{supplier}\"" if supplier else "")
                       + f" (sample {rows[0].get('agency') or '—'} × {rows[0].get('vendor') or '—'}, "
                         f"awarded {rows[0].get('award_date') or '—'})")
         else:
             reason = (f"UNGM award search: 0 rows — no filter match or a past-the-end page number, "
-                      f"both legitimate answers (total={res['total']})")
+                      f"both legitimate answers (total={total_s})")
         ev = [{"quote": f"{x['id']} — {x.get('agency') or '—'} × {x.get('vendor') or '—'} — "
                         f"{x.get('supplier_country') or '—'} ({x.get('award_date') or '—'})",
                "url": f"https://www.ungm.org/Public/ContractAward/{x['id']}"}

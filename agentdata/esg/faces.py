@@ -4,6 +4,8 @@ Mixed into the root _Domain (MRO assembly, see client.py); discipline: no __init
 internals (_flat_env/_c/_request…), method names globally unique across domains (a collision
 would shadow another domain's face).
 """
+import json
+
 from ..errors import SdkError
 
 
@@ -415,6 +417,175 @@ class EsgFaces:
                        "url": f"https://ratings.food.gov.uk/business/{x.get('FHRSID')}"}
                       for x in result["rows"][:5]],
             provider_id="uk_fhrs", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    # —— 0.3.100 E36 environmental trio (lexicographic like the FLAT table: copernicus_cdse_products <
+    #    gb_environment_agency_stations < met_no_weatherapi_locationforecast < met_no_weatherapi_sunrise;
+    #    naming law + upstream evidence in cli.py's register header) ——
+    def copernicus_cdse_products(self, collection=None, since=None, until=None, *,
+                                 limit=10, offset=0, execution=None, no_cache=None):
+        """esg copernicus_cdse_products: Sentinel product-catalogue search (CDSE OData v1 /Products,
+        keyless). collection rides the NAVIGATION property Collection/Name (bare CollectionName makes
+        the upstream 400 self-report the "Parameters should start with $" enum — 枚举先问律); an unknown
+        collection VALUE also 400s self-describing ("Invalid value: SENTINEL-99"), so it passes through
+        verbatim with no local closed set. since/until bound ContentDate/Start; rows carry S3Path (the
+        DIRECT object path /eodata/…) + Checksum + Footprint; $orderby=PublicationDate desc pinned
+        (freshness use case) — offset walks $skip, next_page mirrors the upstream @odata.nextLink."""
+        self._esg_only("copernicus_cdse_products")
+        r = esg.copernicus_cdse.products_raw(collection, since, until, limit=limit, offset=offset,
+                                             cache=self._c._cache,
+                                             no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        flt = ", ".join(f"{k}={v}" for k, v in
+                        (("collection", collection), ("since", since), ("until", until)) if v)
+        if result["rows"]:
+            top = result["rows"][0]
+            reason = (f"CDSE product catalogue: {result['count']} rows from offset {result['offset']} ({flt})"
+                      + (" — MORE FOLLOW (@odata.nextLink -> walk --offset)" if result["next_page"] else "")
+                      + f" — sample {top.get('Name') or '—'}"
+                        f" ({(top.get('ContentLength') or 0):,} B, published {str(top.get('PublicationDate') or '—')[:19]})"
+                      + (f", S3Path {top.get('S3Path') or '—'}" if top.get("S3Path") else "")
+                      + " — S3Path is the direct object path (the download coordinate), Id the stable UUID")
+        else:
+            reason = (f"CDSE product catalogue: zero rows ({flt}) — a legitimate empty window/collection"
+                      " (or the collection value is misspelled: invalid values 400 self-describing, not empty)")
+        return self._flat_env(
+            tool="copernicus_cdse_products",
+            input={"collection": collection, "since": since, "until": until,
+                   "limit": result["limit_applied"], "offset": result["offset"]},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": f"{x.get('Name') or '—'} · pub {str(x.get('PublicationDate') or '—')[:19]}"
+                                + (f" · {x.get('S3Path')}" if x.get("S3Path") else ""),
+                       "url": "https://catalogue.dataspace.copernicus.eu/odata/v1/Products"}
+                      for x in result["rows"][:5]],
+            provider_id="copernicus_cdse", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": {"odata": result["params"]}},
+        )
+
+    def gb_environment_agency_stations(self, search=None, catchment_name=None, river_name=None,
+                               town=None, *, limit=20, offset=0, execution=None, no_cache=None):
+        """esg gb_environment_agency_stations: England river/sea monitoring-station register search
+        (Environment Agency flood-monitoring /id/stations, JSON-LD, keyless). 5,559 stations live
+        2026-12-09; stationReference (e.g. 1029TH) + RLOIid are the hard keys, measures[] rides
+        every row (parameter + unitName + period — the readings vocabulary). search= is the
+        text-search channel; catchmentName/riverName/town are EXACT string matches (riverName
+        values carry the 'River ' prefix — 'River Dikler', not 'Dikler'). THE JOIN-BUDGET LAW
+        (measured 2026-12-09): upstream _limit/_offset count station×measure join rows, not
+        stations — so limit/offset are LOCAL slices over one fetch per filter set and `total` is
+        the exact number of matching stations. THE READINGS WALL (measured 2026-12-08):
+        /data/readings answers bare latest/parameter filters but every station/measure URI
+        filter is dead (bare notation 500, full URI 200 items:[], csv mirror 0 B, _since 500) —
+        a readings face would be a false-negative trap, so the corpus rides the batch pipeline;
+        this face is the register/entity keys."""
+        self._esg_only("gb_environment_agency_stations")
+        r = esg.gb_environment_agency.stations_raw(search, catchment_name, river_name, town,
+                                                   limit=limit, offset=offset, cache=self._c._cache,
+                                                   no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        flt = ", ".join(f"{k}={v}" for k, v in
+                        (("search", search), ("catchment_name", catchment_name),
+                         ("river_name", river_name), ("town", town)) if v)
+        scope = flt or "the whole register"
+        total, count, off = result["total"], result["count"], result["offset"]
+        if result["rows"]:
+            top = result["rows"][0]
+            ms = top.get("measures") or []
+            reason = (f"EA monitoring stations: {count} of {total} matching ({scope}), slice at offset {off}"
+                      + (" — MORE FOLLOW (walk --offset; every slice rides the one cached fetch)"
+                         if off + count < total else " — complete")
+                      + "; stationReference is the hard key, measures[] rides every row; "
+                        f"sample {top.get('label') or '—'} [{top.get('stationReference') or '—'}] "
+                        f"({top.get('riverName') or '—'}, {top.get('catchmentName') or '—'}) "
+                        f"with {len(ms)} measure(s)"
+                      + " — the readings channel is NOT a face (station/measure URI filters dead upstream, "
+                        "200-empty/500 measured 2026-12-08): take readings through the batch pipeline")
+        elif total:
+            reason = (f"EA monitoring stations: offset {off} is past the {total} matching stations ({scope}) — "
+                      "an empty SLICE, not an empty register (walk from --offset 0)")
+        else:
+            reason = (f"EA monitoring stations: zero matching ({scope}) — a legitimate empty (filters are EXACT "
+                      "matches; riverName is matched verbatim — most values carry the 'River ' prefix, e.g. 'River Dikler'; "
+                      "walk unfiltered or use --search)")
+        return self._flat_env(
+            tool="gb_environment_agency_stations",
+            input={"search": search, "catchment_name": catchment_name,
+                   "river_name": river_name, "town": town,
+                   "limit": result["limit_applied"], "offset": off},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": f"[{x.get('stationReference') or '—'}] {x.get('label') or '—'}"
+                                f" — {x.get('riverName') or '—'} · {x.get('catchmentName') or '—'}"
+                                f" · {len(x.get('measures') or [])} measures"
+                                + (f" · {x.get('town')}" if x.get("town") else ""),
+                       "url": str(x.get("@id") or "https://environment.data.gov.uk/flood-monitoring/id/stations")}
+                      for x in result["rows"][:5]],
+            provider_id="gb_environment_agency", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def met_no_weatherapi_locationforecast(self, lat, lon, *, execution=None, no_cache=None):
+        """esg met_no_weatherapi_locationforecast: global point forecast (MET Norway locationforecast
+        2.0/compact, GeoJSON, keyless). units self-carries the properties.meta.units dict (air_temperature
+        celsius, precipitation_amount mm, …); timeseries[] verbatim (~90 hourly steps) each with
+        data.instant.details + next_1_hours/next_6_hours summaries. lat/lon rounded to 4 decimals
+        locally (the upstream's own grid rule). nowcast 2.0 is NOT here: its data path serves its
+        documentation page byte-identical (200 text/html, any point, any Accept — the doc-page shadow,
+        measured 2026-12-08; 3.0 unsupported) — locationforecast 2.0 + sunrise 3.0 are the live pair."""
+        self._esg_only("met_no_weatherapi_locationforecast")
+        r = esg.met_no.locationforecast_raw(lat, lon, cache=self._c._cache,
+                                                    no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        ts = result["timeseries"]
+        first = ts[0] if ts else None
+        det = ((first or {}).get("data") or {}).get("instant") or {}
+        units = result.get("units") or {}
+        u = ", ".join(f"{k} {units[k]}" for k in list(units)[:3])
+        return self._flat_env(
+            tool="met_no_weatherapi_locationforecast",
+            input={"lat": result["lat"], "lon": result["lon"]},
+            reason=(f"MET Norway locationforecast: {len(ts)} hourly steps for ({result['lat']}, {result['lon']})"
+                    + (f" — units self-carried ({u}…)" if u else "")
+                    + (f"; first step {str((first or {}).get('time') or '—')[:16]} "
+                       f"{json.dumps(det.get('details') or {}, ensure_ascii=False)[:80]}" if first else " — empty timeseries (abnormal, not the legal-empty semantics)")),
+            result=result,
+            evidence=[{"quote": f"{str((x.get('time') or '—'))[:16]} instant "
+                                + json.dumps((((x.get("data") or {}).get("instant") or {}).get("details") or {}),
+                                             ensure_ascii=False)[:110],
+                       "url": f"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={result['lat']}&lon={result['lon']}"}
+                      for x in ts[:5]],
+            provider_id="met_no", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def met_no_weatherapi_sunrise(self, lat, lon, date, *, offset=None, execution=None, no_cache=None):
+        """esg met_no_weatherapi_sunrise: per-date sun times for a point (MET Norway sunrise 3.0/sun,
+        keyless). date = YYYY-MM-DD (required); offset = +HH:MM UTC offset (optional — the API answered
+        200 without it, measured 2026-12-08). 3.0 speaks JSON only under Accept: application/json
+        (declared op-level); sunrise 2.0 is end-of-lifed with the honest 404 self-report. licenseURL
+        self-carries https://api.met.no/license_data.html (NLOD 2.0 + CC BY 4.0)."""
+        self._esg_only("met_no_weatherapi_sunrise")
+        r = esg.met_no.sunrise_raw(lat, lon, date, offset=offset,
+                                           cache=self._c._cache,
+                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        sun = result.get("sun") or {}
+        sr = (sun.get("sunrise") or {}).get("time") or "—"
+        ss = (sun.get("sunset") or {}).get("time") or "—"
+        return self._flat_env(
+            tool="met_no_weatherapi_sunrise",
+            input={"lat": result["lat"], "lon": result["lon"], "date": result["date"],
+                   "offset": offset},
+            reason=(f"MET Norway sunrise: {sr} -> {ss} at ({result['lat']}, {result['lon']}) on {result['date']}"
+                    f" — licence self-carried ({result.get('licenseURL') or '—'})"),
+            result=result,
+            evidence=[{"quote": f"sunrise {sr} / sunset {ss} / solarnoon "
+                                f"{(sun.get('solarnoon') or {}).get('time') or '—'}",
+                       "url": f"https://api.met.no/weatherapi/sunrise/3.0/sun?lat={result['lat']}&lon={result['lon']}&date={result['date']}"},
+                      {"quote": f"licenseURL {result.get('licenseURL') or '—'} (NLOD 2.0 + CC BY 4.0, credit MET Norway)",
+                       "url": "https://api.met.no/doc/License"}],
+            provider_id="met_no", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
         )
 

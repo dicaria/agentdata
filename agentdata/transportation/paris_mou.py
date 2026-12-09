@@ -15,8 +15,9 @@ bundle thetis-public.js). Measured shape (2026-10-29):
   `urlencoded: True` (transport extension 7).
   Params: pscInspectionRegime=1 is mandatory (PSC default); periodMin/periodMax dd/mm/yyyy, window <= 3 years;
   **page is the paging switch** — without page the limit is ignored and the whole window is dumped (measured
-  limit=25 returned 1,202 rows); with page+start+limit it is start-offset paging (page1/page2 measured zero
-  overlap); ismCompanyName/ismCompanyImoNumber query a company directly (+resume window stats
+  limit=25 returned 1,202 rows); page+limit paging, page1/page2 measured zero overlap — the start slot is
+  echoed but IGNORED upstream (census 2026-12-07: start=15 returned the page-1 rows verbatim);
+  ismCompanyName/ismCompanyImoNumber query a company directly (+resume window stats
   ships/inspections/detentions/ismDeficiencies/bans).
 TTL: detentions 1h (daily rolling); bans/low-performance 6h; inspections 30min (window query replay).
 Politeness tier 0.5 rps.

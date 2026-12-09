@@ -175,12 +175,14 @@ class HealthcareFaces:
         CHAIN transparent to the caller: the warm initialize mints the AWSALB/SESSION jar
         (cached 20min), the keyword search answers a SESSION-BOUND 検索ID (never cached — a
         stale session just means a fresh search, never a replay), and the S2400 page renders
-        20-row TRUE pagination (page0∩page1 kikanCd overlap = 0 measured; deep pages
-        reachable; page is 0-BASED upstream). keyword_type: 1=自由語 2=施設名 3=診療科目
+        20-row pagination, page 0-BASED upstream (TRUE pagination measured 2026-11-12:
+        page0∩page1 kikanCd overlap = 0; WEAKENED 2026-12-08: any page value renders page 0 —
+        deep pages currently unreachable, the row set itself stays true). keyword_type:
+        1=自由語 2=施設名 3=診療科目
         (default — the 科目 walk is the enumeration channel: 内科 → 59,281 measured
         2026-11-12) 4=所在地. pharmacy=True rides the 薬局 corpus (initializeYakk/
         yakkyokuSearch/iyakuKbn=2 — VERIFIED on the shared S2400 page, rows kikanKbn=5,
-        60,634 件中). Rows: the prefCd×kikanCd (9-10 digit 保険医療機関コード)×kikanKbn
+        60,634 件中; the 薬局 corpus rejects keyword_type=3 — pair with 1/2). Rows: the prefCd×kikanCd (9-10 digit 保険医療機関コード)×kikanKbn
         three-key grain, name, 〒 address, (昼)/(夜) telephone (split when they share one
         row), website, and the exact S2430 detail-URL — the 732KB/1,375-field detail page is
         a second surface out of this face's scope; residual dl-row text rides verbatim as
@@ -249,9 +251,11 @@ class HealthcareFaces:
         )
 
     def epmc_search(self, *, search=None,
-                      result_type="lite", page_size=25, cursor_mark="*", sort=None,
+                      result_type="core", page_size=25, cursor_mark="*", sort=None,
                       execution=None, no_cache=None):
-        """healthcare epmc_search: literature evidence search (Europe PMC; search=query is the verbatim param channel, AFF: for affiliation search)."""
+        """healthcare epmc_search: literature evidence search (Europe PMC; search=query is the verbatim param channel, AFF: for affiliation search).
+        0.3.93: default result_type=core — lite ships no abstractText; the abstract is the
+        row's payload (medical-course team feedback; lite stays available via result_type="lite")."""
         self._hc_only("epmc_search")
         q = str(search or "").strip() or None
         if not q:
@@ -262,6 +266,14 @@ class HealthcareFaces:
                                       cache=self._c._cache,
                                       no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
         rows = r["rows"]
+        top = (rows or [None])[0]
+        top_clause = ""
+        if top:
+            top_clause = f", top hit {top['title'] or '—'}"
+            if top["journal"] or top["pub_year"]:   # PAT/PPR rows carry neither — no empty parens
+                top_clause += f" ({top['journal'] or '—'}, {top['pub_year'] or '—'})"
+            top_clause += (f", abstract {len(top['abstract'])} chars" if top.get("abstract")
+                           else ", no abstract")
         quartet = {"source": "raw", "search": q,
                    "upstream": {"query": q, "format": "json", "resultType": str(result_type),
                                 "pageSize": r["page_size"], "cursorMark": str(cursor_mark or "*"),
@@ -273,12 +285,16 @@ class HealthcareFaces:
                    "cursor_mark": str(cursor_mark or "*"), "sort": sort},
             reason=(f"Europe PMC: {r['hitCount']} hits, {len(rows)} returned"
                     + f" (expression {q})"
+                    + top_clause
                     + (f", next page cursorMark={r['next_cursor_mark']}" if r.get("next_cursor_mark") else "")),
             result={"hitCount": r["hitCount"], "count": len(rows), "rows": rows,
                     "next_cursor_mark": r.get("next_cursor_mark"), "page_size": r["page_size"]},
-            evidence=[{"quote": x["title"], **({"url": x["url"]} if x["url"] else {}),  # PAT rows have no EPMC page — omit the key rather than emitting null (0.2.8)
-                       "pmid": x["pmid"], "journal": x["journal"], "pub_year": x["pub_year"],
-                       "cited_by": x["cited_by"]}
+            evidence=[{"quote": f"{x['title'] or '—'}"
+                                + (f" ({x['journal'] or '—'}, {x['pub_year'] or '—'})"
+                                   if (x["journal"] or x["pub_year"]) else "")
+                                + (f" — {(x['abstract'] or '')[:180]}" if x.get("abstract") else ""),
+                       **({"url": x["url"]} if x["url"] else {}),  # PAT rows have no EPMC page — omit the key rather than emitting null (0.2.8)
+                       "pmid": x["pmid"], "cited_by": x["cited_by"]}
                       for x in rows[:5]],
             provider_id="epmc", metas=[r["_meta"]],
             query=quartet,
@@ -338,7 +354,9 @@ class HealthcareFaces:
                 raise SdkError("usage_error", provider="dailymed",
                                detail="the section projection needs setid (resolve the label "
                                       "first via the list lane: dailymed_spls --search <drug>)")
-            if isinstance(sections, str):
+            if isinstance(sections, str) and sections.strip().lower() == "default":
+                wanted = None          # the documented literal → the standard trio (engine-side)
+            elif isinstance(sections, str):
                 wanted = [x.strip() for x in sections.split(",") if x.strip()] or None
             else:
                 wanted = [str(x).strip() for x in sections if str(x).strip()] or None
@@ -865,7 +883,9 @@ class HealthcareFaces:
                             page_number=1, items_per_page=25, execution=None, no_cache=None):
         """healthcare rasff_notifications: the EU RASFF food-safety alert window (the consolidated
         English backend). Three filters are exposed — the proven ones (subject free text /
-        notificationReference exact / ecValidDateFrom-To window, dates dd-MM-yyyy) + paging; the
+        ecValidDateFrom-To window, dates dd-MM-yyyy) + paging; notificationReference rides verbatim
+        but was WEAKENED upstream 2026-12-08 (the portal answers the unfiltered default page,
+        total_elements=full corpus — kept for the day it returns); the
         enum-shaped country/category filters stay unprobed upstream (every object shape tried was
         rejected with a generic error), so this face does not guess them."""
         self._hc_only("rasff_notifications")

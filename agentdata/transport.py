@@ -51,7 +51,10 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 UA = "agentdata/0.2.0"  # compatibility constant; at runtime _ua() computes it fresh (an AGENTDATA_CONTACT env var set later still takes effect)
-RETRYABLE = {408, 429, 500, 502, 503, 504}
+# 0.3.98 E35: + 522 — Cloudflare's "origin connection timed out" (the 504 family in Cloudflare
+# spelling; observed twice on www150.statcan.gc.ca on probe day, both succeeded on re-ask). GET/HEAD
+# reads are idempotent, so the retry is safe; 520/521/523/524 stay out (not yet observed in the wild).
+RETRYABLE = {408, 429, 500, 502, 503, 504, 522}
 MAX_BACKOFF = 30.0
 
 

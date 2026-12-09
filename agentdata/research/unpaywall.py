@@ -55,9 +55,11 @@ def _oa_location(loc):
 
 def doi_raw(doi, *, email=None, cache=None, no_cache=False) -> dict:
     """→ {doi, is_oa, oa_status, journal_name, journal_issn_l, genre, published_date, title,
-    has_repository_copy, best_oa, n_oa_locations, params, _meta}; GET /{doi}?email= direct.
+    has_repository_copy, best_oa, oa_locations[], n_oa_locations, params, _meta}; GET /{doi}?email= direct.
     The email param is REQUIRED upstream (422 without — probed 2026-12-04); None here ships
-    the documented placeholder (DEFAULT_EMAIL)."""
+    the documented placeholder (DEFAULT_EMAIL).
+    0.3.93: oa_locations[] carries the full copy list (was: a bare count) — each copy keeps
+    its own license/version/host_type, best_oa stays the resolving-link shortcut."""
     from ..transport import call_provider
     from ..errors import SdkError
 
@@ -77,6 +79,11 @@ def doi_raw(doi, *, email=None, cache=None, no_cache=False) -> dict:
         "title": data.get("title"),
         "has_repository_copy": data.get("has_repository_copy"),
         "best_oa": _oa_location(data.get("best_oa_location")),
+        # 0.3.93: the FULL copy list rides (each entry with its own license/version/host_type —
+        # green multi-copy cases were previously flattened to a count); best_oa above stays the
+        # "the one link that resolves" shortcut
+        "oa_locations": [loc for loc in (_oa_location(x) for x in data.get("oa_locations") or [])
+                         if loc is not None],
         "n_oa_locations": len(data.get("oa_locations") or []),
         "params": params, "_meta": r,
     }

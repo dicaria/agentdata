@@ -150,3 +150,114 @@ class SecurityFaces:
             query=({**({"source": "assembled", "assembled_from": {"cve": cv, "ransomware": bool(ransomware)}}),
                     "upstream": {}} if (cv or ransomware) else {"source": "raw", "upstream": {}}),
         )
+
+    def cve_records(self, *, id, execution=None, no_cache=None):
+        """security cve_records: the authoritative CVE Record 5.x point lookup (CVE.org AWG
+        API, cveawg.mitre.org) — CNA container + NVD-published ADP containers merged; CVSS
+        scanned heterogeneous schemes (V4→V3.1→V3.0→V2, "other" text as severity_text);
+        unknown id = 404 CVE_RECORD_DNE carried clean. The list/search endpoints are a
+        CVE-API-ORG/USER/KEY gate — NOT a face; search rides nvd_cves (probed 2026-12-08)."""
+        self._security_only("cve_records")
+        r = security.cve.record_raw(id, cache=self._c._cache,
+                                    no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        row = r["row"]
+        cv = row["cvss"]
+        score = (f"CVSS {cv['base_score']} ({cv['scheme']}, {cv['base_severity']})" if cv
+                 else (row["severity_text"] or "no structured score on record"))
+        ev = [{"quote": f"{row['cve_id']} = {row['title'] or '—'}: "
+                        f"{(row['description'] or '—')[:120]}",
+               "url": f"https://www.cve.org/CVERecord?id={row['cve_id']}"}]
+        if row["affected"]:
+            a = row["affected"][0]
+            ev.append({"quote": f"affects {a['package'] or '—'}"
+                                + (f" ({'; '.join(a['versions'][:3])})" if a["versions"] else ""),
+                       "url": f"https://www.cve.org/CVERecord?id={row['cve_id']}"})
+        return self._flat_env(
+            tool="cve_records",
+            input={"id": r["params"]["cve_id"]},
+            reason=(f"CVE Record {row['cve_id']} ({row['state']}, assigner {row['assigner'] or '—'}): "
+                    f"{row['title'] or '—'} — {score}"
+                    + (f", published {row['published'][:10]}" if row["published"] else "")
+                    + (f", {len(row['affected'])} affected package(s)" if row["affected"] else "")),
+            result=row,
+            evidence=ev,
+            provider_id="cve", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def nvd_cves(self, *, cve=None, keyword=None, pub_start=None, pub_end=None,
+                 limit=50, start_index=0, execution=None, no_cache=None):
+        """security nvd_cves: the NVD CVE API 2.0 search face — cve_id point lane, keyword
+        lane, or publication-window lane (≤120-day local check; YYYY-MM-DD expanded to UTC
+        day bounds). Anonymous keyless lane is pinned 5 requests/30s (an apikey lifts to
+        50/30s but keys never ride this SDK); total_results rides as the corpus gauge
+        (probed 2026-12-08: ransomware=22)."""
+        self._security_only("nvd_cves")
+        r = security.nvd.cves_raw(cve_id=cve, keyword_search=keyword,
+                                  pub_start_date=pub_start, pub_end_date=pub_end,
+                                  results_per_page=limit, start_index=start_index,
+                                  cache=self._c._cache,
+                                  no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        rows = r["rows"]
+        top = rows[0] if rows else None
+        lanes = [x for x in (f"CVE {r['params'].get('cveId')}" if cve else None,
+                             f"keyword \"{keyword}\"" if keyword else None,
+                             "publication window" if (pub_start or pub_end) else None) if x]
+        return self._flat_env(
+            tool="nvd_cves",
+            input={"cve": cve, "keyword": keyword, "pub_start": pub_start, "pub_end": pub_end,
+                   "limit": int(limit), "start_index": int(start_index)},
+            reason=(f"NVD: {r['total_results']} records match {' + '.join(lanes) or 'the unfiltered corpus'}"
+                    + (f", returning rows {r['start_index']}..{r['start_index'] + len(rows) - 1}"
+                       if rows and len(rows) < r["total_results"] else
+                       (f", returning {len(rows)}" if rows else " — zero hits"))
+                    + (f" — top hit {top['cve_id']} ({(top['description'] or '—')[:80]})"
+                       if top else "")),
+            result={"count": r["count"], "total_results": r["total_results"],
+                    "start_index": r["start_index"], "results_per_page": r["results_per_page"],
+                    "vulnerabilities": rows},
+            evidence=[{"quote": f"{v['cve_id']} ({v['vuln_status']}): "
+                                f"{(v['description'] or '—')[:100]}"
+                                + (f" — CVSS {v['cvss']['base_score']} {v['cvss']['base_severity']}"
+                                   if v["cvss"] else ""),
+                       "url": f"https://nvd.nist.gov/vuln/detail/{v['cve_id']}"}
+                      for v in rows[:5]],
+            provider_id="nvd", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def attack_stix(self, *, matrix="enterprise", version=None, type=None, limit=50,
+                    execution=None, no_cache=None):
+        """security attack_stix: the MITRE ATT&CK STIX knowledge base (mitre-attack/
+        attack-stix-data repo; the booklet's `cti` repo is RENAMED — REPO-DRIFT probed
+        2026-12-08). One immutable {matrix, version} snapshot; versions resolve through the
+        repo index (INDEX-VERSIONS-DESCENDING: versions[0] is latest — 20.1 at probe; v20.1
+        enterprise = 26,699 objects, 2,230 core content). type: closed set
+        technique|group|software|mitigation|campaign|tactic|matrix|relationship (default =
+        the six core content types; relationships carry source_ref/target_ref STIX ids);
+        limit is a local slice over a locally sorted (attack_id) walk — ONE-SHOT-NO-PAGING."""
+        self._security_only("attack_stix")
+        r = security.mitre_attack.bundle_raw(matrix, version=version, type=type, limit=limit,
+                                       cache=self._c._cache,
+                                       no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        rows = r["rows"]
+        top = rows[0] if rows else None
+        return self._flat_env(
+            tool="attack_stix",
+            input={"matrix": r["matrix"], "version": r["version"], "type": type,
+                   "limit": int(limit)},
+            reason=(f"ATT&CK {r['matrix'].upper()} v{r['version']}: {r['count_total']} objects"
+                    f"{' of type ' + str(type) if type else ' of core content'} in the snapshot"
+                    + (f", returning the first {len(rows)} (locally sorted by ATT&CK id — raise "
+                       f"--limit, the snapshot is one immutable file)" if len(rows) < r["count_total"] else "")
+                    + (f" — top {top['attack_id'] or '—'} {top['name'] or '—'}" if top else "")),
+            result={"count": r["count"], "count_total": r["count_total"],
+                    "matrix": r["matrix"], "version": r["version"],
+                    "type_counts": r["type_counts"], "objects": rows},
+            evidence=[{"quote": f"{v['attack_id'] or v['type']} {v['name'] or '—'}: "
+                                f"{(v['description'] or '—')[:100]}",
+                       "url": v["url"] or "https://attack.mitre.org/"}
+                      for v in rows[:5]],
+            provider_id="mitre-attack", metas=[r["_meta"], r["_index_meta"]],
+            query={"source": "raw", "upstream": {"matrix": r["matrix"], "version": r["version"]}},
+        )

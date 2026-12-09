@@ -1,5 +1,5 @@
 {
-  "note": "Discovery aliases (0.3.84): common translated and market-shorthand names the reflected English summaries do not carry. Alias-keyed; every face MUST exist in the live catalog (tests/test_discovery_query.py pins this — a renamed face turns the stale alias red). Hand-curated, ships as wheel package-data, consumed by capabilities --query. 0.3.86 DX2: research rows added, and the face-list order IS a rank — the FIRST face of a matched alias floats to the top of a query-filtered view (the 论文 → openalex_works entry-point law; see capabilities._alias_primary_faces). 0.3.88 E28: reading faces ride the search ranks (epmc_fulltext/ar5iv_fulltext_html) and 全文/fulltext alias the read layer. 0.3.91 E29: econstor_search rides the literature tails; 工作论文/working paper/经济学 key the economics working-paper lane (openalex_works stays first wherever the key shares a 论文/paper token — the float law; econstor leads only 经济学); 参考范围/临床指南/预防服务 key the wrap-four clinical concepts; 新闻事件 keys the GDELT rolling window.",
+  "note": "Discovery aliases (0.3.84): common translated and market-shorthand names the reflected English summaries do not carry. Alias-keyed; every face MUST exist in the live catalog (tests/test_discovery_query.py pins this — a renamed face turns the stale alias red). Hand-curated, ships as wheel package-data, consumed by capabilities --query. 0.3.86 DX2: research rows added, and the face-list order IS a rank — the FIRST face of a matched alias floats to the top of a query-filtered view (the 论文 → openalex_works entry-point law; see capabilities._alias_primary_faces). 0.3.88 E28: reading faces ride the search ranks (epmc_fulltext/ar5iv_fulltext_html) and 全文/fulltext alias the read layer. 0.3.91 E29: econstor_search rides the literature tails; 工作论文/working paper/经济学 key the economics working-paper lane (openalex_works stays first wherever the key shares a 论文/paper token — the float law; econstor leads only 经济学); 参考范围/临床指南/预防服务 key the wrap-four clinical concepts; 新闻事件 keys the GDELT rolling window. 0.3.95 E32: 招聘/职位/job board/ats key the ATS hiring-footprint pair; 职业分类/技能分类/occupations key esco_search; stackoverflow/stack overflow key the SE advanced search (site-name shorthand — the HKEX false-negative lesson).",
   "aliases": {
     "港交所": [
       "hk_hkex_securities",
@@ -281,6 +281,37 @@
     ],
     "sunshine act": [
       "open_payments"
+    ],
+    "招聘": [
+      "greenhouse_jobs",
+      "lever_postings"
+    ],
+    "职位": [
+      "greenhouse_jobs",
+      "lever_postings"
+    ],
+    "job board": [
+      "greenhouse_jobs",
+      "lever_postings"
+    ],
+    "ats": [
+      "greenhouse_jobs",
+      "lever_postings"
+    ],
+    "职业分类": [
+      "esco_search"
+    ],
+    "技能分类": [
+      "esco_search"
+    ],
+    "occupations": [
+      "esco_search"
+    ],
+    "stackoverflow": [
+      "stackexchange_search_advanced"
+    ],
+    "stack overflow": [
+      "stackexchange_search_advanced"
     ]
   }
 }
