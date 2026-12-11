@@ -402,6 +402,19 @@ def http_json(url: str, timeout: float, body: dict | None = None, multipart=None
         sc = e.headers.get_all("Set-Cookie") or []
         resp_headers = dict(e.headers)
         e.close()
+    # gzip response decode (extension 13, 0.3.103 E37): an op that declares an
+    # Accept-Encoding: gzip request header (extension 8b) may get the body gzipped back
+    # (Content-Encoding: gzip) — urllib never decodes it, so json.loads would see binary
+    # noise. Decompressed here, once, guarded by the 1f 8b magic bytes AND the response
+    # header (an upstream can only gzip when we asked; plain answers pass through byte-exact).
+    # First met by tie/meri/rata.digitraffic.fi: Accept-Encoding: identity -> 406 on every
+    # weather v1 door — gzip is not an optimization there, it is the only accepted contract.
+    if (resp_headers.get("Content-Encoding") or "").strip().lower() == "gzip" and raw[:2] == b"\x1f\x8b":
+        try:
+            import gzip as _gzip
+            raw = _gzip.decompress(raw)
+        except OSError:
+            pass  # corrupt body — let the usual json decode path report it
     try:
         doc = None if raw_bytes else json.loads(raw.decode("utf-8", "replace"))
     except (ValueError, UnicodeDecodeError):
@@ -502,6 +515,34 @@ def _upstream_error_head(r) -> str | None:
             if isinstance(v, str) and v.strip():
                 text = v.strip()
                 break
+        if text is None and isinstance(j.get("errors"), dict):
+            # RFC 9457 ProblemDetails `errors` (the ASP.NET validation shape — first met by the
+            # Elexon BMRs API, 0.3.104 E38): {"type":..., "title": "One or more validation errors
+            # occurred.", "errors": {"": ["The date range ... must not exceed 7 days"]}} — the
+            # single-value keys above never match, and body_head cuts at 160 chars BEFORE the
+            # reason; flatten the per-field message lists so the upstream's own limit rides the error
+            parts = []
+            for v in j["errors"].values():
+                for item in (v if isinstance(v, (list, tuple)) else [v]):
+                    if isinstance(item, str) and item.strip():
+                        parts.append(item.strip())
+            if parts:
+                text = "; ".join(parts)
+        if text is None and isinstance(j.get("error"), dict):
+            # the nested gateway shape (first met by the NESO Carbon Intensity API, 0.3.104 E38):
+            # {"error": {"code": "400 Bad Request", "message": "The date range you have specified is
+            # greater than 14 days. ..."}} — pretty-printed, so the raw body head cuts the reason
+            v = j["error"].get("message") or j["error"].get("code")
+            if isinstance(v, str) and v.strip():
+                text = v.strip()
+        if isinstance(j.get("parameterErrors"), list):
+            # the api.weather.gov problem shape (first met 0.3.105 E39): {detail: "Bad Request",
+            # parameterErrors: [{parameter: "query.limit", message: "Query parameter \"limit\" is not
+            # recognized"}]} — `detail` is only the generic title, the reason is per parameter
+            parts = [f"{x.get('parameter')}: {x.get('message')}" for x in j["parameterErrors"]
+                     if isinstance(x, dict) and isinstance(x.get("message"), str) and x.get("message").strip()]
+            if parts:
+                text = "; ".join(parts)
     elif isinstance(j, str) and j.strip():
         text = j.strip()
     if not text:

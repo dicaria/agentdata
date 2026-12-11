@@ -49,6 +49,31 @@ def register(v, g):
     f2.add_argument("--serial-number", dest="serial_number", default=None, help="Serial number substring (upstream slot sn=|value|) — DEAD upstream: echoed on the wire but self-seeded register values return 0 rows (census 2026-12-07); filter via --common-name/--model-name")
     f2.add_argument("--limit", type=int, default=200, help="Rows (local payload wall 1-500, default 200; total_matched carries the true count)")
 
+    # —— 0.3.103 E37 road-infrastructure axis (booklets 766/782, re-probed live 2026-12-09) ——
+    f_ca1 = v.add_parser("ca_drivebc_areas", parents=[g()],
+                         help="DriveBC event-area reference list (Open511 v1; keyless)",
+                         description="The reference list behind the DriveBC events API's area filter "
+                                     "(11 areas live 2026-12-09: id/name/url); zero params upstream; "
+                                     "licence OGL-BC self-declared in the API's /help document verbatim")
+    # Upstream takes zero params: no flags
+
+    f_ca2 = v.add_parser("ca_drivebc_events", parents=[g()],
+                         help="DriveBC road-event stream (Open511 v1; keyless)",
+                         description="British Columbia's official road-event stream (Open511 v1, "
+                                     "api.open511.gov.bc.ca): headline/event_type/event_subtypes/"
+                                     "severity/status/roads/areas/geography/schedule/jurisdiction_url/"
+                                     "created/updated, +-prefixed upstream extension fields verbatim. "
+                                     "limit/offset are UPSTREAM paging params (1-500 — the /help "
+                                     "document's maximum; pagination.previous_url proven live); the "
+                                     "no-.json-suffix law: /events.json -> 404, bare /events is the "
+                                     "contract. Licence OGL-BC — the /help document self-declares it "
+                                     "with licence_url (data.gov.bc.ca OGL v2.0 PDF). A zero-event page "
+                                     "is a legal empty (clear-road day or offset past the end)")
+    f_ca2.add_argument("--area", default=None, help="Area id filter (upstream param area; take ids from ca_drivebc_areas)")
+    f_ca2.add_argument("--status", default=None, help="Event lifecycle filter (upstream param status; Open511 vocabulary, e.g. ACTIVE)")
+    f_ca2.add_argument("--limit", type=int, default=50, help="Rows (upstream param limit; 1-500 — the documented maximum, default 50)")
+    f_ca2.add_argument("--offset", type=int, default=0, help="Row offset (upstream param offset; >=0; pagination rides the envelope)")
+
     # —— 0.3.22 transport-compliance axis, migrated verbatim from esg at the 0.3.54 founding ——
     f6 = v.add_parser("euasl_datasets", parents=[g()],
                       help="EU Air Safety List download catalog (banned/restricted air carriers)",
@@ -57,6 +82,79 @@ def register(v, g):
 
     # —— 0.3.5 port-state emissions/supervision axis, migrated verbatim from esg at the 0.3.54 founding ——
     # esg 0.3.5 port-state emissions/supervision axis (thetis_mrv + paris_mou; upstream param names mirrored) — folded in and seated lexicographically in 0.3.10
+
+    # —— 0.3.103 E37 Fintraffic Digitraffic (three vhosts; keyless; CC BY 4.0 verbatim) + NDW (CC0) ——
+    f_fi1 = v.add_parser("fi_digitraffic_marine_locations", parents=[g()],
+                         help="Fintraffic AIS location snapshot (meri.digitraffic.fi; keyless)",
+                         description="Fintraffic AIS vessel-position snapshot (GeoJSON FeatureCollection, "
+                                     "mmsi at feature level; live state rolling continuously, TTL 5 min) — "
+                                     "join to fi_digitraffic_marine_vessels on mmsi. THE GZIP-MANDATORY "
+                                     "LAW: Accept-Encoding identity -> 406 — the SDK sends gzip and "
+                                     "decodes it (transport extensions 8b+13). limit/offset are LOCAL "
+                                     "slices (the upstream takes no paging params)")
+    f_fi1.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50)")
+    f_fi1.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
+
+    f_fi2 = v.add_parser("fi_digitraffic_marine_vessels", parents=[g()],
+                         help="Fintraffic AIS vessel static register (meri.digitraffic.fi; keyless)",
+                         description="Fintraffic AIS vessel register (786 vessels live 2026-12-09): mmsi "
+                                     "key, imo cross-key into ship registers, name/callSign/shipType/"
+                                     "destination/eta/draught/posType/referencePointA-D. THE "
+                                     "GZIP-MANDATORY LAW applies (identity -> 406). limit/offset are "
+                                     "LOCAL slices. Licence CC BY 4.0 (digitraffic.fi terms verbatim)")
+    f_fi2.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50)")
+    f_fi2.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
+
+    f_fi3 = v.add_parser("fi_digitraffic_rail_locations", parents=[g()],
+                         help="Fintraffic live train locations (rata.digitraffic.fi; keyless)",
+                         description="Fintraffic live train-location snapshot (/api/v1/train-locations/"
+                                     "latest — 153 trains live 2026-12-09): trainNumber+departureDate "
+                                     "composite key, location [lon, lat], speed, accuracy, isGpsLocation. "
+                                     "THE DATE-PATH LAW: rata dates live in the PATH (trains/{date}); "
+                                     "?format=json answers 400 UNKNOWN_PARAMETER — bare calls are the "
+                                     "contract. THE GZIP-MANDATORY LAW applies. Live state, TTL 5 min; "
+                                     "limit/offset are LOCAL slices")
+    f_fi3.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50)")
+    f_fi3.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
+
+    f_fi4 = v.add_parser("fi_digitraffic_road_weather", parents=[g()],
+                         help="Fintraffic road-weather station readings (tie.digitraffic.fi; keyless)",
+                         description="Fintraffic road-weather readings (/api/weather/v1/stations/data — "
+                                     "533 stations live 2026-12-09, sensorValues[] with name e.g. ILMA/"
+                                     "value/unit/measuredTime). THE SUNSET LAW: the whole weather v1 "
+                                     "family carries deprecation:true + sunset Tue, 13 Apr 2027 with no "
+                                     "documented successor — the envelope mirrors both from the live "
+                                     "response headers; the re-probe trigger is the sunset date or a "
+                                     "successor announcement. THE GZIP-MANDATORY LAW: identity -> 406 "
+                                     "(the SDK sends gzip + Digitraffic-User and decodes). limit/offset "
+                                     "are LOCAL slices. Licence CC BY 4.0 verbatim")
+    f_fi4.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50)")
+    f_fi4.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
+
+    f_fi5 = v.add_parser("fi_digitraffic_roadworks", parents=[g()],
+                         help="Fintraffic roadworks traffic messages (tie.digitraffic.fi; keyless)",
+                         description="Fintraffic roadworks traffic messages v2 (/api/traffic-message/v2/"
+                                     "roadworks — GeoJSON, 316 features live 2026-12-09): situationId/"
+                                     "situationType/version/versionTime/releaseTime, "
+                                     "trafficAnnouncementType, announcements[], contact. No deprecation "
+                                     "headers (unlike the weather v1 family). THE GZIP-MANDATORY LAW "
+                                     "applies. limit/offset are LOCAL slices. Licence CC BY 4.0 verbatim")
+    f_fi5.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50)")
+    f_fi5.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
+
+    f_nl = v.add_parser("nl_ndw_opendata_index", parents=[g()],
+                        help="NDW open-data file index (opendata.ndw.nu; keyless)",
+                        description="The Dutch national road-traffic data warehouse's open-data file "
+                                    "index — opendata.ndw.nu serves an Apache autoindex (~31 dataset "
+                                    "files live 2026-12-09: actueel_beeld.xml.gz, "
+                                    "charging_point_locations.geojson.gz, ...) parsed to rows (file/"
+                                    "href). The DATEX II / geojson.gz bodies themselves go through the "
+                                    "batch pipeline — this face gives coordinates (same posture as "
+                                    "euasl_datasets). Licence CC0 1.0 (docs.ndw.nu gebruiksvoorwaarden "
+                                    "verbatim, 2026-10-23). limit/offset are LOCAL slices")
+    f_nl.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50)")
+    f_nl.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
+
     f8 = v.add_parser("paris_mou_bans", parents=[g()],
                       help="Paris MoU banned ships register",
                       description="Paris MoU banned-ships register (keyless): ban date/occurrence/order status/reason/minimum duration/banning authority, with the embedded ISM company flattened to row keys — the official ship x management-company edge (~2/3 of rows carry a company IMO number); zero params upstream")
@@ -93,10 +191,77 @@ def register(v, g):
                        description="Paris MoU low-performance ISM company list (rolling 6-month window, keyless): each row carries an IMO company number (7-digit zero-padded official string), with address/country/performance level (LOW dominant, some MEDIUM)/listing dates — company-risk attribute list; zero params upstream")
     # Upstream takes zero params: no flags (the rolling-window list ships in one shot)
 
+    # —— 0.3.103 E37 TfL Unified API (keyless anonymous; OGL v2.0) ——
+    f_tf1 = v.add_parser("tfl_line_routes", parents=[g()],
+                         help="TfL line route sections per mode (api.tfl.gov.uk; keyless)",
+                         description="TfL Unified API /Line/Mode/{modes}/Route — Line objects verbatim "
+                                     "($type polymorph, id/name/modeName, routeSections[] MatchedRoute "
+                                     "name/direction/origination/destination chains). THE MODE "
+                                     "VOCABULARY: a closed 18-value set (/Line/Meta/Modes 2026-12-09) "
+                                     "validated locally — bus/cable-car/coach/cycle/cycle-hire/dlr/"
+                                     "elizabeth-line/interchange-keep-sitting/interchange-secure/"
+                                     "national-rail/overground/replacement-bus/river-bus/river-tour/"
+                                     "taxi/tram/tube/walking; an unknown token answers zero upstream "
+                                     "silently, so the local wall names the vocabulary. Licence OGL v2.0 "
+                                     "(TfL open data policy page links nationalarchives OGL v2.0 "
+                                     "verbatim; live page is a JS shell to non-browser agents)")
+    f_tf1.add_argument("--modes", default="tube",
+                       help="Comma-separated mode list (closed 18-value vocabulary, e.g. 'tube,dlr,overground'; default tube)")
+
+    f_tf2 = v.add_parser("tfl_road_status", parents=[g()],
+                         help="TfL road-corridor status (api.tfl.gov.uk; keyless)",
+                         description="TfL Unified API /Road/ — road-corridor status verbatim "
+                                     "(displayName/statusSeverity/statusSeverityDescription/bounds/"
+                                     "envelope). TTL mirrors the upstream's own cache-control "
+                                     "max-age=150 (a 2.5-min freshness contract); zero params upstream. "
+                                     "Licence OGL v2.0")
+    # Upstream takes zero params: no flags
+
+    f_tf3 = v.add_parser("tfl_stop_point_search", parents=[g()],
+                         help="TfL stop-point text search (api.tfl.gov.uk; keyless)",
+                         description="TfL Unified API /StopPoint/Search/{query} — matches[] verbatim "
+                                     "(icsId/mode/name/lat/lon). A zero-hit query is a legal empty "
+                                     "(Bourton answered total=0 — not every UK place name is a TfL "
+                                     "stop; total is the upstream's own count). Licence OGL v2.0")
+    f_tf3.add_argument("--query", required=True, help="Stop-point text query (e.g. 'Waterloo')")
+
     f12 = v.add_parser("thetis_mrv_datasets", parents=[g()],
                        help="EU shipping MRV emission-report file catalog (THETIS-MRV)",
                        description="THETIS-MRV versioned bulk-file catalog (keyless): reporting periods (2018+) x versioned regenerated XLSX publications (versions roll — reconcile by this list, never guess filenames; generation timestamps are early-morning batch runs); download_path template is served for the batch pipeline, this face gives coordinates; zero params upstream")
     # Upstream takes zero params: no flags (reporting-period × version ledger composed; clients filter rows themselves)
+
+    # —— 0.3.103 E37 US DOT Socrata doors (keyless; per-dataset licences ride the rows) ——
+    f_ud1 = v.add_parser("us_dot_catalog", parents=[g()],
+                         help="Socrata federated catalog search (data.transportation.gov; keyless)",
+                         description="Socrata /api/catalog/v1 on data.transportation.gov — THE "
+                                     "FEDERATED LAW (measured 2026-12-09): results span the WHOLE "
+                                     "Socrata network (q=railroads answered the City of Austin dataset "
+                                     "first; results[].metadata.domain carries the true host), and the "
+                                     "domains param that would host-limit is DEAD upstream (always 0 "
+                                     "results) — host filtering is a LOCAL post-filter on "
+                                     "metadata.domain, never sent. resource.id is the 4x4 for "
+                                     "us_dot_resource_rows; resource.attribution/description ride "
+                                     "verbatim (per-dataset licence evidence)")
+    f_ud1.add_argument("--q", required=True, help="Catalog query (e.g. 'railroads' — the catalog federates, so the more specific the better)")
+    f_ud1.add_argument("--limit", type=int, default=20, help="Results (upstream paging; 1-100, default 20)")
+    f_ud1.add_argument("--offset", type=int, default=0, help="Result offset (upstream paging; >=0)")
+
+    f_ud2 = v.add_parser("us_dot_resource_rows", parents=[g()],
+                         help="Socrata generic resource-rows door (data.transportation.gov; keyless)",
+                         description="The generic /resource/{4x4}.json door — turn ANY host-hosted "
+                                     "dataset into queryable rows (us_fmcsa_carriers is the curated "
+                                     "precedent: az4n-8mr2). $-param verbatim channel: --where raw SoQL "
+                                     "/ --limit 1-500 / --offset / --order (same contract as "
+                                     "us_fmcsa). Take 4x4 ids from us_dot_catalog rows whose "
+                                     "metadata.domain == data.transportation.gov (a foreign id is a "
+                                     "not-found and a legal empty). No total echo — none faked "
+                                     "(count via $select=count(*) through the same door)")
+    f_ud2.add_argument("--id", required=True, help="Socrata 4x4 dataset code (e.g. az4n-8mr2)")
+    f_ud2.add_argument("--where", default=None,
+                       help="Raw SoQL filter (upstream param $where; e.g. \"state='NY'\")")
+    f_ud2.add_argument("--limit", type=int, default=20, help="Rows (upstream param $limit; 1-500, default 20)")
+    f_ud2.add_argument("--offset", type=int, default=0, help="Row offset (upstream param $offset; >=0)")
+    f_ud2.add_argument("--order", default=None, help="Sort column [ASC|DESC] (upstream param $order)")
 
     # —— 0.3.51 US FMCSA carrier census, migrated verbatim from company at the 0.3.54 founding ——
     # —— 0.3.51 US FMCSA carrier census (dictionary slot: us_fmcsa between tx_tdlr and usaspending — '_'<'a'; registration order == FLAT order) ——
@@ -133,8 +298,17 @@ FLAT = {
     "ca_ccar_search": lambda a: {"owner": a.owner, "mark": a.mark,
                                  "common_name": a.common_name, "model_name": a.model_name,
                                  "serial_number": a.serial_number, "limit": a.limit},
+    # 0.3.103 E37 road-infrastructure axis
+    "ca_drivebc_areas": lambda a: {},
+    "ca_drivebc_events": lambda a: {"area": a.area, "status": a.status,
+                                    "limit": a.limit, "offset": a.offset},
     "euasl_datasets": lambda a: {},  # upstream zero params (download catalog in one shot; 0.3.22)
-    # 0.3.5 port-state emissions/supervision axis (migrated from esg 0.3.54)
+    "fi_digitraffic_marine_locations": lambda a: {"limit": a.limit, "offset": a.offset},
+    "fi_digitraffic_marine_vessels": lambda a: {"limit": a.limit, "offset": a.offset},
+    "fi_digitraffic_rail_locations": lambda a: {"limit": a.limit, "offset": a.offset},
+    "fi_digitraffic_road_weather": lambda a: {"limit": a.limit, "offset": a.offset},
+    "fi_digitraffic_roadworks": lambda a: {"limit": a.limit, "offset": a.offset},
+    "nl_ndw_opendata_index": lambda a: {"limit": a.limit, "offset": a.offset},
     # esg 0.3.5 port-state emissions/supervision axis (thetis_mrv + paris_mou; upstream param names mirrored)
     "paris_mou_bans": lambda a: {},        # upstream zero params (bans list in one shot)
     "paris_mou_detentions": lambda a: {},  # upstream zero params (same-day snapshot in one shot)
@@ -145,7 +319,13 @@ FLAT = {
                                         "ism_company_name": a.ism_company_name,
                                         "ism_company_imo_number": a.ism_company_imo_number},
     "paris_mou_low_performance_companies": lambda a: {},  # upstream zero params (rolling-window list in one shot)
+    "tfl_line_routes": lambda a: {"modes": a.modes},
+    "tfl_road_status": lambda a: {},
+    "tfl_stop_point_search": lambda a: {"query": a.query},
     "thetis_mrv_datasets": lambda a: {},  # upstream zero params (reporting-period × version ledger composed)
+    "us_dot_catalog": lambda a: {"q": a.q, "limit": a.limit, "offset": a.offset},
+    "us_dot_resource_rows": lambda a: {"id": a.id, "where": a.where, "limit": a.limit,
+                                       "offset": a.offset, "order": a.order},
     # 0.3.51 US FMCSA carrier census (migrated from company 0.3.54)
     "us_fmcsa_carriers": lambda a: {"where": a.where, "limit": a.limit, "offset": a.offset,
                                     "order": a.order},
@@ -158,11 +338,25 @@ COUNTRY = {
     # 0.3.54 CA TC CCAR (dictionary head)
     "ca_ccar_aircraft": "CA",
     "ca_ccar_search": "CA",
+    # 0.3.103 E37 road-infrastructure axis
+    "ca_drivebc_areas": "CA",
+    "ca_drivebc_events": "CA",
     "euasl_datasets": "EU",
+    "fi_digitraffic_marine_locations": "FI",
+    "fi_digitraffic_marine_vessels": "FI",
+    "fi_digitraffic_rail_locations": "FI",
+    "fi_digitraffic_road_weather": "FI",
+    "fi_digitraffic_roadworks": "FI",
+    "nl_ndw_opendata_index": "NL",
     "paris_mou_bans": "GLOBAL",
     "paris_mou_detentions": "GLOBAL",
     "paris_mou_inspections": "GLOBAL",
     "paris_mou_low_performance_companies": "GLOBAL",
+    "tfl_line_routes": "GB",
+    "tfl_road_status": "GB",
+    "tfl_stop_point_search": "GB",
     "thetis_mrv_datasets": "EU",
+    "us_dot_catalog": "US",
+    "us_dot_resource_rows": "US",
     "us_fmcsa_carriers": "US",
 }

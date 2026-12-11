@@ -5,6 +5,8 @@ Mixed into the root _Domain (MRO assembly, see client.py); discipline: no __init
 internals (_flat_env/_c/_request…), method names globally unique across domains (a collision
 would shadow another domain's face).
 """
+import json
+
 from ..errors import SdkError
 
 
@@ -14,6 +16,384 @@ class TransportationFaces:
     def _transportation_only(self, tool: str):
         if self.name != "transportation":
             raise SdkError("usage_error", detail=f"{tool} is a transportation-domain capability (unavailable on the {self.name} domain)")
+
+    # ---------- 0.3.103 E37: the road-infrastructure axis opens (tfl + fi_digitraffic_* +
+    # nl_ndw + ca_drivebc + us_dot; booklets 766/782, re-probed live 2026-12-09) ----------
+
+    def ca_drivebc_areas(self, *, execution=None, no_cache=None):
+        """transportation ca_drivebc_areas: DriveBC event-area reference list (Open511 v1; the
+        filter vocabulary for ca_drivebc_events' area param — id/name/url, 11 areas live
+        2026-12-09)."""
+        self._transportation_only("ca_drivebc_areas")
+        r = transportation.ca_drivebc.areas_raw(cache=self._c._cache,
+                                                no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="ca_drivebc_areas", input={},
+            reason=(f"DriveBC event areas: {result['count']} areas (e.g. {top['name']}, id {top['id']}) "
+                    f"— the reference list behind the events API's area filter; OGL-BC"
+                    if top else "DriveBC areas empty (an abnormal state — the reference list is static-ish)"),
+            result=result,
+            evidence=[{"quote": f"{x['name']} (area id {x['id']})", "url": "https://api.open511.gov.bc.ca/areas"}
+                      for x in result["rows"][:5]],
+            provider_id="ca_drivebc", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def ca_drivebc_events(self, area=None, status=None, *, limit=50, offset=0,
+                          execution=None, no_cache=None):
+        """transportation ca_drivebc_events: DriveBC road-event stream (Open511 v1; BC's official
+        traveller-information events — headline/event_type/severity/status/roads/areas/
+        geography/schedule). limit/offset are UPSTREAM paging (1-500, the /help-documented
+        maximum; pagination verbatim in the envelope)."""
+        self._transportation_only("ca_drivebc_events")
+        r = transportation.ca_drivebc.events_raw(area=area, status=status, limit=limit, offset=offset,
+                                                 cache=self._c._cache,
+                                                 no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        flt = " + ".join(f"{k}={v}" for k, v in result["params"].items() if k not in ("limit", "offset"))
+        roads_s = (", ".join((x.get("name") or "—") if isinstance(x, dict) else str(x)
+                             for x in (top.get("roads") or [])) or "—") if top else "—"
+        return self._flat_env(
+            tool="ca_drivebc_events",
+            input={"area": area, "status": status, "limit": limit, "offset": offset},
+            reason=(f"DriveBC road events ({flt or 'no filter'}): {result['count']} rows on this page "
+                    f"(offset {result['offset']}, upstream-paged, limit max 500)"
+                    + (f"; e.g. {top['headline'] or top.get('id')} [{top.get('status') or '—'}] "
+                       f"severity {top.get('severity') or '—'}, roads {roads_s}"
+                       if top else
+                       " — zero events on this page (a legal empty: BC road network clear or offset past the end)")
+                    + "; OGL-BC (the /help document self-declares the licence + licence_url)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('headline') or '—'} [{x.get('status') or '—'}] "
+                                f"{x.get('event_type') or '—'} severity {x.get('severity') or '—'}",
+                       "url": "https://api.open511.gov.bc.ca/events"}
+                      for x in result["rows"][:5]],
+            provider_id="ca_drivebc", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def fi_digitraffic_marine_locations(self, *, limit=50, offset=0, execution=None, no_cache=None):
+        """transportation fi_digitraffic_marine_locations: Fintraffic AIS location snapshot
+        (GeoJSON; mmsi at feature level — join to the vessels register; live state, TTL 5 min).
+        limit/offset are LOCAL slices over one cached fetch."""
+        self._transportation_only("fi_digitraffic_marine_locations")
+        r = transportation.fi_digitraffic_marine.marine_locations_raw(limit=limit, offset=offset,
+                                                                      cache=self._c._cache,
+                                                                      no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="fi_digitraffic_marine_locations",
+            input={"limit": limit, "offset": offset},
+            reason=(f"Fintraffic AIS locations: {result['total']} vessels positioned "
+                    f"(updated {result.get('data_updated_time') or '—'}; slice {result['count']} from "
+                    f"offset {result['offset']})"
+                    + (f"; e.g. mmsi {top.get('mmsi') or (top.get('properties') or {}).get('mmsi') or '—'}"
+                       if top else " — empty location snapshot (an abnormal state for the live AIS stream)")
+                    + "; CC BY 4.0 (digitraffic.fi terms verbatim)"),
+            result=result,
+            evidence=[{"quote": f"mmsi {x.get('mmsi') or (x.get('properties') or {}).get('mmsi') or '—'} "
+                                f"@ {json.dumps(x.get('geometry'))[:80]}",
+                       "url": "https://meri.digitraffic.fi/api/ais/v1/locations"}
+                      for x in result["rows"][:5]],
+            provider_id="fi_digitraffic_marine", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def fi_digitraffic_marine_vessels(self, *, limit=50, offset=0, execution=None, no_cache=None):
+        """transportation fi_digitraffic_marine_vessels: Fintraffic AIS vessel static register
+        (mmsi key, imo cross-key, name/callSign/shipType/destination/eta/draught; 786 vessels
+        live 2026-12-09). limit/offset are LOCAL slices over one cached fetch."""
+        self._transportation_only("fi_digitraffic_marine_vessels")
+        r = transportation.fi_digitraffic_marine.vessels_raw(limit=limit, offset=offset,
+                                                             cache=self._c._cache,
+                                                             no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        with_imo = sum(1 for x in result["rows"][:result["total"]] if x.get("imo"))
+        return self._flat_env(
+            tool="fi_digitraffic_marine_vessels",
+            input={"limit": limit, "offset": offset},
+            reason=(f"Fintraffic AIS vessel register: {result['total']} vessels, {with_imo} of the first "
+                    f"{min(result['total'], 50)} carrying an IMO cross-key"
+                    + (f"; e.g. {top.get('name') or '—'} (mmsi {top.get('mmsi')}, imo {top.get('imo') or '—'}, "
+                       f"shipType {top.get('shipType') or '—'}" + (f", dest {top.get('destination')}" if top.get("destination") else "") + ")"
+                       if top else " — empty vessel register (an abnormal state)")
+                    + "; CC BY 4.0 (digitraffic.fi terms verbatim); the imo is the cross-key into ship registers"),
+            result=result,
+            evidence=[{"quote": f"{x.get('name') or '—'} (mmsi {x.get('mmsi')}, imo {x.get('imo') or '—'}, "
+                                f"shipType {x.get('shipType') or '—'})",
+                       "url": "https://meri.digitraffic.fi/api/ais/v1/vessels"}
+                      for x in result["rows"][:5]],
+            provider_id="fi_digitraffic_marine", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def fi_digitraffic_rail_locations(self, *, limit=50, offset=0, execution=None, no_cache=None):
+        """transportation fi_digitraffic_rail_locations: Fintraffic live train-location snapshot
+        (rata.digitraffic.fi /train-locations/latest — trainNumber+departureDate composite key,
+        location [lon, lat], speed, accuracy; 153 trains live 2026-12-09; live state, TTL 5 min)."""
+        self._transportation_only("fi_digitraffic_rail_locations")
+        r = transportation.fi_digitraffic_rail.train_locations_raw(limit=limit, offset=offset,
+                                                                   cache=self._c._cache,
+                                                                   no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="fi_digitraffic_rail_locations",
+            input={"limit": limit, "offset": offset},
+            reason=(f"Fintraffic live train locations: {result['total']} trains on the move"
+                    + (f"; e.g. train {top.get('trainNumber')} (dep {top.get('departureDate')}) "
+                       f"@ {json.dumps(top.get('location'))[:60]} {top.get('speed') or '—'} km/h"
+                       if top else " — no trains currently reporting positions (a legal empty for the live state)")
+                    + "; CC BY 4.0 (digitraffic.fi terms verbatim)"),
+            result=result,
+            evidence=[{"quote": f"train {x.get('trainNumber')} (dep {x.get('departureDate')}): "
+                                f"{json.dumps(x.get('location'))[:60]} speed {x.get('speed') or '—'}",
+                       "url": "https://rata.digitraffic.fi/api/v1/train-locations/latest"}
+                      for x in result["rows"][:5]],
+            provider_id="fi_digitraffic_rail", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def fi_digitraffic_road_weather(self, *, limit=50, offset=0, execution=None, no_cache=None):
+        """transportation fi_digitraffic_road_weather: Fintraffic road-weather station readings
+        (/api/weather/v1/stations/data — 533 stations, sensorValues[] with name/value/unit/
+        measuredTime; THE SUNSET LAW: the whole weather v1 family carries deprecation:true +
+        sunset 2027-04-13, mirrored from the live response headers into the envelope)."""
+        self._transportation_only("fi_digitraffic_road_weather")
+        r = transportation.fi_digitraffic_road.road_weather_raw(limit=limit, offset=offset,
+                                                                cache=self._c._cache,
+                                                                no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        sv = (top.get("sensorValues") or [None])[0] if top else None
+        sunset_s = (f"; SUNSET {result.get('sunset') or '—'} (upstream deprecation header — the v1 "
+                    f"family retires 2027-04-13 unless a successor lands)"
+                    if result.get("sunset") or result.get("deprecation") else
+                    "; upstream deprecation header absent this response")
+        return self._flat_env(
+            tool="fi_digitraffic_road_weather",
+            input={"limit": limit, "offset": offset},
+            reason=(f"Fintraffic road weather: {result['total']} stations reporting (updated "
+                    f"{result.get('data_updated_time') or '—'}; slice {result['count']})"
+                    + (f"; e.g. station {top.get('id')} sensor {sv.get('name') if sv else '—'} = "
+                       f"{sv.get('value') if sv else '—'} {sv.get('unit') if sv else ''}" if top else "")
+                    + sunset_s
+                    + "; CC BY 4.0"),
+            result=result,
+            evidence=[{"quote": f"station {x.get('id')}: {len(x.get('sensorValues') or [])} sensors"
+                                + (f", first {(x.get('sensorValues') or [{}])[0].get('name')} = "
+                                   f"{(x.get('sensorValues') or [{}])[0].get('value')} "
+                                   f"{(x.get('sensorValues') or [{}])[0].get('unit') or ''}"
+                                   if x.get("sensorValues") else ""),
+                       "url": "https://tie.digitraffic.fi/api/weather/v1/stations/data"}
+                      for x in result["rows"][:5]],
+            provider_id="fi_digitraffic_road", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def fi_digitraffic_roadworks(self, *, limit=50, offset=0, execution=None, no_cache=None):
+        """transportation fi_digitraffic_roadworks: Fintraffic roadworks traffic messages v2
+        (GeoJSON FeatureCollection; situationId/situationType/version/versionTime,
+        announcements[] — 316 features live 2026-12-09; no deprecation headers). limit/offset
+        are LOCAL slices over one cached fetch."""
+        self._transportation_only("fi_digitraffic_roadworks")
+        r = transportation.fi_digitraffic_road.roadworks_raw(limit=limit, offset=offset,
+                                                             cache=self._c._cache,
+                                                             no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        props = (top.get("properties") or {}) if top else {}
+        return self._flat_env(
+            tool="fi_digitraffic_roadworks",
+            input={"limit": limit, "offset": offset},
+            reason=(f"Fintraffic roadworks: {result['total']} traffic messages (updated "
+                    f"{result.get('data_updated_time') or '—'}; slice {result['count']})"
+                    + (f"; e.g. {props.get('situationId') or '—'} v{props.get('version') or '—'} "
+                       f"[{props.get('situationType') or '—'}] "
+                       f"{props.get('trafficAnnouncementType') or '—'}" if top else
+                       " — zero roadworks messages (a legal empty: a clear-road day)")
+                    + "; CC BY 4.0"),
+            result=result,
+            evidence=[{"quote": f"{(x.get('properties') or {}).get('situationId')} v{(x.get('properties') or {}).get('version')} "
+                                f"[{(x.get('properties') or {}).get('situationType')}]",
+                       "url": "https://tie.digitraffic.fi/api/traffic-message/v2/roadworks"}
+                      for x in result["rows"][:5]],
+            provider_id="fi_digitraffic_road", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def nl_ndw_opendata_index(self, *, limit=50, offset=0, execution=None, no_cache=None):
+        """transportation nl_ndw_opendata_index: NDW open-data file index (opendata.ndw.nu
+        Apache autoindex parsed to rows — file/href, ~31 dataset files; the DATEX II /
+        geojson.gz bodies go through the batch pipeline, this face gives coordinates)."""
+        self._transportation_only("nl_ndw_opendata_index")
+        r = transportation.nl_ndw.index_raw(limit=limit, offset=offset,
+                                            cache=self._c._cache,
+                                            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        gz = sum(1 for x in result["rows"][:result["total"]] if str(x.get("file")).endswith(".gz"))
+        return self._flat_env(
+            tool="nl_ndw_opendata_index",
+            input={"limit": limit, "offset": offset},
+            reason=(f"NDW open-data index: {result['total']} dataset files ({gz} gzipped in the first "
+                    f"{min(result['total'], 50)})"
+                    + (f"; e.g. {top['file']}" if top else " — index rendered without file links "
+                       "(an abnormal state — the NDW portal moved, not a legal empty)")
+                    + "; CC0 1.0 (docs.ndw.nu gebruiksvoorwaarden verbatim, 2026-10-23)"),
+            result=result,
+            evidence=[{"quote": x["file"], "url": x["href"]} for x in result["rows"][:5]],
+            provider_id="nl_ndw", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def tfl_line_routes(self, modes="tube", *, execution=None, no_cache=None):
+        """transportation tfl_line_routes: TfL line route sections per mode (/Line/Mode/{modes}/Route
+        — Line objects with routeSections[] MatchedRoute chains; closed 18-value mode vocabulary
+        validated locally, /Line/Meta/Modes 2026-12-09)."""
+        self._transportation_only("tfl_line_routes")
+        r = transportation.tfl.line_routes_raw(modes=modes, cache=self._c._cache,
+                                               no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        sections = (top.get("routeSections") or []) if top else []
+        return self._flat_env(
+            tool="tfl_line_routes", input={"modes": result["params"]["modes"]},
+            reason=(f"TfL line routes [{result['params']['modes']}]: {result['total']} lines"
+                    + (f"; e.g. {top.get('name') or '—'} ({top.get('modeName') or '—'}) with "
+                       f"{len(sections)} route sections, first: {sections[0].get('name') or '—'} "
+                       f"({sections[0].get('direction') or '—'})" if top else
+                       " — zero lines for this mode (a legal empty)")
+                    + "; OGL v2.0 (TfL open data policy -> nationalarchives OGL verbatim)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('name')} ({x.get('modeName')}): "
+                                f"{len(x.get('routeSections') or [])} route sections",
+                       "url": f"https://api.tfl.gov.uk/Line/Mode/{result['params']['modes']}/Route"}
+                      for x in result["rows"][:5]],
+            provider_id="tfl", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def tfl_road_status(self, *, execution=None, no_cache=None):
+        """transportation tfl_road_status: TfL road-corridor status (/Road/ — displayName/
+        statusSeverity/statusSeverityDescription/bounds; TTL mirrors the upstream's own
+        max-age=150)."""
+        self._transportation_only("tfl_road_status")
+        r = transportation.tfl.road_status_raw(cache=self._c._cache,
+                                               no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="tfl_road_status", input={},
+            reason=(f"TfL road status: {result['total']} corridors"
+                    + (f"; e.g. {top.get('displayName') or '—'} [{top.get('statusSeverity') or '—'}: "
+                       f"{top.get('statusSeverityDescription') or '—'}]" if top else
+                       " — no corridors rendered (an abnormal state)")
+                    + "; OGL v2.0 (TfL open data policy -> nationalarchives OGL verbatim)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('displayName')} [{x.get('statusSeverity')}: "
+                                f"{x.get('statusSeverityDescription')}]",
+                       "url": "https://api.tfl.gov.uk/Road/"}
+                      for x in result["rows"][:5]],
+            provider_id="tfl", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def tfl_stop_point_search(self, query, *, execution=None, no_cache=None):
+        """transportation tfl_stop_point_search: TfL stop-point text search (/StopPoint/Search/
+        {query} — matches[] with icsId/mode/name/lat/lon; a zero-hit query is a legal empty:
+        not every UK place name is a TfL stop)."""
+        self._transportation_only("tfl_stop_point_search")
+        r = transportation.tfl.stop_point_search_raw(query, cache=self._c._cache,
+                                                     no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="tfl_stop_point_search", input={"query": result["params"]["query"]},
+            reason=(f"TfL stop search '{result['params']['query']}': {result['total']} upstream total, "
+                    f"{result['count']} matches"
+                    + (f"; e.g. {top.get('name') or '—'} [{top.get('mode') or '—'}] "
+                       f"icsId {top.get('icsId') or '—'}" if top else
+                       " — zero hits (a legal empty: not every place name is a TfL stop)")
+                    + "; OGL v2.0"),
+            result=result,
+            evidence=[{"quote": f"{x.get('name')} [{x.get('mode')}] icsId {x.get('icsId')}",
+                       "url": f"https://api.tfl.gov.uk/StopPoint/Search/{result['params']['query']}"}
+                      for x in result["rows"][:5]],
+            provider_id="tfl", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def us_dot_catalog(self, q, *, limit=20, offset=0, execution=None, no_cache=None):
+        """transportation us_dot_catalog: Socrata federated catalog search on data.transportation.gov
+        (THE FEDERATED LAW: results span the whole Socrata network — metadata.domain carries the
+        true host, the dead domains param cannot host-limit; filter locally on metadata.domain).
+        resource.id is the 4x4 for us_dot_resource_rows."""
+        self._transportation_only("us_dot_catalog")
+        r = transportation.us_dot.catalog_raw(q, limit=limit, offset=offset,
+                                              cache=self._c._cache,
+                                              no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["rows"] or [None])[0]
+        res = (top.get("resource") or {}) if top else {}
+        dom = ((top.get("metadata") or {}).get("domain") or "—") if top else "—"
+        return self._flat_env(
+            tool="us_dot_catalog",
+            input={"q": result["params"]["q"], "limit": limit, "offset": offset},
+            reason=(f"Socrata catalog '{result['params']['q']}': {result['total']} results envelope-wide "
+                    f"({result['count']} on this page; offset {result['offset']})"
+                    + (f"; e.g. {res.get('name') or '—'} [{res.get('id') or '—'}] @ {dom}"
+                       if top else " — zero results (a legal empty)")
+                    + "; FEDERATED: rows span the Socrata network — filter locally on metadata.domain="
+                      "data.transportation.gov to keep only DOT-hosted datasets; per-dataset licences ride "
+                      "the rows verbatim"),
+            result=result,
+            evidence=[{"quote": f"{(x.get('resource') or {}).get('name')} [{(x.get('resource') or {}).get('id')}] "
+                                f"@ {((x.get('metadata') or {}).get('domain') or '—')}",
+                       "url": f"https://data.transportation.gov/api/catalog/v1?q={result['params']['q']}"}
+                      for x in result["rows"][:5]],
+            provider_id="us_dot", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def us_dot_resource_rows(self, id, where=None, *, limit=20, offset=0, order=None,
+                             execution=None, no_cache=None):
+        """transportation us_dot_resource_rows: the generic Socrata resource-rows door
+        (/resource/{4x4}.json — $where raw SoQL verbatim / $limit 1-500 / $offset / $order;
+        the discovery+rows pair with us_dot_catalog; us_fmcsa_carriers is the curated
+        precedent). No total echo — none faked."""
+        self._transportation_only("us_dot_resource_rows")
+        r = transportation.us_dot.resource_rows_raw(id, where=where, limit=limit, offset=offset,
+                                                    order=order, cache=self._c._cache,
+                                                    no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        rid = result["params"]["id"]
+        if rows:
+            x0 = rows[0]
+            reason = (f"Socrata resource {rid}: {len(rows)} rows returned (from offset={offset}; "
+                      f"Socrata echoes no total) — {len(x0)} keys on the first row (Socrata omits "
+                      f"null fields per row); take 4x4 ids from us_dot_catalog rows hosted on "
+                      f"data.transportation.gov")
+        else:
+            reason = (f"Socrata resource {rid}: 0 rows — the where filter matched nothing, offset is past "
+                      f"the end, or the 4x4 is not hosted on data.transportation.gov (a foreign id is a "
+                      f"legal empty here — check metadata.domain in us_dot_catalog)")
+        ev = [{"quote": f"{rid} row: {', '.join(f'{k}={str(v)[:40]}' for k, v in sorted(x.items())[:3])}",
+               "url": f"https://data.transportation.gov/resource/{rid}.json"}
+              for x in rows[:3]]
+        return self._flat_env(
+            tool="us_dot_resource_rows",
+            input={"id": rid, "where": where, "limit": limit, "offset": offset, "order": order},
+            reason=reason, result=result, evidence=ev, provider_id="us_dot",
+            metas=[r["_meta"]],
+            query={"source": "raw", "upstream": {k: v for k, v in r["params"].items() if k != "id"}},
+        )
 
     # ---------- 0.3.54 CA TC CCAR live search + per-aircraft record (booklet 292; the aviation axis opens) ----------
 

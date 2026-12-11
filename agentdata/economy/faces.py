@@ -763,6 +763,152 @@ class EconomyFaces:
 
     # ---------- 0.3.98 E35 booklet-764 economy depth: ABS / CBS / ONS / StatCan ----------
 
+    # ---------- 0.3.104 E38: booklet-769 energy depth (re-probed live 2026-12-09/10,
+    # tmp/probe-energy-03104/): AEMO price & demand + NEMweb directory + the Elexon BMRs pair ----------
+
+    def au_aemo_price_demand(self, month, region="NSW1", *, limit=50, offset=0,
+                             execution=None, no_cache=None):
+        """economy au_aemo_price_demand: AEMO NEM price & demand monthly file per region
+        (five columns, one row per settlement interval; archive 2000-01 ->, era drift
+        30-minute -> 5-minute)."""
+        self._economy_only("au_aemo_price_demand")
+        r = economy.au_aemo.price_demand_raw(month, region, limit=limit, offset=offset,
+                                              cache=self._c._cache,
+                                              no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        gran = ("5-minute" if result["total"] > 6000 else "30-minute") if result["total"] else "—"
+        return self._flat_env(
+            tool="au_aemo_price_demand",
+            input={"month": result["month"], "region": result["region"], "limit": limit, "offset": offset},
+            reason=(f"AEMO NEM price & demand {result['month']} {result['region']}: {result['total']} settlement "
+                    f"rows ({gran} granularity; slice {result['count']} from offset {result['offset']})"
+                    + (f"; e.g. {top['settlement_date']} demand {top['totaldemand']} MW, RRP {top['rrp']} $/MWh "
+                       f"({top['periodtype']})" if top else "")
+                    + "; RRP is the market operator's post-event settlement statistic, not an exchange quote; "
+                      "settlement_time is naive NEM market time (no zone asserted); AEMO general permission "
+                      "(attribution: Australian Energy Market Operator)"),
+            result=result,
+            evidence=[{"quote": f"{x['settlement_date']}: demand {x['totaldemand']} MW, RRP {x['rrp']} $/MWh "
+                                f"({x['periodtype']})",
+                       "url": f"https://www.aemo.com.au/aemo/data/nem/priceanddemand/"
+                              f"PRICE_AND_DEMAND_{result['month']}_{result['region']}.csv"}
+                      for x in rows[:5]],
+            provider_id="au_aemo", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def au_nemweb_current(self, folder=None, *, limit=50, offset=0, execution=None, no_cache=None):
+        """economy au_nemweb_current: AEMO NEMweb /Reports/CURRENT/ directory — the 106 report
+        families, or one family's entries (IIS listing parsed to rows; bodies ride the batch
+        pipeline)."""
+        self._economy_only("au_nemweb_current")
+        r = economy.au_nemweb.current_raw(folder, limit=limit, offset=offset,
+                                          cache=self._c._cache,
+                                          no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        n_dirs = sum(1 for x in rows if x["is_dir"])
+        where = f"/Reports/CURRENT/{result['folder']}" if result.get("folder") else "/Reports/CURRENT/"
+        return self._flat_env(
+            tool="au_nemweb_current",
+            input={"folder": folder, "limit": limit, "offset": offset},
+            reason=(f"NEMweb {where}: {result['total']} entries (slice {result['count']} from offset "
+                    f"{result['offset']}: {n_dirs} folders, {len(rows) - n_dirs} files)"
+                    + (f"; e.g. {top['name']}" + (" (folder)" if top["is_dir"] else
+                         f" — {top['size_bytes']} B, modified {top['modified']}") if top else "")
+                    + "; the report bodies (zipped MMS tables) ride the batch pipeline, this face gives "
+                      "coordinates; AEMO general permission (attribution)"),
+            result=result,
+            evidence=[{"quote": f"{x['name']}" + (" [folder]" if x["is_dir"] else
+                                                  f" — {x['size_bytes']} B, {x['modified']}"),
+                       "url": x["href"]}
+                      for x in rows[:5]],
+            provider_id="au_nemweb", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def elexon_bmrs_dataset(self, dataset, publish_from=None, publish_to=None,
+                            settlement_date_from=None, settlement_date_to=None,
+                            time_from=None, time_to=None,
+                            settlement_period_from=None, settlement_period_to=None,
+                            settlement_period=None, fuel_type=None, bm_unit=None, boundary=None,
+                            params=None, *, limit=50, offset=0, execution=None, no_cache=None):
+        """economy elexon_bmrs_dataset: any of the 84 Elexon BMRs datasets with its
+        spec-declared parameters (the dead-param trap walled locally; no-store honoured)."""
+        self._economy_only("elexon_bmrs_dataset")
+        r = economy.elexon_bmrs.dataset_raw(
+            dataset, publish_from=publish_from, publish_to=publish_to,
+            settlement_date_from=settlement_date_from, settlement_date_to=settlement_date_to,
+            time_from=time_from, time_to=time_to,
+            settlement_period_from=settlement_period_from, settlement_period_to=settlement_period_to,
+            settlement_period=settlement_period, fuel_type=fuel_type, bm_unit=bm_unit,
+            boundary=boundary, params=params, limit=limit, offset=offset)
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        sent = result["params"]
+        window = (", ".join(f"{k}={v}" for k, v in sent.items()) or
+                  "the default window (the current settlement day so far)")
+        return self._flat_env(
+            tool="elexon_bmrs_dataset",
+            input={"dataset": result["dataset"], "publish_from": publish_from, "publish_to": publish_to,
+                   "settlement_date_from": settlement_date_from, "settlement_date_to": settlement_date_to,
+                   "time_from": time_from, "time_to": time_to,
+                   "settlement_period_from": settlement_period_from,
+                   "settlement_period_to": settlement_period_to,
+                   "settlement_period": settlement_period, "fuel_type": fuel_type,
+                   "bm_unit": bm_unit, "boundary": boundary, "params": params,
+                   "limit": limit, "offset": offset},
+            reason=(f"Elexon BMRs {result['dataset']}"
+                    + (f" — {result['summary']}" if result.get("summary")
+                       else " (not in the frozen catalogue — passed through unvalidated)")
+                    + f": {result['total']} rows (slice {result['count']} from offset {result['offset']}); "
+                      f"sent {window}"
+                    + (("; first row " + ", ".join(f"{k}={top[k]}" for k in list(top)[:6]))
+                       if isinstance(top, dict) and top else "")
+                    + ("; an empty answer with a filter may be a silent-enum miss — check fuel/boundary values"
+                       if not rows and sent else "")
+                    + "; cache-control: no-store honoured (never cached); BSC Open Data Licence "
+                      "(attribution: Contains BSC information licensed under the BSC Open Data Licence.)"),
+            result=result,
+            evidence=[{"quote": ", ".join(f"{k}={x[k]}" for k in list(x)[:6]),
+                       "url": f"https://data.elexon.co.uk/bmrs/api/v1/datasets/{result['dataset']}"}
+                      for x in rows[:5]],
+            provider_id="elexon_bmrs", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": sent},
+        )
+
+    def elexon_bmrs_datasets(self, search=None, *, limit=50, offset=0, execution=None, no_cache=None):
+        """economy elexon_bmrs_datasets: the frozen Elexon BMRs catalogue — 84 dataset keys with
+        the upstream's own summaries and declared parameters (offline snapshot of the OpenAPI
+        spec, zero network)."""
+        self._economy_only("elexon_bmrs_datasets")
+        r = economy.elexon_bmrs.catalogue_raw(search, limit=limit, offset=offset)
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        return self._flat_env(
+            tool="elexon_bmrs_datasets",
+            input={"search": search, "limit": limit, "offset": offset},
+            reason=(f"Elexon BMRs catalogue (frozen {result['captured']} from the upstream OpenAPI spec): "
+                    f"{result['total']} datasets match (slice {result['count']} from offset {result['offset']})"
+                    + (f"; e.g. {top['dataset']} — {top['summary']} [{', '.join(top['params']) or 'no parameters'}]"
+                       if top else " — zero matches (a legal empty for the search)")
+                    + "; every key is queryable through elexon_bmrs_dataset with exactly these parameter names "
+                      "(unknown names are silently ignored upstream); BSC Open Data Licence"),
+            result=result,
+            evidence=[{"quote": f"{x['dataset']} — {x['summary']} [{', '.join(x['params']) or 'no parameters'}]",
+                       "url": f"https://data.elexon.co.uk/bmrs/api/v1/datasets/{x['dataset']}"}
+                      for x in rows[:5]],
+            provider_id="elexon_bmrs",
+            # the offline-snapshot lane: no fetch rode the call (the ema_epar universe precedent)
+            metas=[], query={"source": "frozen-snapshot", "spec_url": result["spec_url"],
+                             "captured": result["captured"]},
+        )
+
     def abs_sdmx(self, *, search=None, limit=50, offset=0, execution=None, no_cache=None):
         """economy abs_sdmx: the ABS (Australia) Data API dataflow catalogue
         (/rest/dataflow/ABS/all/latest?detail=allstubs — every series family in one SDMX-ML

@@ -1,21 +1,21 @@
 {
- "sdk_version": "0.3.102",
+ "sdk_version": "0.3.106",
  "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider). License = the redistribution tier of the upstream data (free-with-attribution notes carry the required attribution line; a face without the key is not yet audited — see license-tier-audit booklet).",
  "counts": {
-  "faces": 409,
+  "faces": 442,
   "domains": 9,
   "by_domain": {
    "company": 197,
-   "economy": 24,
-   "esg": 12,
+   "economy": 28,
+   "esg": 24,
    "healthcare": 38,
    "legal": 89,
    "procurement": 7,
    "research": 26,
-   "security": 7,
-   "transportation": 9
+   "security": 11,
+   "transportation": 22
   },
-  "license": 18
+  "license": 48
  },
  "faces": [
   {
@@ -1408,6 +1408,26 @@
    "license_evidence": "www.abs.gov.au/website-privacy-copyright-and-disclaimer verbatim fetched 2026-12-08 (tmp/probe-economy-0398/, browser-UA lane — the terms page 404s the honest UA): 'Creative Commons Attribution 4.0 International licence'"
   },
   {
+   "face": "au_aemo_price_demand",
+   "domain": "economy",
+   "provider": "au_aemo",
+   "jurisdiction": "AU",
+   "summary": "NEM price & demand monthly file (AEMO; keyless)",
+   "license": "free-with-attribution",
+   "license_note": "AEMO general permission — use for any purpose with accurate and appropriate attribution of the AEMO Material and AEMO as its author (a publisher permission, not a CC licence)",
+   "license_evidence": "www.aemo.com.au/privacy-and-legal-notices/copyright-permissions verbatim 'AEMO confirms its general permission for anyone to use AEMO Material for any purpose ... You do not need to obtain specific permission to use AEMO Material in this way' (Wayback capture 20261124132653 — the live page sits behind a Cloudflare JS challenge from this egress; tmp/probe-energy-03104/, 2026-12-10)"
+  },
+  {
+   "face": "au_nemweb_current",
+   "domain": "economy",
+   "provider": "au_nemweb",
+   "jurisdiction": "AU",
+   "summary": "NEMweb rolling report directory (AEMO; keyless)",
+   "license": "free-with-attribution",
+   "license_note": "AEMO general permission (AEMO operates NEMweb) — attribution as for au_aemo_price_demand",
+   "license_evidence": "same AEMO Copyright Permissions notice (Wayback 20261124132653); the per-archive disclaimer.htm on this host still reads 'personal use only ... express consent' — the older text the general permission was published to authorise"
+  },
+  {
    "face": "bis_sdmx_series",
    "domain": "economy",
    "provider": "bis",
@@ -1444,6 +1464,26 @@
    "provider": "ecb",
    "jurisdiction": "EU",
    "summary": "ECB euro reference rate for one currency"
+  },
+  {
+   "face": "elexon_bmrs_dataset",
+   "domain": "economy",
+   "provider": "elexon_bmrs",
+   "jurisdiction": "GB",
+   "summary": "Any Elexon BMRs dataset (Elexon Insights API; keyless)",
+   "license": "free-with-attribution",
+   "license_note": "BSC Open Data Licence — Elexon's own attribution-only licence (worldwide, royalty-free, perpetual, non-exclusive; commercial use explicitly permitted); attribution statement: Contains BSC information licensed under the BSC Open Data Licence.",
+   "license_evidence": "www.elexon.co.uk/bsc/data/open-data-requests/bsc-open-data-licence/ verbatim 'Elexon grants you a worldwide, royalty-free, perpetual, non-exclusive licence to use the Information ... exploit the Information commercially and non-commercially' (Wayback capture 20261019102817 — the live corporate site answers 403 to every path from this egress and to WebFetch; search summaries claiming 'OGL v3.0' are imprecise — the licence is OGL-style but Elexon's own; tmp/probe-energy-03104/)"
+  },
+  {
+   "face": "elexon_bmrs_datasets",
+   "domain": "economy",
+   "provider": "elexon_bmrs",
+   "jurisdiction": "GB",
+   "summary": "Elexon BMRs dataset catalogue (frozen from the upstream OpenAPI spec; offline)",
+   "license": "free-with-attribution",
+   "license_note": "BSC Open Data Licence (catalogue metadata derived from the upstream OpenAPI spec)",
+   "license_evidence": "same BSC Open Data Licence page (Wayback 20261019102817); the spec itself is data.elexon.co.uk/swagger/v1/swagger.json captured 2026-12-10"
   },
   {
    "face": "esco_search",
@@ -1602,6 +1642,26 @@
    "license_evidence": "known-declared with gap: dataspace.copernicus.eu terms pages answer soft-404 SPA shells from this egress (66,494B nav-shell both /legal-notices and /terms-conditions, curl+urllib, 2026-12-08, tmp/probe-esg-0399/) — the catalogue API itself is keyless/clean (robots 404, probes 200; the regime citation is the booklet-765 T2 ruling)"
   },
   {
+   "face": "de_dwd_opendata_index",
+   "domain": "esg",
+   "provider": "de_dwd",
+   "jurisdiction": "DE",
+   "summary": "DWD Open Data Server directory listing (opendata.dwd.de; keyless)",
+   "license": "cc-by-4.0",
+   "license_note": "DWD Open Data Server — CC BY 4.0 + EU high-value dataset (HVD); source acknowledgement required (cite Deutscher Wetterdienst / Climate Data Center)",
+   "license_evidence": "opendata.dwd.de/README.txt verbatim 'Within its legal mandate, DWD offers weather and climate data free of charge on its Open Data server at https://opendata.dwd.de. Access is granted without registration. The following terms of use apply: https://www.dwd.de/EN/service/legal_notice/legal_notice_node.html' + that notice verbatim (live 2026-12-10): 'All open spatial data and spatial data services of the DWD as well as all DWD services that are defined as high-value datasets (HVD) may be re-used under the Creative Commons licence conditions CC BY 4.0 providing the source is acknowledged'; robots.txt 404 = no rules; tmp/probe-esg-03105/"
+  },
+  {
+   "face": "de_dwd_regional_averages",
+   "domain": "esg",
+   "provider": "de_dwd",
+   "jurisdiction": "DE",
+   "summary": "DWD federal-state regional climate averages (CDC; 1881 to the last complete year)",
+   "license": "cc-by-4.0",
+   "license_note": "DWD Open Data Server — CC BY 4.0 + EU high-value dataset (HVD); source acknowledgement required (cite Deutscher Wetterdienst / Climate Data Center); citation format per the CDC DATA SET DESCRIPTION (e.g. 'DWD Climate Data Center (CDC): Annual regional averages of air temperature (annual mean) in °C (2 m above ground), version v19.3')",
+   "license_evidence": "opendata.dwd.de/README.txt verbatim 'Within its legal mandate, DWD offers weather and climate data free of charge on its Open Data server at https://opendata.dwd.de. Access is granted without registration. The following terms of use apply: https://www.dwd.de/EN/service/legal_notice/legal_notice_node.html' + that notice verbatim (live 2026-12-10): 'All open spatial data and spatial data services of the DWD as well as all DWD services that are defined as high-value datasets (HVD) may be re-used under the Creative Commons licence conditions CC BY 4.0 providing the source is acknowledged'; robots.txt 404 = no rules; tmp/probe-esg-03105/"
+  },
+  {
    "face": "eiti_companies",
    "domain": "esg",
    "provider": "eiti",
@@ -1630,6 +1690,36 @@
    "summary": "EU carbon registry bulk-download catalog (EUTL)"
   },
   {
+   "face": "gb_carbon_intensity_generation",
+   "domain": "esg",
+   "provider": "gb_carbon_intensity",
+   "jurisdiction": "GB",
+   "summary": "GB generation mix by fuel, half-hourly (NESO Carbon Intensity API; keyless)",
+   "license": "cc-by-4.0",
+   "license_note": "NESO Carbon Intensity API — CC BY 4.0 (attribution: National Energy System Operator); the terms add: no selling/sublicensing API access, no substantially replacing NESO's core user experience, no endorsement suggestion",
+   "license_evidence": "carbonintensity.org.uk verbatim 'Our API is licensed under the CC BY 4.0 license' + the linked terms page (terms.carbonintensity.org.uk = the carbon-intensity/terms repository) 'License: CC BY 4.0' with a creativecommons.org/licenses/by/4.0/ link (live 2026-12-10, tmp/probe-energy-03104/)"
+  },
+  {
+   "face": "gb_carbon_intensity_intensity",
+   "domain": "esg",
+   "provider": "gb_carbon_intensity",
+   "jurisdiction": "GB",
+   "summary": "GB grid carbon intensity, half-hourly (NESO Carbon Intensity API; keyless)",
+   "license": "cc-by-4.0",
+   "license_note": "NESO Carbon Intensity API — CC BY 4.0 (attribution: National Energy System Operator)",
+   "license_evidence": "same as gb_carbon_intensity_generation (live 2026-12-10)"
+  },
+  {
+   "face": "gb_carbon_intensity_regional_intensity",
+   "domain": "esg",
+   "provider": "gb_carbon_intensity",
+   "jurisdiction": "GB",
+   "summary": "GB regional carbon intensity by DNO area (NESO Carbon Intensity API; keyless)",
+   "license": "cc-by-4.0",
+   "license_note": "NESO Carbon Intensity API — CC BY 4.0 (attribution: National Energy System Operator)",
+   "license_evidence": "same as gb_carbon_intensity_generation (live 2026-12-10)"
+  },
+  {
    "face": "gb_environment_agency_stations",
    "domain": "esg",
    "provider": "gb_environment_agency",
@@ -1638,6 +1728,36 @@
    "license": "free-with-attribution",
    "license_note": "OGL v3 (Open Government Licence) — self-declared in meta.licence of every response; attribution under the OGL terms",
    "license_evidence": "meta.licence 'http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/' verbatim in every JSON-LD response (probes 2026-12-08, tmp/probe-esg-0399/) — the strongest evidence class: the licence rides the payload itself"
+  },
+  {
+   "face": "gbif_dataset_search",
+   "domain": "esg",
+   "provider": "gbif",
+   "jurisdiction": "GLOBAL",
+   "summary": "GBIF dataset search (the occurrence data providers; in-band licence per row)",
+   "license": "free-with-attribution",
+   "license_note": "GBIF dataset metadata — the licence is IN-BAND per dataset row (mixed: CC0 1.0 / CC BY 4.0 / CC BY-NC 4.0 / unspecified); read each row's license before reusing the dataset's records",
+   "license_evidence": "in-band: every occurrence row and dataset row carries its own license URL (creativecommons.org/licenses/by/4.0/legalcode, publicdomain/zero/1.0/legalcode, by-nc/4.0/legalcode); facet measured 2026-12-10 on Quercus robur taxonKey 2878688 — 1,743,637 records = CC_BY_4_0 864,762 + CC0_1_0 452,629 + CC_BY_NC_4_0 426,246; datasets 125,951 = CC0 66,549 / CC_BY 49,873 / CC_BY_NC 9,475 / unspecified 54 (tmp/probe-esg-03105/); the GBIF Backbone Taxonomy dataset d7dddbf4-… declares CC BY 4.0 (doi 10.15468/39omei); www.gbif.org terms pages sit behind a WAF shell (known-declared with gap for the API's own terms — the per-record licence is the operative evidence)"
+  },
+  {
+   "face": "gbif_occurrence_search",
+   "domain": "esg",
+   "provider": "gbif",
+   "jurisdiction": "GLOBAL",
+   "summary": "GBIF occurrence records (open licences only by default; licence split reported)",
+   "license": "cc-by-4.0",
+   "license_note": "GBIF occurrence records — licence IN-BAND per record; only open licences (CC0 1.0 + CC BY 4.0) are returned by default and the unrestricted query's licence split is reported; non-commercial (CC BY-NC 4.0) records need an explicit opt-in",
+   "license_evidence": "in-band: every occurrence row and dataset row carries its own license URL (creativecommons.org/licenses/by/4.0/legalcode, publicdomain/zero/1.0/legalcode, by-nc/4.0/legalcode); facet measured 2026-12-10 on Quercus robur taxonKey 2878688 — 1,743,637 records = CC_BY_4_0 864,762 + CC0_1_0 452,629 + CC_BY_NC_4_0 426,246; datasets 125,951 = CC0 66,549 / CC_BY 49,873 / CC_BY_NC 9,475 / unspecified 54 (tmp/probe-esg-03105/); the GBIF Backbone Taxonomy dataset d7dddbf4-… declares CC BY 4.0 (doi 10.15468/39omei); www.gbif.org terms pages sit behind a WAF shell (known-declared with gap for the API's own terms — the per-record licence is the operative evidence)"
+  },
+  {
+   "face": "gbif_species_search",
+   "domain": "esg",
+   "provider": "gbif",
+   "jurisdiction": "GLOBAL",
+   "summary": "GBIF name search (the Backbone Taxonomy by default)",
+   "license": "cc-by-4.0",
+   "license_note": "GBIF Backbone Taxonomy (default scope) — CC BY 4.0 (doi 10.15468/39omei); with dataset_key=all the licence varies per source checklist",
+   "license_evidence": "in-band: every occurrence row and dataset row carries its own license URL (creativecommons.org/licenses/by/4.0/legalcode, publicdomain/zero/1.0/legalcode, by-nc/4.0/legalcode); facet measured 2026-12-10 on Quercus robur taxonKey 2878688 — 1,743,637 records = CC_BY_4_0 864,762 + CC0_1_0 452,629 + CC_BY_NC_4_0 426,246; datasets 125,951 = CC0 66,549 / CC_BY 49,873 / CC_BY_NC 9,475 / unspecified 54 (tmp/probe-esg-03105/); the GBIF Backbone Taxonomy dataset d7dddbf4-… declares CC BY 4.0 (doi 10.15468/39omei); www.gbif.org terms pages sit behind a WAF shell (known-declared with gap for the API's own terms — the per-record licence is the operative evidence)"
   },
   {
    "face": "met_no_weatherapi_locationforecast",
@@ -1672,6 +1792,46 @@
    "provider": "uk_fhrs",
    "jurisdiction": "GB",
    "summary": "UK food-hygiene establishment search (FSA FHRS/FHIS; keyless x-api-version 2)"
+  },
+  {
+   "face": "us_nws_alert_counts",
+   "domain": "esg",
+   "provider": "us_nws",
+   "jurisdiction": "US",
+   "summary": "US NWS active-alert counts by land/marine, region and state (api.weather.gov)",
+   "license": "public-domain",
+   "license_note": "US Government public domain (NOAA/NWS) — do not claim the information as yours, do not imply NOAA/NWS endorsement, do not present modified content as official government material; the API requires an identifying User-Agent (the SDK default; set AGENTDATA_CONTACT for the contact)",
+   "license_evidence": "THE HUMAN-USE-API EXCEPTION LAW (booklet-770 ruling; first in-code application): api.weather.gov/robots.txt is 'User-agent: * / Disallow: /' (26 B verbatim, tmp/probe-esg-03105/robots_api_weather_gov.body, read before any call); the documented REST contract is published by the service itself — OpenAPI 3.1 at api.weather.gov/openapi.json (122,897 B) and weather.gov/documentation/services-web-api ('free for use for any purpose… reasonable rate limits in place'); the licence is weather.gov/disclaimer verbatim (live 2026-12-10): 'The information on National Weather Service (NWS) Web pages are in the public domain, unless specifically noted otherwise, and may be used without charge for any lawful purpose so long as you do not: 1) claim it is your own…, 2) use it in a manner that implies an endorsement or affiliation with NOAA/NWS, or 3) modify its content and then present it as official government material.' The SDK calls the documented API endpoints only — no web traversal."
+  },
+  {
+   "face": "us_nws_alerts",
+   "domain": "esg",
+   "provider": "us_nws",
+   "jurisdiction": "US",
+   "summary": "US NWS active watches, warnings and advisories (api.weather.gov)",
+   "license": "public-domain",
+   "license_note": "US Government public domain (NOAA/NWS) — do not claim the information as yours, do not imply NOAA/NWS endorsement, do not present modified content as official government material; the API requires an identifying User-Agent (the SDK default; set AGENTDATA_CONTACT for the contact)",
+   "license_evidence": "THE HUMAN-USE-API EXCEPTION LAW (booklet-770 ruling; first in-code application): api.weather.gov/robots.txt is 'User-agent: * / Disallow: /' (26 B verbatim, tmp/probe-esg-03105/robots_api_weather_gov.body, read before any call); the documented REST contract is published by the service itself — OpenAPI 3.1 at api.weather.gov/openapi.json (122,897 B) and weather.gov/documentation/services-web-api ('free for use for any purpose… reasonable rate limits in place'); the licence is weather.gov/disclaimer verbatim (live 2026-12-10): 'The information on National Weather Service (NWS) Web pages are in the public domain, unless specifically noted otherwise, and may be used without charge for any lawful purpose so long as you do not: 1) claim it is your own…, 2) use it in a manner that implies an endorsement or affiliation with NOAA/NWS, or 3) modify its content and then present it as official government material.' The SDK calls the documented API endpoints only — no web traversal."
+  },
+  {
+   "face": "us_nws_forecast",
+   "domain": "esg",
+   "provider": "us_nws",
+   "jurisdiction": "US",
+   "summary": "US NWS point forecast (lat/lon -> NWS grid -> forecast periods)",
+   "license": "public-domain",
+   "license_note": "US Government public domain (NOAA/NWS) — do not claim the information as yours, do not imply NOAA/NWS endorsement, do not present modified content as official government material; the API requires an identifying User-Agent (the SDK default; set AGENTDATA_CONTACT for the contact)",
+   "license_evidence": "THE HUMAN-USE-API EXCEPTION LAW (booklet-770 ruling; first in-code application): api.weather.gov/robots.txt is 'User-agent: * / Disallow: /' (26 B verbatim, tmp/probe-esg-03105/robots_api_weather_gov.body, read before any call); the documented REST contract is published by the service itself — OpenAPI 3.1 at api.weather.gov/openapi.json (122,897 B) and weather.gov/documentation/services-web-api ('free for use for any purpose… reasonable rate limits in place'); the licence is weather.gov/disclaimer verbatim (live 2026-12-10): 'The information on National Weather Service (NWS) Web pages are in the public domain, unless specifically noted otherwise, and may be used without charge for any lawful purpose so long as you do not: 1) claim it is your own…, 2) use it in a manner that implies an endorsement or affiliation with NOAA/NWS, or 3) modify its content and then present it as official government material.' The SDK calls the documented API endpoints only — no web traversal."
+  },
+  {
+   "face": "us_nws_station_observation",
+   "domain": "esg",
+   "provider": "us_nws",
+   "jurisdiction": "US",
+   "summary": "US NWS latest observation at one station (api.weather.gov)",
+   "license": "public-domain",
+   "license_note": "US Government public domain (NOAA/NWS) — do not claim the information as yours, do not imply NOAA/NWS endorsement, do not present modified content as official government material; the API requires an identifying User-Agent (the SDK default; set AGENTDATA_CONTACT for the contact)",
+   "license_evidence": "THE HUMAN-USE-API EXCEPTION LAW (booklet-770 ruling; first in-code application): api.weather.gov/robots.txt is 'User-agent: * / Disallow: /' (26 B verbatim, tmp/probe-esg-03105/robots_api_weather_gov.body, read before any call); the documented REST contract is published by the service itself — OpenAPI 3.1 at api.weather.gov/openapi.json (122,897 B) and weather.gov/documentation/services-web-api ('free for use for any purpose… reasonable rate limits in place'); the licence is weather.gov/disclaimer verbatim (live 2026-12-10): 'The information on National Weather Service (NWS) Web pages are in the public domain, unless specifically noted otherwise, and may be used without charge for any lawful purpose so long as you do not: 1) claim it is your own…, 2) use it in a manner that implies an endorsement or affiliation with NOAA/NWS, or 3) modify its content and then present it as official government material.' The SDK calls the documented API endpoints only — no web traversal."
   },
   {
    "face": "au_tga_artg",
@@ -2803,6 +2963,13 @@
    "license_evidence": "www.wikidata.org/wiki/Wikidata:Licensing verbatim fetched 2026-12-08 (tmp/probe-research-0397/): 'All structured data … is released into the public domain under Creative Commons Zero'"
   },
   {
+   "face": "at_certat_feed",
+   "domain": "security",
+   "provider": "at_certat",
+   "jurisdiction": "AT",
+   "summary": "CERT.at (Austria) feed window — advisories by default, local filters"
+  },
+  {
    "face": "attack_stix",
    "domain": "security",
    "provider": "mitre-attack",
@@ -2853,6 +3020,26 @@
    "license_evidence": "known-declared with gap: www.enisa.europa.eu robots Disallow:/ (legal page unfetchable, /legal-page 404) — EU open-data CC BY 4.0 baseline applied per booklet-762 §4.2 (probed 2026-12-08 tmp/probe-sec-0396/)"
   },
   {
+   "face": "nl_ncscnl_advisories_index",
+   "domain": "security",
+   "provider": "nl_ncscnl",
+   "jurisdiction": "NL",
+   "summary": "NCSC-NL advisory index — 11,356 advisories with the kans/schade levels",
+   "license": "cc0",
+   "license_note": "NCSC-NL website content is CC0 unless a part carries its own exception (photos and logos are excluded); attribution is not required, but citing must not suggest the government endorses the derivative work; the advisory's own disclaimer (Vrijwaringsverklaring) rides the text verbatim",
+   "license_evidence": "www.ncsc.nl/copyright verbatim (live 2026-12-11, tmp/probe-security-03106/ncsc_copyright.body): 'Tenzij anders vermeld is op de inhoud van deze website de Creative Commons zero-verklaring (CC0) van toepassing. Dit houdt in dat hergebruik van de inhoud van deze site is toegestaan, tenzij bij een bepaald onderdeel (bijvoorbeeld een document) staat aangegeven dat op dat onderdeel een auteursrechtelijke uitzondering van toepassing is. De CC0 is niet op foto's en logo's van toepassing. … Bij hergebruik van de inhoud van deze website is naamsvermelding niet verplicht. Maar bij het citeren van de inhoud mag niet de indruk worden gewekt dat de rijksoverheid zonder meer de strekking van het afgeleide werk onderschrijft.'; robots: www.ncsc.nl/robots.txt 'User-agent: * / Allow: /', advisories.ncsc.nl/robots.txt 404 = no rules"
+  },
+  {
+   "face": "nl_ncscnl_advisory",
+   "domain": "security",
+   "provider": "nl_ncscnl",
+   "jurisdiction": "NL",
+   "summary": "NCSC-NL advisory body — CSAF JSON from 2024 on, the signed text before",
+   "license": "cc0",
+   "license_note": "NCSC-NL website content is CC0 unless a part carries its own exception (photos and logos are excluded); attribution is not required, but citing must not suggest the government endorses the derivative work; the advisory's own disclaimer (Vrijwaringsverklaring) rides the text verbatim",
+   "license_evidence": "www.ncsc.nl/copyright verbatim (live 2026-12-11, tmp/probe-security-03106/ncsc_copyright.body): 'Tenzij anders vermeld is op de inhoud van deze website de Creative Commons zero-verklaring (CC0) van toepassing. Dit houdt in dat hergebruik van de inhoud van deze site is toegestaan, tenzij bij een bepaald onderdeel (bijvoorbeeld een document) staat aangegeven dat op dat onderdeel een auteursrechtelijke uitzondering van toepassing is. De CC0 is niet op foto's en logo's van toepassing. … Bij hergebruik van de inhoud van deze website is naamsvermelding niet verplicht. Maar bij het citeren van de inhoud mag niet de indruk worden gewekt dat de rijksoverheid zonder meer de strekking van het afgeleide werk onderschrijft.'; robots: www.ncsc.nl/robots.txt 'User-agent: * / Allow: /', advisories.ncsc.nl/robots.txt 404 = no rules"
+  },
+  {
    "face": "nvd_cves",
    "domain": "security",
    "provider": "nvd",
@@ -2873,6 +3060,16 @@
    "license_evidence": "github.com/advisory-database README 200 \"CC-BY 4.0 open source license\" (booklet-762 §3, probed 2026-12-07); api.osv.dev publishes no terms page — mixed-upstream gap noted"
   },
   {
+   "face": "se_certse_feed",
+   "domain": "security",
+   "provider": "se_certse",
+   "jurisdiction": "SE",
+   "summary": "CERT-SE (Sweden) advisory feed — full text on request, local filters",
+   "license": "free-with-attribution",
+   "license_note": "CERT-SE advisory texts — free use provided the source is stated (the website terms of FRA, the parent authority since 2026-07-01); state the source, e.g. Källa: CERT-SE (cert.se); photographs and some digitised publications on the FRA site are protected — not this text",
+   "license_evidence": "parent-authority terms, gap stated: www.cert.se/om-cert-se verbatim (live 2026-12-11): 'CERT-SE:s verksamhet bedrivs vid Nationellt cybersäkerhetscenter (NCSC), som är en del av Försvarets radioanstalt (FRA).' + 'Den 1 juli 2026 övergick cyberverksamheten från Myndigheten för civilt försvar (MCF) till Nationellt cybersäkerhetscenter (NCSC) vid Försvarets radioanstalt (FRA).'; www.fra.se/omfra/omwebbplatsen verbatim: 'Informationen som finns på FRA:s webbplats är öppen men omfattas av lagen om upphovsrätt. Det går bra att använda texter från FRA:s webbplats under förutsättning att källan anges.' — cert.se carries no terms page of its own and the feed has no rights element (the home page's own legal links point at fra.se); robots: www.cert.se/robots.txt 404 = no rules"
+  },
+  {
    "face": "ca_ccar_aircraft",
    "domain": "transportation",
    "provider": "ca_ccar",
@@ -2887,11 +3084,91 @@
    "summary": "Canadian civil aircraft register search (Transport Canada CCAR; keyless)"
   },
   {
+   "face": "ca_drivebc_areas",
+   "domain": "transportation",
+   "provider": "ca_drivebc",
+   "jurisdiction": "CA",
+   "summary": "DriveBC event-area reference list (Open511 v1; keyless)",
+   "license": "free-with-attribution",
+   "license_note": "OGL-BC (Open Government Licence – British Columbia) — the events API's own /help document self-declares it with licence_url",
+   "license_evidence": "https://api.open511.gov.bc.ca/help verbatim 'Open Government Licence – British Columbia (\"OGL-BC\")' + licence_url http://www.data.gov.bc.ca/local/dbc/docs/license/OGL-vbc2.0.pdf (probe4 2026-12-09, tmp/probe-transport-03101/) — the service declares the licence in its help document"
+  },
+  {
+   "face": "ca_drivebc_events",
+   "domain": "transportation",
+   "provider": "ca_drivebc",
+   "jurisdiction": "CA",
+   "summary": "DriveBC road-event stream (Open511 v1; keyless)",
+   "license": "free-with-attribution",
+   "license_note": "OGL-BC (Open Government Licence – British Columbia, v2.0 family) — self-declared in the API's /help document",
+   "license_evidence": "/help page verbatim OGL-BC + licence_url field (probe4 2026-12-09, tmp/probe-transport-03101/)"
+  },
+  {
    "face": "euasl_datasets",
    "domain": "transportation",
    "provider": "euasl",
    "jurisdiction": "EU",
    "summary": "EU Air Safety List download catalog (banned/restricted air carriers)"
+  },
+  {
+   "face": "fi_digitraffic_marine_locations",
+   "domain": "transportation",
+   "provider": "fi_digitraffic_marine",
+   "jurisdiction": "FI",
+   "summary": "Fintraffic AIS location snapshot (meri.digitraffic.fi; keyless)",
+   "license": "cc-by-4.0",
+   "license_note": "Fintraffic Digitraffic open data — CC 4.0 BY",
+   "license_evidence": "tie docs/terms page verbatim 'Source: Fintraffic / digitraffic.fi, license CC 4.0 BY' (probe4 2026-12-09, tmp/probe-transport-03101/)"
+  },
+  {
+   "face": "fi_digitraffic_marine_vessels",
+   "domain": "transportation",
+   "provider": "fi_digitraffic_marine",
+   "jurisdiction": "FI",
+   "summary": "Fintraffic AIS vessel static register (meri.digitraffic.fi; keyless)",
+   "license": "cc-by-4.0",
+   "license_note": "Fintraffic Digitraffic open data — CC 4.0 BY",
+   "license_evidence": "tie docs/terms page verbatim 'license CC 4.0 BY' (probe4 2026-12-09, tmp/probe-transport-03101/)"
+  },
+  {
+   "face": "fi_digitraffic_rail_locations",
+   "domain": "transportation",
+   "provider": "fi_digitraffic_rail",
+   "jurisdiction": "FI",
+   "summary": "Fintraffic live train locations (rata.digitraffic.fi; keyless)",
+   "license": "cc-by-4.0",
+   "license_note": "Fintraffic Digitraffic open data — CC 4.0 BY",
+   "license_evidence": "tie docs/terms page verbatim 'license CC 4.0 BY' (probe4 2026-12-09, tmp/probe-transport-03101/)"
+  },
+  {
+   "face": "fi_digitraffic_road_weather",
+   "domain": "transportation",
+   "provider": "fi_digitraffic_road",
+   "jurisdiction": "FI",
+   "summary": "Fintraffic road-weather station readings (tie.digitraffic.fi; keyless)",
+   "license": "cc-by-4.0",
+   "license_note": "Fintraffic Digitraffic open data — CC 4.0 BY; the weather v1 family retires 2027-04-13 (sunset header, mirrored into the envelope)",
+   "license_evidence": "tie terms page verbatim 'license CC 4.0 BY' + live response headers deprecation:true / sunset:Tue, 13 Apr 2027 00:00:00 GMT (probe2/probe4 2026-12-09, tmp/probe-transport-03101/)"
+  },
+  {
+   "face": "fi_digitraffic_roadworks",
+   "domain": "transportation",
+   "provider": "fi_digitraffic_road",
+   "jurisdiction": "FI",
+   "summary": "Fintraffic roadworks traffic messages (tie.digitraffic.fi; keyless)",
+   "license": "cc-by-4.0",
+   "license_note": "Fintraffic Digitraffic open data — CC 4.0 BY",
+   "license_evidence": "tie docs/terms page verbatim 'license CC 4.0 BY' (probe4 2026-12-09, tmp/probe-transport-03101/)"
+  },
+  {
+   "face": "nl_ndw_opendata_index",
+   "domain": "transportation",
+   "provider": "nl_ndw",
+   "jurisdiction": "NL",
+   "summary": "NDW open-data file index (opendata.ndw.nu; keyless)",
+   "license": "cc0",
+   "license_note": "NDW open data — Creative Commons Zero (CC0 1.0); attribution appreciated but not required",
+   "license_evidence": "docs.ndw.nu/algemeen/data-gebruiksvoorwaarden/ verbatim 'wordt de door NDW als open data beschikbaar gestelde informatie aangeboden onder de Creative Commons Zero (CC0 1.0) licentie' (23 Oct 2026 version, fetched 2026-12-09 via web reader — the direct urllib channel was not needed)"
   },
   {
    "face": "paris_mou_bans",
@@ -2922,11 +3199,55 @@
    "summary": "Paris MoU low-performance ISM companies"
   },
   {
+   "face": "tfl_line_routes",
+   "domain": "transportation",
+   "provider": "tfl",
+   "jurisdiction": "GB",
+   "summary": "TfL line route sections per mode (api.tfl.gov.uk; keyless)",
+   "license": "free-with-attribution",
+   "license_note": "OGL v2.0 — TfL's open data policy page links the National Archives OGL v2.0 verbatim; attribution convention 'Contains TfL data'",
+   "license_evidence": "tfl.gov.uk/info-for/open-data-users/open-data-policy (Wayback 2026-09-24 full render; the live page is a JS shell to non-browser agents) links 'Open Government Licence' -> nationalarchives.gov.uk/doc/open-government-licence/version/2/ (probe5 2026-12-09, tmp/probe-transport-03101/)"
+  },
+  {
+   "face": "tfl_road_status",
+   "domain": "transportation",
+   "provider": "tfl",
+   "jurisdiction": "GB",
+   "summary": "TfL road-corridor status (api.tfl.gov.uk; keyless)",
+   "license": "free-with-attribution",
+   "license_note": "OGL v2.0 — attribution convention 'Contains TfL data'",
+   "license_evidence": "same policy-page evidence as tfl_line_routes (probe5 2026-12-09, tmp/probe-transport-03101/)"
+  },
+  {
+   "face": "tfl_stop_point_search",
+   "domain": "transportation",
+   "provider": "tfl",
+   "jurisdiction": "GB",
+   "summary": "TfL stop-point text search (api.tfl.gov.uk; keyless)",
+   "license": "free-with-attribution",
+   "license_note": "OGL v2.0 — attribution convention 'Contains TfL data'",
+   "license_evidence": "same policy-page evidence as tfl_line_routes (probe5 2026-12-09, tmp/probe-transport-03101/)"
+  },
+  {
    "face": "thetis_mrv_datasets",
    "domain": "transportation",
    "provider": "thetis_mrv",
    "jurisdiction": "EU",
    "summary": "EU shipping MRV emission-report file catalog (THETIS-MRV)"
+  },
+  {
+   "face": "us_dot_catalog",
+   "domain": "transportation",
+   "provider": "us_dot",
+   "jurisdiction": "US",
+   "summary": "Socrata federated catalog search (data.transportation.gov; keyless)"
+  },
+  {
+   "face": "us_dot_resource_rows",
+   "domain": "transportation",
+   "provider": "us_dot",
+   "jurisdiction": "US",
+   "summary": "Socrata generic resource-rows door (data.transportation.gov; keyless)"
   },
   {
    "face": "us_fmcsa_carriers",

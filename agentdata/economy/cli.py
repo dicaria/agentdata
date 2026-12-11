@@ -19,6 +19,44 @@ def register(v, g):
     f_abs.add_argument("--limit", type=int, default=50, help="Local page size after the search filter")
     f_abs.add_argument("--offset", type=int, default=0, help="Local page offset (the whole index rides one payload)")
 
+    # —— 0.3.104 E38 booklet-769 energy depth (alphabetical slot: abs_sdmx < au_aemo_price_demand <
+    #    au_nemweb_current < bis_sdmx_series; registration order == FLAT order; tmp/probe-energy-03104/ 2026-12-09/10) ——
+    f_aemo = v.add_parser("au_aemo_price_demand", parents=[g()],
+                          help="NEM price & demand monthly file (AEMO; keyless)",
+                          description="AEMO's monthly PRICE_AND_DEMAND file per NEM region — REGION / "
+                                      "SETTLEMENTDATE / TOTALDEMAND / RRP / PERIODTYPE, one row per settlement "
+                                      "interval. THE 25-YEAR-ARCHIVE LAW (measured 2026-12-10): 2000-01 answers, "
+                                      "1998-01 is a clean 404 (the market opened 1998-12), a future month and a "
+                                      "wrong region are clean 404s too. THE ERA-DRIFT LAW: 2021-10 onward is "
+                                      "5-minute 'YYYY/MM/DD HH:MM:SS'; older files are 30-minute; 2010-era files "
+                                      "quote the datetime; 2000-era files carry 'HH:MM' without seconds — "
+                                      "settlement_date ships verbatim and settlement_time is derived naive "
+                                      "(YYYY-MM-DDTHH:MM:SS, no zone asserted: NEM market time is AEST). RRP is "
+                                      "the market operator's post-event settlement statistic ($/MWh), not an "
+                                      "exchange quote. Licence: AEMO general permission for any purpose with "
+                                      "attribution (Copyright Permissions notice, via Wayback 2026-11-24).")
+    f_aemo.add_argument("--month", required=True, help="Settlement month YYYYMM (e.g. 202611; the archive starts 200001; the current month answers days-so-far)")
+    f_aemo.add_argument("--region", default="NSW1", help="NEM region (upstream filename token: NSW1|QLD1|VIC1|SA1|TAS1)")
+    f_aemo.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50; a 5-minute month is 8,640 rows)")
+    f_aemo.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
+
+    f_nw = v.add_parser("au_nemweb_current", parents=[g()],
+                        help="NEMweb rolling report directory (AEMO; keyless)",
+                        description="The IIS directory listing of nemweb /Reports/CURRENT/: without a folder the "
+                                    "106 report families, with one (a single segment, e.g. TradingIS_Reports) that "
+                                    "family's entries — TradingIS_Reports carries ~4,000 five-minute "
+                                    "PUBLIC_TRADINGIS_YYYYMMDDHHMM_*.zip reports (~700 bytes each) plus a DUPLICATE "
+                                    "subfolder. THE IIS-LISTING LAW: uppercase HREF anchors, absolute paths, rows = "
+                                    "{name, href, is_dir, size_bytes, modified} in upstream order. The booklet's "
+                                    "'filenames carry no extension' is corrected: the reports are .zip. The site "
+                                    "root and robots.txt answer 403 (Cloudflare JS challenge) while this tree "
+                                    "answers 200 keyless — robots 4xx carries no rules (RFC 9309), recorded as an "
+                                    "annotation. The report bodies (zipped MMS tables) ride the batch pipeline; "
+                                    "this face gives coordinates. Licence: AEMO general permission (attribution).")
+    f_nw.add_argument("--folder", default=None, help="Single path segment under /Reports/CURRENT/ (e.g. TradingIS_Reports); omit for the family list")
+    f_nw.add_argument("--limit", type=int, default=50, help="Entries (local slice 1-500, default 50)")
+    f_nw.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
+
     f1 = v.add_parser("bis_sdmx_series", parents=[g()],
                       help="BIS SDMX series — SDMX 2.1 generic-CSV channel",
                       description="BIS SDMX series (realtime, local execution; /api/v1/data/{flow}/{key}/all, the SDMX 2.1 generic-CSV channel; key = the raw dot-separated series key with AT LEAST two segments — the segment order is flow-specific: WS_CBPOL FREQ.REF_AREA (M.US), WS_DSR FREQ.BORROWERS_CTY.DSR_BORROWERS (Q.US.N), WS_XRU FREQ.REF_AREA.CURRENCY.COLLECTION (M.CN.CNY.E); a one-segment key is every area at once — a multi-megabyte answer; a wrong key answers 404 with an SDMX error, which is not a block; --start / --end are the upstream startPeriod / endPeriod bounds)")
@@ -67,6 +105,65 @@ def register(v, g):
     f3.add_argument("--currency", required=True, help="ISO 4217 currency code (e.g. USD, JPY, GBP)")
     f3.add_argument("--start", default=None, help="Window start date (upstream param: startPeriod)")
     f3.add_argument("--end", default=None, help="Window end date (upstream param: endPeriod)")
+
+    # —— 0.3.104 E38 (dictionary slot: ecb_fx_rates < elexon_bmrs_dataset < elexon_bmrs_datasets <
+    #    esco_search — 'b'<'l'<'s'; registration order == FLAT order; tmp/probe-energy-03104/ 2026-12-09/10) ——
+    f_el = v.add_parser("elexon_bmrs_dataset", parents=[g()],
+                        help="Any Elexon BMRs dataset (Elexon Insights API; keyless)",
+                        description="The generic door over the 84 Balancing Mechanism Reports datasets "
+                                    "(FUELHH half-hourly generation by fuel, FUELINST, INDGEN, INDDEM, B1610, "
+                                    "CDN credit default notices, FREQ system frequency, SYSWARN ...): rows are the "
+                                    "upstream rows verbatim, sliced locally. THE SPEC-IS-THE-CONTRACT LAW: keys "
+                                    "and parameters are enumerated from the upstream's own OpenAPI spec "
+                                    "(frozen in-package 2026-12-10; elexon_bmrs_datasets lists it). THE DEAD-PARAM "
+                                    "TRAP (measured 2026-12-10): an unknown parameter name is SILENTLY IGNORED "
+                                    "upstream — ?from=&to= on FUELHH answers 200 with the default window "
+                                    "(byte-identical to the no-parameter call) — so for a known key every supplied "
+                                    "name is checked against the spec's declared set and refused locally when it "
+                                    "is not declared; an unknown key passes through (the upstream answers a clean "
+                                    "404). THE PUBLISH-TIME-WINDOW LAW: FUELHH/FUELINST and 36 others window on "
+                                    "publishDateTimeFrom/To (and settlementDateFrom/To), never on from/to; twenty "
+                                    "BM-unit datasets declare from/to. A publish-time window is denominated in "
+                                    "PUBLISH time (FUELHH publishes a period ~30 min after it ends). Both bounds "
+                                    "of a pair are mandatory. THE DATASET-SPECIFIC-CEILING LAW: window ceilings "
+                                    "differ per dataset and are self-reported on 400 (FUELHH 7 days, REMIT 1 day, "
+                                    "LOLPDRM 12 hours). THE SILENT-ENUM TRAP: a wrong fuelType or boundary answers "
+                                    "200 with data: [] — walled locally against the observed vocabularies (20 "
+                                    "fuels; B1..B17 + N). THE NO-STORE LAW: the upstream sends cache-control: "
+                                    "no-store — dataset calls never touch the response cache. Per-unit datasets "
+                                    "are heavy (BOD 8,546 rows / 2.2 MB for one period) — the payload is the "
+                                    "caller's choice. Licence: BSC Open Data Licence (attribution).")
+    f_el.add_argument("--dataset", required=True, help="Dataset key from elexon_bmrs_datasets (e.g. FUELHH, FUELINST, INDGEN, INDDEM, FREQ, CDN)")
+    f_el.add_argument("--publish-from", dest="publish_from", default=None, help="Publish-time window start (upstream param: publishDateTimeFrom; ISO8601 UTC e.g. 2026-12-08T00:00:00Z) — travels with --publish-to")
+    f_el.add_argument("--publish-to", dest="publish_to", default=None, help="Publish-time window end, inclusive (upstream param: publishDateTimeTo) — travels with --publish-from")
+    f_el.add_argument("--settlement-date-from", dest="settlement_date_from", default=None, help="Settlement-date window start (upstream param: settlementDateFrom; YYYY-MM-DD; settlement days are Europe/London local days) — travels with --settlement-date-to")
+    f_el.add_argument("--settlement-date-to", dest="settlement_date_to", default=None, help="Settlement-date window end, inclusive (upstream param: settlementDateTo) — travels with --settlement-date-from")
+    f_el.add_argument("--from", dest="time_from", default=None, help="Time window start for the datasets that declare from/to — BM-unit datasets such as BOD/MELS/PN (upstream param: from; NOT the FUELHH window — there it is silently ignored)")
+    f_el.add_argument("--to", dest="time_to", default=None, help="Time window end for the datasets that declare from/to (upstream param: to)")
+    f_el.add_argument("--settlement-period-from", dest="settlement_period_from", type=int, default=None, help="Settlement period range start 1-50 (upstream param: settlementPeriodFrom; 49/50 exist only on a clock-change day)")
+    f_el.add_argument("--settlement-period-to", dest="settlement_period_to", type=int, default=None, help="Settlement period range end 1-50 (upstream param: settlementPeriodTo)")
+    f_el.add_argument("--settlement-period", dest="settlement_period", type=int, action="append", default=None, help="Settlement period, repeatable (upstream param: settlementPeriod; FUELHH/FUELINST; 1-50)")
+    f_el.add_argument("--fuel-type", dest="fuel_type", action="append", default=None, help="Fuel type, repeatable (upstream param: fuelType; the 20-value vocabulary — CCGT, OCGT, NUCLEAR, WIND, INTFR ...; a wrong value would answer a silent empty, so it is refused here)")
+    f_el.add_argument("--bm-unit", dest="bm_unit", default=None, help="Balancing Mechanism unit id (upstream param: bmUnit; the BM-unit datasets)")
+    f_el.add_argument("--boundary", default=None, help="Boundary (upstream param: boundary; B1..B17 + N; INDGEN/INDDEM and three others)")
+    f_el.add_argument("--param", action="append", default=None, metavar="NAME=VALUE",
+                      help="Any other declared parameter, verbatim name=value (repeatable; a comma-joined value becomes an array); validated against the spec's declared set for the key")
+    f_el.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50)")
+    f_el.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
+
+    f_elc = v.add_parser("elexon_bmrs_datasets", parents=[g()],
+                         help="Elexon BMRs dataset catalogue (frozen from the upstream OpenAPI spec; offline)",
+                         description="The 84 BMRs dataset keys with the upstream's own summaries and declared "
+                                     "parameters — a frozen in-package snapshot of data.elexon.co.uk/swagger/v1/"
+                                     "swagger.json (OpenAPI 3.0.4 'Insights.Api', captured 2026-12-10; zero "
+                                     "network). rows = {dataset, summary, params[]}; --search is a local "
+                                     "case-insensitive substring over key + summary. Why frozen: the dataset root "
+                                     "/datasets is a 404 upstream, and every answer carries cache-control: "
+                                     "no-store (THE NO-STORE LAW) — the catalogue is carried instead of fetched. "
+                                     "Rows count: 84. Licence: BSC Open Data Licence.")
+    f_elc.add_argument("--search", default=None, help="Local substring over key + summary (e.g. 'fuel', 'demand', 'B1610')")
+    f_elc.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50)")
+    f_elc.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
 
     # —— 0.3.95 E32 ESCO taxonomy (dictionary slot: ecb_fx_rates < esco_search <
     # eurostat_table — 'b'<'s'<'u'; jurisdiction EU — the provider's own name already carries
@@ -256,6 +353,10 @@ FLAT = {
     # + our defaults; lambdas only shuttle names across namespaces)
     # 0.3.98 E35 (abs_sdmx alphabetical head; cbs_odata bls<cbs<comext; ons/statcan oecd<ons<statcan<un)
     "abs_sdmx": lambda a: {"search": a.search, "limit": a.limit, "offset": a.offset},
+    # 0.3.104 E38 (alphabetical slots: abs_sdmx < au_aemo_price_demand < au_nemweb_current < bis_sdmx_series)
+    "au_aemo_price_demand": lambda a: {"month": a.month, "region": a.region,
+                                       "limit": a.limit, "offset": a.offset},
+    "au_nemweb_current": lambda a: {"folder": a.folder, "limit": a.limit, "offset": a.offset},
     "bis_sdmx_series": lambda a: {"flow": a.flow, "key": a.key, "start": a.start, "end": a.end},
     "bls_series": lambda a: {"series": a.series, "start_year": a.start_year, "end_year": a.end_year},
     "cbs_odata": lambda a: {"table": a.table, "rows": a.rows},
@@ -263,6 +364,19 @@ FLAT = {
                                "flow": a.flow, "indicators": a.indicators, "time": a.time,
                                "since": a.since, "until": a.until},
     "ecb_fx_rates": lambda a: {"currency": a.currency, "start": a.start, "end": a.end},
+    # 0.3.104 E38 (slot: ecb_fx_rates < elexon_bmrs_dataset < elexon_bmrs_datasets < esco_search)
+    "elexon_bmrs_dataset": lambda a: {"dataset": a.dataset, "publish_from": a.publish_from,
+                                      "publish_to": a.publish_to,
+                                      "settlement_date_from": a.settlement_date_from,
+                                      "settlement_date_to": a.settlement_date_to,
+                                      "time_from": a.time_from, "time_to": a.time_to,
+                                      "settlement_period_from": a.settlement_period_from,
+                                      "settlement_period_to": a.settlement_period_to,
+                                      "settlement_period": a.settlement_period,
+                                      "fuel_type": a.fuel_type, "bm_unit": a.bm_unit,
+                                      "boundary": a.boundary, "params": a.param,
+                                      "limit": a.limit, "offset": a.offset},
+    "elexon_bmrs_datasets": lambda a: {"search": a.search, "limit": a.limit, "offset": a.offset},
     # 0.3.95 E32 ESCO (slot: ecb_fx_rates < esco_search < eurostat_table)
     "esco_search": lambda a: {"text": a.text, "type": a.type, "language": a.language,
                                "limit": a.limit, "offset": a.offset},
@@ -307,11 +421,16 @@ FLAT = {
 COUNTRY = {
     # 0.3.98 E35: abs AU / cbs NL / ons GB / statcan CA
     "abs_sdmx": "AU",
+    # 0.3.104 E38: au_aemo / au_nemweb = AU; elexon_bmrs = GB
+    "au_aemo_price_demand": "AU",
+    "au_nemweb_current": "AU",
     "bis_sdmx_series": "GLOBAL",
     "bls_series": "US",
     "cbs_odata": "NL",
     "comext_flows": "EU",
     "ecb_fx_rates": "EU",
+    "elexon_bmrs_dataset": "GB",
+    "elexon_bmrs_datasets": "GB",
     # 0.3.95 E32 ESCO (slot: ecb_fx_rates < esco_search < eurostat_table — EU jurisdiction)
     "esco_search": "EU",
     "eurostat_table": "EU",

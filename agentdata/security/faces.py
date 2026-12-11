@@ -261,3 +261,164 @@ class SecurityFaces:
             provider_id="mitre-attack", metas=[r["_meta"], r["_index_meta"]],
             query={"source": "raw", "upstream": {"matrix": r["matrix"], "version": r["version"]}},
         )
+
+    # ---------- 0.3.106 E40 national-CERT fill (booklet 786; probed live 2026-12-11, tmp/probe-security-03106/) ----------
+
+    @staticmethod
+    def _local_query(local, upstream):
+        """Local post-filters make the answer an ASSEMBLED view (the cisa_kev posture): the
+        upstream call itself took only the path parameters."""
+        if local:
+            return {"source": "assembled", "assembled_from": dict(local), "upstream": dict(upstream)}
+        return {"source": "raw", "upstream": dict(upstream)}
+
+    def nl_ncscnl_advisories_index(self, *, q=None, since=None, until=None, kans=None, schade=None,
+                                   limit=50, offset=0, execution=None, no_cache=None):
+        """security nl_ncscnl_advisories_index: the Dutch NCSC advisory index — ONE data file
+        (11,356 rows live 2026-12-11), each row a six-tuple whose last two slots are the SPA's
+        own kans / schade levels (THE TUPLE LAW); every filter is local; CC0."""
+        self._security_only("nl_ncscnl_advisories_index")
+        r = security.nl_ncscnl.index_raw(q, since, until, kans, schade, limit=limit, offset=offset,
+                                         cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        flt = ", ".join(f"{k}={v}" for k, v in result["params"].items()) or "no filter"
+        newest = result.get("newest") or {}
+        return self._flat_env(
+            tool="nl_ncscnl_advisories_index",
+            input={"q": q, "since": since, "until": until, "kans": kans, "schade": schade,
+                   "limit": int(limit), "offset": int(offset)},
+            reason=(f"NCSC-NL advisory index ({flt}): {result['total']} of {result['index_total']} advisories "
+                    f"match ({result['count']} on this slice; newest in the index {newest.get('id')} at "
+                    f"{str(newest.get('published_at') or '—')[:10]})"
+                    + (f"; e.g. {top['id']} [{top['kans']}/{top['schade']}] {top['title']} "
+                       f"({str(top['published_at'])[:10]})" if top else
+                       " — zero matches (a legal empty: no advisory carries that combination)")
+                    + "; kans/schade are the SPA's own low|medium|high levels; take the id into "
+                      "nl_ncscnl_advisory; CC0"),
+            result=result,
+            evidence=[{"quote": f"{x['id']} [{x['kans']}/{x['schade']}] {x['title']} "
+                                f"({str(x['published_at'])[:10]})", "url": x["urls"]["html"]}
+                      for x in rows[:5]],
+            provider_id="nl_ncscnl", metas=[r["_meta"]],
+            query=self._local_query(result["params"], {}),
+        )
+
+    def nl_ncscnl_advisory(self, *, advisory_id, revision=None, format="auto",
+                           execution=None, no_cache=None):
+        """security nl_ncscnl_advisory: one Dutch NCSC advisory — the CSAF v2.0 document for
+        advisories from 2024 on, the PGP-signed text for the earlier years (THE CSAF-ERA LAW);
+        the signed text is read, its signature is not verified; CC0."""
+        self._security_only("nl_ncscnl_advisory")
+        r = security.nl_ncscnl.advisory_raw(advisory_id, revision=revision, format=format,
+                                            cache=self._c._cache,
+                                            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        if result["format"] == "csaf":
+            cv = result.get("cvss") or []
+            lead = "; ".join(f"{c['cve']} {c['base_score']} ({c['base_severity']})" for c in cv[:3]) \
+                or "no CVSS vector on record"
+            body = (f"CSAF v{result.get('csaf_version')}, {len(result['cve_ids'])} CVE(s) — {lead}; "
+                    f"{len(result.get('products') or [])} affected product(s); published "
+                    f"{str(result.get('initial_release_date') or '—')[:10]}; status {result.get('status') or '—'}")
+            ev = [{"quote": f"{c['cve']} CVSS {c['base_score']} {c['base_severity']} [{c['scheme']}]",
+                   "url": f"https://www.cve.org/CVERecord?id={c['cve']}"} for c in cv[:3]] or [
+                {"quote": f"{result.get('title') or '—'} — {len(result['cve_ids'])} CVE id(s) on record",
+                 "url": result["urls"]["csaf"] or result["urls"]["html"]}]
+        else:
+            fields = result.get("fields") or {}
+            body = (f"signed text, {len(result['cve_ids'])} CVE id(s) on record; sections "
+                    f"{', '.join(result.get('sections') or []) or '—'}")
+            ev = [{"quote": f"{result.get('title') or fields.get('Titel') or '—'} — CVE ID "
+                            f"{fields.get('CVE ID') or '—'}; Uitgiftedatum {fields.get('Uitgiftedatum') or '—'}",
+                   "url": result["urls"]["text"] or result["urls"]["html"]}]
+        return self._flat_env(
+            tool="nl_ncscnl_advisory",
+            input={"advisory_id": result["id"], "revision": revision, "format": format},
+            reason=(f"NCSC-NL {result['id']} revision {result['revision']} ({result['format']}; "
+                    f"kans {result.get('kans') or '—'} / schade {result.get('schade') or '—'}): "
+                    f"{result.get('title') or (result.get('fields') or {}).get('Titel') or '—'}; {body}"
+                    + ("; this advisory predates the CSAF era — the signed text is read, its PGP "
+                       "signature is not verified" if result["format"] == "text" else "")
+                    + "; the advisory text is Dutch; CC0"),
+            result=result,
+            evidence=ev,
+            provider_id="nl_ncscnl", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": {"advisory_id": result["id"],
+                                                 "revision": str(result["revision"])}},
+        )
+
+    def at_certat_feed(self, *, feed="warnings", q=None, cve=None, since=None, full=False,
+                       limit=50, offset=0, execution=None, no_cache=None):
+        """security at_certat_feed: one CERT.at feed window (five feeds on the feeds page,
+        warnings = the advisories; fixed newest-first window, no paging); the filters are local
+        post-filters; rows carry the lead unless full=True (THE LEAN-DEFAULT LAW); the operator
+        states no reuse licence."""
+        self._security_only("at_certat_feed")
+        r = security.at_certat.feed_raw(feed, q=q, cve=cve, since=since, full=full, limit=limit,
+                                        offset=offset, cache=self._c._cache,
+                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        reason, evidence = self._feed_readout(
+            result, f"{result['feed']} feed — {result['feed_title'] or result['feed']}", full,
+            lead="CERT.at", tail="; the feed text is German; the operator (CERT.at GmbH) states no reuse licence")
+        return self._flat_env(
+            tool="at_certat_feed",
+            input={"feed": feed, "q": q, "cve": cve, "since": since, "full": bool(full),
+                   "limit": int(limit), "offset": int(offset)},
+            reason=reason,
+            result=result,
+            evidence=evidence,
+            provider_id="at_certat", metas=[r["_meta"]],
+            query=self._local_query(result["params"], {"feed": result["feed"]}),
+        )
+
+    def se_certse_feed(self, *, q=None, cve=None, since=None, full=False, limit=50, offset=0,
+                       execution=None, no_cache=None):
+        """security se_certse_feed: the CERT-SE advisory feed window (20 entries live
+        2026-12-11, Swedish, no paging); the filters are local post-filters; rows carry the lead
+        unless full=True (THE LEAN-DEFAULT LAW); free use with the source stated (the terms of
+        the parent authority FRA)."""
+        self._security_only("se_certse_feed")
+        r = security.se_certse.feed_raw(q=q, cve=cve, since=since, full=full, limit=limit,
+                                        offset=offset, cache=self._c._cache,
+                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        reason, evidence = self._feed_readout(
+            result, "advisory feed", full,
+            lead="CERT-SE", tail="; the feed text is Swedish; free use with the source stated (FRA website terms)")
+        return self._flat_env(
+            tool="se_certse_feed",
+            input={"q": q, "cve": cve, "since": since, "full": bool(full),
+                   "limit": int(limit), "offset": int(offset)},
+            reason=reason,
+            result=result,
+            evidence=evidence,
+            provider_id="se_certse", metas=[r["_meta"]],
+            query=self._local_query(result["params"], {}),
+        )
+
+    @staticmethod
+    def _feed_readout(result, feed_label, full, *, lead, tail):
+        """The shared reason + evidence of the two feed faces (same window shape, same lean-default law)."""
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        flt = ", ".join(f"{k}={v}" for k, v in (result.get("params") or {}).items()) or "no filter"
+        newest = ((result.get("span") or {}).get("newest") or {}).get("published")
+
+        def tag(x):
+            return (f"{x['title']} ({str(x['published'])[:10]})"
+                    + (f" — {', '.join(x['cve_ids'][:3])}" if x["cve_ids"] else ""))
+
+        reason = (f"{lead} {feed_label} ({flt}): {result['total']} of the {result['window']} entries "
+                  f"in the window match ({result['count']} on this slice"
+                  + (f"; newest match {str(newest)[:10]}" if newest else "") + ")"
+                  + (f"; e.g. {tag(top)}" if top else
+                     " — zero matches (a legal empty: nothing in the window carries it)")
+                  + ("; rows carry the whole text and markup" if full else
+                     "; rows carry the lead only — --full adds the whole text and markup")
+                  + tail)
+        evidence = [{"quote": tag(x), "url": x["url"]} for x in rows[:5]]
+        return reason, evidence

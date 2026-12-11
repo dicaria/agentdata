@@ -16,6 +16,65 @@ class EsgFaces:
         if self.name != "esg":
             raise SdkError("usage_error", detail=f"{tool} is an esg-domain capability (unavailable on the {self.name} domain)")
 
+    # ---------- 0.3.105 E39 booklet-783 esg fill (re-probed live 2026-12-10, tmp/probe-esg-03105/):
+    #            DWD open data + GBIF + US NWS (the first face under the human-use-API exception law) ----------
+
+    def de_dwd_opendata_index(self, path=None, *, limit=50, offset=0, execution=None, no_cache=None):
+        """esg de_dwd_opendata_index: one directory of the DWD Open Data Server tree (nginx
+        autoindex parsed to rows; coordinates only — file bodies ride the batch pipeline)."""
+        self._esg_only("de_dwd_opendata_index")
+        r = esg.de_dwd.index_raw(path, limit=limit, offset=offset, cache=self._c._cache,
+                                 no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        n_dirs = sum(1 for x in rows if x["is_dir"])
+        sample = ", ".join((x["name"] + "/" if x["is_dir"] else x["name"]) for x in rows[:5])
+        return self._flat_env(
+            tool="de_dwd_opendata_index",
+            input={"path": path, "limit": limit, "offset": offset},
+            reason=(f"DWD Open Data Server /{result['path'] or ''}: {result['total']} entries (slice "
+                    f"{result['count']} from offset {result['offset']}: {n_dirs} folders, "
+                    f"{len(rows) - n_dirs} files in the slice); {sample or '—'}"
+                    + "; one directory per call, the file bodies (zipped station histories, BUFR/NetCDF) ride "
+                      "the batch pipeline; CC BY 4.0 + EU HVD (cite Deutscher Wetterdienst / Climate Data Center)"),
+            result=result,
+            evidence=[{"quote": x["name"] + ("/" if x["is_dir"] else f" — {x['size_bytes']} B, {x['modified']}"),
+                       "url": x["href"]} for x in rows[:5]],
+            provider_id="de_dwd", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def de_dwd_regional_averages(self, resolution="monthly", variable="air_temperature_mean", period=None,
+                                 *, limit=200, offset=0, execution=None, no_cache=None):
+        """esg de_dwd_regional_averages: the DWD CDC federal-state regional averages — one long
+        series per file (monthly tm 1881 ->, sd 1951 ->; annual through the last complete year)."""
+        self._esg_only("de_dwd_regional_averages")
+        r = esg.de_dwd.regional_averages_raw(resolution, variable, period, limit=limit, offset=offset,
+                                             cache=self._c._cache,
+                                             no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        def _de(v):
+            return "—" if v is None else f"{v} {result['unit']}"
+        return self._flat_env(
+            tool="de_dwd_regional_averages",
+            input={"resolution": result["resolution"], "variable": result["variable"],
+                   "period": result["period"], "limit": limit, "offset": offset},
+            reason=(f"DWD regional averages — {result['variable_description']}, {result['resolution']}"
+                    + (f" period {result['period']}" if result["period"] else "")
+                    + f": {result['total']} years {result['year_min']}–{result['year_max']} in the full series "
+                      f"(slice {result['count']} rows from offset {result['offset']})"
+                    + f"; Deutschland {result['year_min']} {_de(result['deutschland_first'])} -> "
+                      f"{result['year_max']} {_de(result['deutschland_last'])}"
+                    + f"; {len(result['columns'])} columns (16 states + combinations + Deutschland)"
+                    + f"; file created {result['created'] or '—'}; CC BY 4.0 + EU HVD"),
+            result=result,
+            evidence=[{"quote": f"{x['year']}: " + ", ".join(f"{c} {x[c]}" for c in result["columns"][-3:]),
+                       "url": result["source_file"]} for x in rows[:3]],
+            provider_id="de_dwd", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
     def eiti_companies(self, *, company_name__like=None, name=None, size=10,
                        execution=None, no_cache=None):
         """esg eiti_companies: extractives filer company candidates (EITI Datasette view_companies;
@@ -464,6 +523,114 @@ class EsgFaces:
             query={"source": "raw", "upstream": {"odata": result["params"]}},
         )
 
+    # ---------- 0.3.104 E38: NESO Carbon Intensity API (booklet 769 energy depth; re-probed
+    # live 2026-12-09/10, tmp/probe-energy-03104/; per-channel ceilings, the docs' 48h is not
+    # enforced; licence CC BY 4.0, attribution National Energy System Operator) ----------
+
+    def gb_carbon_intensity_intensity(self, from_=None, to=None, *, limit=50, offset=0,
+                                      execution=None, no_cache=None):
+        """esg gb_carbon_intensity_intensity: NESO national carbon intensity in gCO2/kWh
+        (api.carbonintensity.org.uk /intensity, keyless): the current half-hour without a
+        window, a from/to window (up to 31 days) with one; forecast + actual + index rows."""
+        self._esg_only("gb_carbon_intensity_intensity")
+        r = esg.gb_carbon_intensity.intensity_raw(from_=from_, to=to, limit=limit, offset=offset,
+                                                  cache=self._c._cache,
+                                                  no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        scope = ((f"current half-hour {top['from']} -> {top['to']}" if top
+                  else "current half-hour: no row answered") if from_ is None
+                 else f"window {from_} -> {to}: {result['total']} half-hours")
+        intens = (f"forecast {top['intensity'].get('forecast') if top else '—'} gCO2/kWh, actual "
+                  f"{(top or {}).get('intensity', {}).get('actual') if top else '—'}, index "
+                  f"{(top or {}).get('intensity', {}).get('index') or '—'}" if top else "—")
+        return self._flat_env(
+            tool="gb_carbon_intensity_intensity",
+            input={"from": from_, "to": to, "limit": limit, "offset": offset},
+            reason=(f"NESO carbon intensity: {scope} (slice {result['count']}); first row {intens}"
+                    + "; THE PER-CHANNEL-WINDOW-CEILING LAW: /intensity takes 30-day spans (a 31-day span "
+                      "400s); CC BY 4.0 (attribution: National Energy System Operator)"),
+            result=result,
+            evidence=[{"quote": f"{x['from']} forecast {x['intensity'].get('forecast')} actual "
+                                f"{x['intensity'].get('actual')} index {x['intensity'].get('index')}",
+                       "url": "https://api.carbonintensity.org.uk/intensity"}
+                      for x in rows[:5]],
+            provider_id="gb_carbon_intensity", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def gb_carbon_intensity_generation(self, from_=None, to=None, *, limit=50, offset=0,
+                                       execution=None, no_cache=None):
+        """esg gb_carbon_intensity_generation: NESO national generation mix by half-hour
+        (/generation — the current half-hour without a window, a from/to window with one;
+        nine fuels, percentages per row)."""
+        self._esg_only("gb_carbon_intensity_generation")
+        r = esg.gb_carbon_intensity.generation_raw(from_=from_, to=to, limit=limit, offset=offset,
+                                                   cache=self._c._cache,
+                                                   no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        if top:
+            fuels = sorted(top.get("generationmix") or [], key=lambda m: -(m.get("perc") or 0))
+            fuels_s = ", ".join(f"{m['fuel']} {m['perc']}%" for m in fuels[:4])
+            scope = (f"current half-hour {top['from']} -> {top['to']}" if from_ is None
+                     else f"window {from_} -> {to}: {result['total']} half-hours")
+        else:
+            fuels_s = "—"
+            scope = ("current half-hour: no row answered" if from_ is None
+                     else f"window {from_} -> {to}: 0 rows")
+        return self._flat_env(
+            tool="gb_carbon_intensity_generation",
+            input={"from": from_, "to": to, "limit": limit, "offset": offset},
+            reason=(f"NESO generation mix: {scope} (slice {result['count']}); top fuels {fuels_s}"
+                    + (f" of 9 ({', '.join(result.get('fuels') or [])})" if result.get("fuels") else "")
+                    + "; CC BY 4.0"),
+            result=result,
+            evidence=[{"quote": f"{x['from']} " + ", ".join(
+                           f"{m['fuel']} {m['perc']}%" for m in sorted(
+                               x.get("generationmix") or [], key=lambda m: -(m.get("perc") or 0))[:4]),
+                       "url": "https://api.carbonintensity.org.uk/generation"}
+                      for x in rows[:5]],
+            provider_id="gb_carbon_intensity", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def gb_carbon_intensity_regional_intensity(self, from_=None, to=None, *, limit=50, offset=0,
+                                               execution=None, no_cache=None):
+        """esg gb_carbon_intensity_regional_intensity: NESO regional carbon intensity by DNO
+        area (/regional/intensity/{from}/{to} — both window bounds required, the regional
+        channel deploys no current door; 18 regions, forecast + index only)."""
+        self._esg_only("gb_carbon_intensity_regional_intensity")
+        r = esg.gb_carbon_intensity.regional_intensity_raw(from_=from_, to=to, limit=limit, offset=offset,
+                                                           cache=self._c._cache,
+                                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        regs = sorted((top or {}).get("regions") or [], key=lambda x: -(x["intensity"].get("forecast") or 0))
+        return self._flat_env(
+            tool="gb_carbon_intensity_regional_intensity",
+            input={"from": from_, "to": to, "limit": limit, "offset": offset},
+            reason=(f"NESO regional intensity: window {from_} -> {to}, {result['total']} half-hours "
+                    f"(slice {result['count']}); 18 regions per row (14 DNO areas + England/Scotland/"
+                    f"Wales + GB), forecast + index only — NO actual on this channel"
+                    + (f"; highest now {regs[0]['shortname']} {regs[0]['intensity'].get('forecast')} gCO2/kWh "
+                       f"[{regs[0]['intensity'].get('index')}], lowest {regs[-1]['shortname']} "
+                       f"{regs[-1]['intensity'].get('forecast')} [{regs[-1]['intensity'].get('index')}]"
+                       if regs else "")
+                    + "; a zero forecast is real data (Scotland runs on wind-only generation overnight); CC BY 4.0"),
+            result=result,
+            evidence=[{"quote": f"{x['from']} {x['regions'][0]['shortname']}: forecast "
+                                f"{x['regions'][0]['intensity'].get('forecast')} [{x['regions'][0]['intensity'].get('index')}]"
+                                + (" … 18 regions" if len(x["regions"]) > 1 else ""),
+                       "url": "https://api.carbonintensity.org.uk/regional/intensity/"}
+                      for x in rows[:5]],
+            provider_id="gb_carbon_intensity", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
     def gb_environment_agency_stations(self, search=None, catchment_name=None, river_name=None,
                                town=None, *, limit=20, offset=0, execution=None, no_cache=None):
         """esg gb_environment_agency_stations: England river/sea monitoring-station register search
@@ -522,6 +689,114 @@ class EsgFaces:
                        "url": str(x.get("@id") or "https://environment.data.gov.uk/flood-monitoring/id/stations")}
                       for x in result["rows"][:5]],
             provider_id="gb_environment_agency", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def gbif_dataset_search(self, q=None, license=None, dataset_type=None, publishing_country=None,
+                            *, limit=50, offset=0, execution=None, no_cache=None):
+        """esg gbif_dataset_search: the datasets behind GBIF occurrence records (in-band licence
+        per row: CC0 / CC BY / CC BY-NC — the mix is reported, never assumed)."""
+        self._esg_only("gbif_dataset_search")
+        r = esg.gbif.datasets_raw(q, license, dataset_type, publishing_country, limit=limit, offset=offset,
+                                  cache=self._c._cache,
+                                  no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        lic = {}
+        for x in rows:
+            k = str(x.get("license") or "unspecified").rsplit("/licenses/", 1)[-1].replace("/legalcode", "")
+            lic[k] = lic.get(k, 0) + 1
+        return self._flat_env(
+            tool="gbif_dataset_search",
+            input={"q": q, "license": license, "dataset_type": dataset_type,
+                   "publishing_country": publishing_country, "limit": limit, "offset": offset},
+            reason=(f"GBIF datasets ({q or 'no text filter'}): {result['total']} match envelope-wide "
+                    f"({result['count']} on this page); licence mix on the page {lic}"
+                    + (f"; e.g. {top.get('title')} — {top.get('type')}, "
+                       f"{top.get('publishingOrganizationTitle') or '—'} ({top.get('publishingCountry') or '—'}), "
+                       f"{top.get('recordCount')} records, licence {str(top.get('license') or '—').rsplit('/licenses/', 1)[-1]}"
+                       if top else "")
+                    + "; every row carries its own licence (the in-band licence law)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('title')} — {x.get('recordCount')} records, "
+                                f"licence {str(x.get('license') or '—').rsplit('/licenses/', 1)[-1]}",
+                       "url": f"https://www.gbif.org/dataset/{x.get('key')}"} for x in rows[:5]],
+            provider_id="gbif", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def gbif_occurrence_search(self, taxon_key=None, scientific_name=None, country=None, year=None,
+                               month=None, basis_of_record=None, dataset_key=None, geometry=None,
+                               license=None, include_non_commercial=False, *, limit=50, offset=0,
+                               execution=None, no_cache=None):
+        """esg gbif_occurrence_search: occurrence records — open licences only by default, with
+        the licence split of the unrestricted query reported (the in-band licence law)."""
+        self._esg_only("gbif_occurrence_search")
+        r = esg.gbif.occurrence_raw(taxon_key, scientific_name, country, year, month, basis_of_record,
+                                    dataset_key, geometry, license, include_non_commercial,
+                                    limit=limit, offset=offset, cache=self._c._cache,
+                                    no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        split = result.get("licence_split") or {}
+        by = split.get("by_license") or {}
+        split_s = (f"{split.get('total_unrestricted')} in the unrestricted query = "
+                   + " + ".join(f"{k} {v}" for k, v in sorted(by.items(), key=lambda kv: -(kv[1] or 0)))
+                   if by else "licence split not computed")
+        return self._flat_env(
+            tool="gbif_occurrence_search",
+            input={"taxon_key": taxon_key, "scientific_name": scientific_name, "country": country,
+                   "year": year, "month": month, "basis_of_record": basis_of_record,
+                   "dataset_key": dataset_key, "geometry": geometry, "license": license,
+                   "include_non_commercial": include_non_commercial, "limit": limit, "offset": offset},
+            reason=(f"GBIF occurrences: {result['total']} records under the applied licence filter "
+                    f"({result['count']} on this page)"
+                    + (f"; excluded as non-commercial: {result['excluded_non_commercial']}"
+                       if result.get("excluded_non_commercial") else "")
+                    + f"; {split_s}"
+                    + (f"; e.g. gbifID {top.get('gbifID')} {top.get('scientificName')} — "
+                       f"{top.get('basisOfRecord')}, {top.get('country')} {top.get('eventDate')}, "
+                       f"licence {str(top.get('license') or '—').rsplit('/licenses/', 1)[-1]}" if top else "")
+                    + "; the licence rides every row — check a row's license before reuse"),
+            result=result,
+            evidence=[{"quote": f"{x.get('gbifID')}: {x.get('scientificName')} — {x.get('basisOfRecord')}, "
+                                f"{x.get('country')}, {x.get('eventDate')}, licence "
+                                f"{str(x.get('license') or '—').rsplit('/licenses/', 1)[-1]}",
+                       "url": f"https://www.gbif.org/occurrence/{x.get('gbifID')}"} for x in rows[:5]],
+            provider_id="gbif", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def gbif_species_search(self, q=None, rank=None, status=None, higher_taxon_key=None,
+                            dataset_key=esg.gbif.BACKBONE, *, limit=50, offset=0,
+                            execution=None, no_cache=None):
+        """esg gbif_species_search: name search over GBIF checklists — the Backbone Taxonomy by
+        default (de-duplicated reference taxonomy, CC BY 4.0)."""
+        self._esg_only("gbif_species_search")
+        r = esg.gbif.species_raw(q, rank, status, higher_taxon_key, dataset_key,
+                                 limit=limit, offset=offset, cache=self._c._cache,
+                                 no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        return self._flat_env(
+            tool="gbif_species_search",
+            input={"q": q, "rank": rank, "status": status, "higher_taxon_key": higher_taxon_key,
+                   "dataset_key": dataset_key, "limit": limit, "offset": offset},
+            reason=(f"GBIF names ({q or 'no text filter'}; {result['dataset_scope']}): {result['total']} match "
+                    f"({result['count']} on this page)"
+                    + (f"; e.g. {top.get('scientificName')} — {top.get('rank')}, {top.get('kingdom')}, "
+                       f"status {top.get('taxonomicStatus') or top.get('status')}, taxonKey {top.get('key')}"
+                       f" (backbone nubKey {top.get('nubKey') or '—'})" if top else
+                       " — zero matches (a legal empty for the name fragment)")
+                    + "; take the taxonKey into gbif_occurrence_search"),
+            result=result,
+            evidence=[{"quote": f"{x.get('scientificName')} — {x.get('rank')}, {x.get('kingdom')} "
+                                f"(taxonKey {x.get('key')})",
+                       "url": f"https://www.gbif.org/species/{x.get('key')}"} for x in rows[:5]],
+            provider_id="gbif", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
         )
 
@@ -586,6 +861,123 @@ class EsgFaces:
                       {"quote": f"licenseURL {result.get('licenseURL') or '—'} (NLOD 2.0 + CC BY 4.0, credit MET Norway)",
                        "url": "https://api.met.no/doc/License"}],
             provider_id="met_no", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def us_nws_alert_counts(self, *, execution=None, no_cache=None):
+        """esg us_nws_alert_counts: the NWS active-alert count summary (total, land/marine,
+        by marine region and by state/marine area; zero params)."""
+        self._esg_only("us_nws_alert_counts")
+        r = esg.us_nws.alert_counts_raw(cache=self._c._cache,
+                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        areas = result.get("areas") or {}
+        top = sorted(((v, k) for k, v in areas.items() if isinstance(v, int)), reverse=True)[:3]
+        return self._flat_env(
+            tool="us_nws_alert_counts", input={},
+            reason=(f"NWS active alerts: {result['total']} total = {result['land']} land + {result['marine']} marine; "
+                    f"busiest areas " + ", ".join(f"{k} {v}" for v, k in top)
+                    + "; US Government public domain (NOAA/NWS); shipped under the human-use-API exception law"),
+            result=result,
+            evidence=[{"quote": f"total {result['total']} = land {result['land']} + marine {result['marine']}",
+                       "url": "https://api.weather.gov/alerts/active/count"}],
+            provider_id="us_nws", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": {}},
+        )
+
+    def us_nws_alerts(self, status=None, area=None, region=None, zone=None, event=None, severity=None,
+                      urgency=None, certainty=None, params=None, *, limit=50, offset=0,
+                      execution=None, no_cache=None):
+        """esg us_nws_alerts: the NWS active watch/warning/advisory feed (one page; filters
+        ride upstream and are self-validating; --limit/--offset are local slices)."""
+        self._esg_only("us_nws_alerts")
+        r = esg.us_nws.alerts_raw(status, area, region, zone, event, severity, urgency, certainty, params,
+                                  limit=limit, offset=offset, cache=self._c._cache,
+                                  no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        tp = (top or {}).get("properties") or {}
+        flt = ", ".join(f"{k}={v}" for k, v in result["params"].items()) or "no filter"
+        sev = result.get("severity_counts") or {}
+        return self._flat_env(
+            tool="us_nws_alerts",
+            input={"status": status, "area": area, "region": region, "zone": zone, "event": event,
+                   "severity": severity, "urgency": urgency, "certainty": certainty, "params": params,
+                   "limit": limit, "offset": offset},
+            reason=(f"NWS active alerts ({flt}): {result['total']} in the feed (severity "
+                    + ", ".join(f"{k} {v}" for k, v in sev.items()) + f"; slice {result['count']})"
+                    + (f"; e.g. {tp.get('event')} [{tp.get('severity')}] — {tp.get('areaDesc')} "
+                       f"({tp.get('senderName') or tp.get('sender')}); {tp.get('headline')}" if tp else
+                       " — zero alerts match (a legal empty: no active alert for that filter)")
+                    + ("; NOTE pagination.next is set — the page is full, more alerts follow"
+                       if result.get("pagination") else "")
+                    + "; US Government public domain (NOAA/NWS) — do not claim as yours, do not imply endorsement"),
+            result=result,
+            evidence=[{"quote": f"{(x.get('properties') or {}).get('event')} "
+                                f"[{(x.get('properties') or {}).get('severity')}] "
+                                f"{(x.get('properties') or {}).get('areaDesc')}: "
+                                f"{(x.get('properties') or {}).get('headline')}",
+                       "url": (x.get("properties") or {}).get("@id") or "https://api.weather.gov/alerts/active"}
+                      for x in rows[:5]],
+            provider_id="us_nws", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": result["params"]},
+        )
+
+    def us_nws_forecast(self, lat, lon, units=None, *, execution=None, no_cache=None):
+        """esg us_nws_forecast: the NWS point forecast — lat/lon -> NWS grid -> forecast periods
+        (the two-call chain; units is the upstream's own us/si switch)."""
+        self._esg_only("us_nws_forecast")
+        r = esg.us_nws.forecast_raw(lat, lon, units, cache=self._c._cache,
+                                    no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        g = result["grid"]
+        periods = result.get("periods") or []
+        p0 = (periods or [None])[0]
+        return self._flat_env(
+            tool="us_nws_forecast",
+            input={"lat": lat, "lon": lon, "units": units},
+            reason=(f"NWS forecast for {g['point']} — grid {g['wfo']} {g['gridX']},{g['gridY']} "
+                    f"(radar {g['radar']}; {g['city'] or '—'}, {g['state'] or '—'}; {g['timezone'] or '—'}): "
+                    f"{len(periods)} periods, units {result.get('units_label') or '—'}, updated "
+                    f"{result.get('updated') or '—'}"
+                    + (f"; first {p0.get('name')}: {p0.get('temperature')}°{p0.get('temperatureUnit')}, "
+                       f"{p0.get('shortForecast')}" if p0 else "")
+                    + "; US Government public domain (NOAA/NWS)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('name')}: {x.get('temperature')}°{x.get('temperatureUnit')}, "
+                                f"{x.get('windSpeed')} {x.get('windDirection')} — {x.get('shortForecast')}",
+                       "url": f"https://api.weather.gov/gridpoints/{g['wfo']}/{g['gridX']},{g['gridY']}/forecast"}
+                      for x in periods[:3]],
+            provider_id="us_nws", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": result["params"]},
+        )
+
+    def us_nws_station_observation(self, station, *, execution=None, no_cache=None):
+        """esg us_nws_station_observation: the latest observation at one NWS station (properties
+        verbatim + readings/units/quality-control flattening)."""
+        self._esg_only("us_nws_station_observation")
+        r = esg.us_nws.station_observation_raw(station, cache=self._c._cache,
+                                               no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rd, un = result.get("readings") or {}, result.get("units") or {}
+        def _r(k):
+            return "—" if rd.get(k) is None else f"{rd[k]} {un.get(k, '')}".strip()
+        return self._flat_env(
+            tool="us_nws_station_observation",
+            input={"station": station},
+            reason=(f"NWS latest observation {result['station']} ({result['station_name'] or '—'}) at "
+                    f"{result['timestamp'] or '—'}: {result['text_description'] or '—'}; temperature {_r('temperature')}, "
+                    f"dewpoint {_r('dewpoint')}, wind {_r('windSpeed')} from {_r('windDirection')}, "
+                    f"humidity {_r('relativeHumidity')}"
+                    + f"; {len(rd)} readings flattened (unit codes are the upstream's wmoUnit codes)"
+                      "; US Government public domain (NOAA/NWS)"),
+            result=result,
+            evidence=[{"quote": f"{result['timestamp']}: {result['text_description']} — "
+                                f"temperature {_r('temperature')}, dewpoint {_r('dewpoint')}, "
+                                f"wind {_r('windSpeed')}",
+                       "url": f"https://api.weather.gov/stations/{result['station']}/observations/latest"}],
+            provider_id="us_nws", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
         )
 
