@@ -190,6 +190,22 @@ def register(v, g):
     f_es.add_argument("--limit", type=int, default=20, help="Rows per page (upstream param: limit; 5 and 20 observed honored live)")
     f_es.add_argument("--offset", type=int, default=0, help="Row offset (upstream param: offset; >=0)")
 
+    # —— 0.3.108 E42 Eurostat catalogue pair (dictionary slots: eurostat_dataflow <
+    # eurostat_dataflows < eurostat_table — the SDMX 2.1 structure lane beside the JSON-stat
+    # lane the table face rides; jurisdiction EU) ——
+    f_eu1 = v.add_parser("eurostat_dataflow", parents=[g()],
+                         help="Eurostat dataflow metadata card — names, DOI, update stamps, ESMS links",
+                         description="Eurostat dataflow metadata card (realtime, local execution; the SDMX 2.1 structure lane /dataflow/ESTAT/{dataflow}/latest?references=none — 4.5KB for demo_pjan; THE LANE LAW: the structure metadata lives under /eurostat/api/dissemination/sdmx/2.1/ beside the JSON-stat lane the table face rides; THE ACCEPT LAW: the lane switches formatters on Accept — under a plain application/json it answers 400 ERR_NO_LANGUAGE, so the call carries the SDMX-ML Accept; the card carries the names in en/fr/de, the descriptions, the data structure reference, the DOI, the observation count, the overall period span, the update stamps and the ESMS metadata links; an unknown code answers 404 (ERR_NOT_FOUND_4) and is reported as not-found; the code is matched case-insensitively upstream and the card echoes the canonical id)")
+    f_eu1.add_argument("--dataflow", required=True,
+                       help="Eurostat dataflow code — the table code of eurostat_table (e.g. demo_pjan, tec00001, nama_10_a64)")
+
+    f_eu2 = v.add_parser("eurostat_dataflows", parents=[g()],
+                         help="Eurostat dataflow catalogue — every series family, one payload, local keyword scan",
+                         description="Eurostat dataflow catalogue (realtime, local execution; the SDMX 2.1 structure lane /dataflow/ESTAT/all/latest?detail=allstubs — 7.1MB SDMX-ML, 8201 dataflows on probe day; THE STUB LAW: detail=allstubs answers every dataflow as a stub (id / agencyID / version / isFinal / structureURL + the names) in one payload — the full-detail form is 39MB and is never formed; THE NO-LANG LAW: lang=EN answers 400 ERR_LANGUAGE on this lane — the JSON-stat language parameter is a wall here, so none is sent; THE ACCEPT LAW: the call carries the SDMX-ML Accept (a JSON accept answers 406); --search is a LOCAL case-insensitive substring over id + name — the upstream has no server-side filter on this route; --limit/--offset slice the fetched index locally; the data itself rides eurostat_table)")
+    f_eu2.add_argument("--search", default=None, help="Local keyword scan over id + name (case-insensitive substring, e.g. 'unemployment')")
+    f_eu2.add_argument("--limit", type=int, default=50, help="Local page size after the search filter (>=1, default 50)")
+    f_eu2.add_argument("--offset", type=int, default=0, help="Local page offset (>=0)")
+
     f4 = v.add_parser("eurostat_table", parents=[g()],
                       help="Eurostat table query — JSON-stat grid decoded to flat rows",
                       description="Eurostat table query (realtime, local execution; /data/{table}; geo / time / --dim k=v are the upstream dimension filters — SEVERAL values are REPEATED parameters (the '+' form is a 400 and the comma form silently yields zero cells); --since / --until are the upstream sinceTimePeriod / untilTimePeriod bounds; the JSON-stat grid is decoded into flat rows; a geo outside the table yields zero cells and no upstream error)")
@@ -235,6 +251,17 @@ def register(v, g):
     f7.add_argument("--frequency", default=None, help="Optional trailing key dimension (e.g. A)")
     f7.add_argument("--start", default=None, help="Period window start (upstream param: startPeriod)")
     f7.add_argument("--end", default=None, help="Period window end (upstream param: endPeriod)")
+
+    # —— 0.3.108 E42 (dictionary slot: oecd_sdmx_dataflows < oecd_sdmx_series — the catalogue
+    # the series face's --flow catalog form comes from; jurisdiction GLOBAL) ——
+    f_oecd0 = v.add_parser("oecd_sdmx_dataflows", parents=[g()],
+                           help="OECD SDMX dataflow catalogue — every series family, one payload, local agency / keyword filters",
+                           description="OECD SDMX dataflow catalogue (realtime, local execution; /public/rest/dataflow/all/all/latest?detail=allstubs — SDMX-JSON stubs, 1557 dataflows over 52 agencies on probe day; THE FIXED-WINDOW LAW: one fixed URL, and --agency / --search / --limit / --offset are all local filters over the fetched index; THE ACCEPT LAW: under a plain application/json this host answers SDMX-XML, so the call carries the SDMX-JSON structure Accept; THE TWO-BACKEND LAW: the upstream answers the route from two generators (schema 1.0.0 with isFinal, schema 2.0.0 with a NonFinalArtefact annotation) and both are read; each row's flow_ref is the catalog form oecd_sdmx_series --flow takes (agency,DSD@DF,version) and every OECD id is the DSD@DF spelling — the external references the catalogue lists beside them (ESTAT, IAEG-SDGs) carry plain ids and are catalogue entries only; the answer's agencies map lists the agency ids with their counts)")
+    f_oecd0.add_argument("--agency", default=None,
+                         help="Local exact filter on the issuing agency id (e.g. OECD.SDD.NAD, OECD.CTP.TPS — the agencies map of the answer lists them)")
+    f_oecd0.add_argument("--search", default=None, help="Local keyword scan over id + name (case-insensitive substring, e.g. 'employment')")
+    f_oecd0.add_argument("--limit", type=int, default=50, help="Local page size after the agency / search filters (>=1, default 50)")
+    f_oecd0.add_argument("--offset", type=int, default=0, help="Local page offset (>=0)")
 
     f8 = v.add_parser("oecd_sdmx_series", parents=[g()],
                       help="OECD SDMX series — SDMX generic-CSV channel",
@@ -380,6 +407,9 @@ FLAT = {
     # 0.3.95 E32 ESCO (slot: ecb_fx_rates < esco_search < eurostat_table)
     "esco_search": lambda a: {"text": a.text, "type": a.type, "language": a.language,
                                "limit": a.limit, "offset": a.offset},
+    # 0.3.108 E42 Eurostat catalogue pair (slot: eurostat_dataflow < eurostat_dataflows < eurostat_table)
+    "eurostat_dataflow": lambda a: {"dataflow": a.dataflow},
+    "eurostat_dataflows": lambda a: {"search": a.search, "limit": a.limit, "offset": a.offset},
     "eurostat_table": lambda a: {"table": a.table, "geo": a.geo, "time": a.time,
                                  "dims": a.dim, "since": a.since, "until": a.until,
                                  "lang": a.lang},
@@ -391,6 +421,9 @@ FLAT = {
     "imf_sdmx_series": lambda a: {"flow": a.flow, "country": a.country,
                                   "indicator": a.indicator, "frequency": a.frequency,
                                   "start": a.start, "end": a.end},
+    # 0.3.108 E42 (slot: oecd_sdmx_dataflows < oecd_sdmx_series)
+    "oecd_sdmx_dataflows": lambda a: {"agency": a.agency, "search": a.search,
+                                      "limit": a.limit, "offset": a.offset},
     "oecd_sdmx_series": lambda a: {"flow": a.flow, "key": a.key, "start": a.start, "end": a.end},
     "ons_datasets": lambda a: {"id": a.id, "search": a.search, "limit": a.limit, "offset": a.offset},
     "statcan_tables": lambda a: {"table": a.table, "rows": a.rows},
@@ -433,11 +466,16 @@ COUNTRY = {
     "elexon_bmrs_datasets": "GB",
     # 0.3.95 E32 ESCO (slot: ecb_fx_rates < esco_search < eurostat_table — EU jurisdiction)
     "esco_search": "EU",
+    # 0.3.108 E42 (slot: eurostat_dataflow < eurostat_dataflows < eurostat_table — EU jurisdiction)
+    "eurostat_dataflow": "EU",
+    "eurostat_dataflows": "EU",
     "eurostat_table": "EU",
     "fred_series": "US",
     "gdelt_lastupdate": "GLOBAL",
     "ilo_stat_indicator": "GLOBAL",
     "imf_sdmx_series": "GLOBAL",
+    # 0.3.108 E42 (slot: oecd_sdmx_dataflows < oecd_sdmx_series — GLOBAL jurisdiction)
+    "oecd_sdmx_dataflows": "GLOBAL",
     "oecd_sdmx_series": "GLOBAL",
     "ons_datasets": "GB",
     "statcan_tables": "CA",

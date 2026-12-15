@@ -7,6 +7,8 @@ would shadow another domain's face).
 from ..errors import SdkError
 
 
+import json  # the vulnrichment evidence quotes the SSVC options verbatim
+
 from .. import security  # domain-module path call (historical shape, kept for minimal disturbance)
 
 class SecurityFaces:
@@ -398,6 +400,199 @@ class SecurityFaces:
             evidence=evidence,
             provider_id="se_certse", metas=[r["_meta"]],
             query=self._local_query(result["params"], {}),
+        )
+
+    # ---------- 0.3.109 E43: the security queue-drain sextet ----------
+
+    def ca_cccs_alerts(self, *, serial=None, cccs_type=None, state=None, q=None, full=False,
+                       limit=50, offset=0, execution=None, no_cache=None):
+        """security ca_cccs_alerts: the Canadian Cyber Centre archive (the /api/cccs/threats
+        endpoint the site's own Angular TransferState names — 6,623 records in one payload,
+        back to 2016); every filter local; the body carries the English advisory then the
+        French one and the derived text stops at the upstream's END ADVISORY -English- seam;
+        canada.ca terms: non-commercial reproduction with attribution, commercial needs
+        written permission (carried as a licence note, no key)."""
+        self._security_only("ca_cccs_alerts")
+        r = security.cccs.alerts_raw(serial, cccs_type, state, q, full=full, limit=limit,
+                                     offset=offset, cache=self._c._cache,
+                                     no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        flt = ", ".join(f"{k}={v}" for k, v in result["params"].items()) or "no filter"
+        reason = (f"Cyber Centre alerts & advisories ({flt}): {result['total']} of the "
+                  f"{result['catalogue_count']} records match ({result['count']} on this slice)"
+                  + (f"; e.g. {top['serial_number']} — {top['title'][:90]} ({top['type']}, "
+                     f"{top['date_modified']})" if top else " — zero matches")
+                  + ("; rows carry the English text and markup" if full else
+                     "; rows carry the lead of the English advisory only — --full adds the text and markup")
+                  + "; the Canada.ca terms permit non-commercial reproduction with attribution")
+        return self._flat_env(
+            tool="ca_cccs_alerts",
+            input={"serial": serial, "type": cccs_type, "state": state, "q": q, "full": bool(full),
+                   "limit": int(limit), "offset": int(offset)},
+            reason=reason, result=result,
+            evidence=[{"quote": f"{x['serial_number']} — {str(x['title'])[:140]} "
+                                f"({x['type']}, {x['date_modified']})",
+                       "url": x["url"]} for x in rows[:5]],
+            provider_id="cccs", metas=[r["_meta"]],
+            query=self._local_query(result["params"], {}),
+        )
+
+    def certeu_advisories(self, *, q=None, cve=None, since=None, full=False, limit=50, offset=0,
+                          execution=None, no_cache=None):
+        """security certeu_advisories: the CERT-EU advisory RSS window (10 items live
+        2026-12-14; THE RSS-IS-THE-LANE LAW — the host's pages answer 502 to this egress while
+        the feed answers 200); the filters are local post-filters; no licence statement is
+        readable from this egress."""
+        self._security_only("certeu_advisories")
+        r = security.cert_eu.feed_raw(q=q, cve=cve, since=since, full=full, limit=limit,
+                                      offset=offset, cache=self._c._cache,
+                                      no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        reason, evidence = self._feed_readout(
+            result, f"{result['feed_title'] or 'CERT-EU advisories'}", full,
+            lead="CERT-EU", tail="; the feed text is English; no licence statement is readable from this egress")
+        return self._flat_env(
+            tool="certeu_advisories",
+            input={"q": q, "cve": cve, "since": since, "full": bool(full),
+                   "limit": int(limit), "offset": int(offset)},
+            reason=reason, result=result, evidence=evidence,
+            provider_id="cert_eu", metas=[r["_meta"]],
+            query=self._local_query(result["params"], {}),
+        )
+
+    def ch_bacs_warnungen(self, *, lang="de", slug=None, q=None, full=False, limit=50, offset=0,
+                          execution=None, no_cache=None):
+        """security ch_bacs_warnungen: the Swiss NCSC warnings on the BACS host (the default
+        lane is the language sitemap's warnung-* index; --slug fetches one SSR page into a
+        card); the NCSC->BACS migration law; no reuse licence is stated on the site."""
+        self._security_only("ch_bacs_warnungen")
+        r = security.bacs.warnungen_raw(lang, slug, q, full=full, limit=limit, offset=offset,
+                                        cache=self._c._cache,
+                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        if slug:
+            card = result["page"]
+            reason = (f"BACS warning {result['slug']} — {card['title']}"
+                      + (f" ({card['published']})" if card.get("published") else "")
+                      + (f", {len(card.get('sections') or [])} sections" if card.get("sections") else "")
+                      + ("; rows carry the main-region text and markup" if full
+                         else "; the card carries the lead — --full adds the text and markup")
+                      + "; no reuse licence is stated on the site")
+            evidence = [{"quote": f"{card['title']}", "url": f"https://www.bacs.admin.ch/{lang}/{result['slug']}"}]
+            return self._flat_env(
+                tool="ch_bacs_warnungen",
+                input={"lang": lang, "slug": slug, "full": bool(full)},
+                reason=reason, result=result, evidence=evidence,
+                provider_id="bacs", metas=[r["_meta"]],
+                query={"source": "raw", "upstream": {}},
+            )
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        flt = ", ".join(f"{k}={v}" for k, v in result["params"].items()) or "no filter"
+        reason = (f"BACS warnings index, {lang} sitemap ({flt}): {result['total']} of the "
+                  f"{result['catalogue_count']} warnung pages match ({result['count']} on this slice)"
+                  + (f"; e.g. {top['slug']}" if top else " — zero matches")
+                  + "; --slug fetches one page into a card")
+        return self._flat_env(
+            tool="ch_bacs_warnungen",
+            input={"lang": lang, "slug": slug, "q": q, "full": bool(full),
+                   "limit": int(limit), "offset": int(offset)},
+            reason=reason, result=result,
+            evidence=[{"quote": x["slug"], "url": x["url"]} for x in rows[:5]],
+            provider_id="bacs", metas=[r["_meta"]],
+            query=self._local_query({k: v for k, v in result["params"].items() if k != "lang"},
+                                    {"lang": lang}),
+        )
+
+    def cisa_vulnrichment(self, *, cve=None, execution=None, no_cache=None):
+        """security cisa_vulnrichment: one CISA ADP Vulnrichment record through the repo
+        contents API (THE BUCKET LAW: vpath = {year}/{serial[0]}xxx/{CVE}.json assembled
+        locally, one call); a 404 (no ADP enrichment for the id) is reported as not-found;
+        CC0."""
+        self._security_only("cisa_vulnrichment")
+        r = security.github.vulnrichment_raw(cve, cache=self._c._cache,
+                                             no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        card = result["record"]
+        ssvc = card.get("ssvc") or {}
+        opts = ", ".join(f"{list(o.keys())[0]}={list(o.values())[0]}"
+                         for o in (ssvc.get("options") or [])[:3]) if ssvc else None
+        reason = (f"CISA Vulnrichment {result['cve']} — {card['state'] or 'state unknown'}"
+                  + (f", SSVC {opts}" if opts else ", no SSVC decision in the record")
+                  + (f", {len(card['metrics'])} CVSS metric entr{'ies' if len(card['metrics']) != 1 else 'y'}"
+                     if card["metrics"] else "")
+                  + (f", timestamps {len(card['timestamps'])}" if card.get("timestamps") else "")
+                  + f" (vpath {r['params']['vpath']}); CC0")
+        return self._flat_env(
+            tool="cisa_vulnrichment",
+            input={"cve": result["cve"]},
+            reason=reason, result=result,
+            evidence=[{"quote": f"{card['cve_id']} — SSVC "
+                                f"{json.dumps(ssvc.get('options'))[:160] if ssvc else 'absent'}",
+                       "url": f"https://github.com/cisagov/vulnrichment/blob/develop/{r['params']['vpath']}"}],
+            provider_id="github", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": {"vpath": r["params"]["vpath"]}},
+        )
+
+    def fr_certfr_feed(self, *, q=None, cve=None, since=None, full=False, limit=50, offset=0,
+                       execution=None, no_cache=None):
+        """security fr_certfr_feed: the CERT-FR (ANSSI) advisory RSS window (40 items live
+        2026-12-14, French); the filters are local post-filters; the Etalab Licence Ouverte
+        per the site's mentions légales — free reuse with the source stated."""
+        self._security_only("fr_certfr_feed")
+        r = security.cert_fr.feed_raw(q=q, cve=cve, since=since, full=full, limit=limit,
+                                      offset=offset, cache=self._c._cache,
+                                      no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        reason, evidence = self._feed_readout(
+            result, f"{result['feed_title'] or 'CERT-FR'}", full,
+            lead="CERT-FR", tail="; the feed text is French; the Etalab Licence Ouverte applies "
+                                 "(free reuse with the source stated)")
+        return self._flat_env(
+            tool="fr_certfr_feed",
+            input={"q": q, "cve": cve, "since": since, "full": bool(full),
+                   "limit": int(limit), "offset": int(offset)},
+            reason=reason, result=result, evidence=evidence,
+            provider_id="cert_fr", metas=[r["_meta"]],
+            query=self._local_query(result["params"], {}),
+        )
+
+    def github_advisories(self, *, severity=None, adv_type=None, ecosystem=None, cve=None,
+                          affects=None, ghsa=None, per_page=30, page=1,
+                          execution=None, no_cache=None):
+        """security github_advisories: the GitHub Advisory Database (api.github.com — THE RATE
+        LAW: 60 anonymous requests/hour SHARED across the host; lookup-shaped). severity / type
+        / ecosystem / cve / affects are SERVER parameters; per_page + page are the server's own
+        paging; --ghsa switches to the card lane (THE CVE-404 LAW: the card takes GHSA ids
+        only). The database is CC-BY-4.0."""
+        self._security_only("github_advisories")
+        r = security.github.advisories_raw(severity=severity, adv_type=adv_type,
+                                           ecosystem=ecosystem, cve=cve, affects=affects,
+                                           ghsa=ghsa, per_page=per_page, page=page,
+                                           cache=self._c._cache,
+                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        flt = ", ".join(f"{k}={v}" for k, v in result["params"].items() if k not in ("per_page", "page")) \
+            or "no filter"
+        lane = f"card lane {r['params']['ghsa']}" if ghsa else f"list (page {result['paging']['page']})"
+        reason = (f"GitHub Advisory Database, {lane} ({flt}): {result['count']} rows"
+                  + (f"; e.g. {top['ghsa_id']} ({top['severity']}, {top['cve_id'] or 'no CVE'}) — "
+                     f"{str(top['summary'])[:90]}" if top else " — zero rows")
+                  + "; the anonymous budget is 60 requests/hour on this host — lookup-shaped"
+                  + "; the database is CC-BY-4.0")
+        return self._flat_env(
+            tool="github_advisories",
+            input={"severity": severity, "type": adv_type, "ecosystem": ecosystem, "cve": cve,
+                   "affects": affects, "ghsa": ghsa, "per_page": int(per_page), "page": int(page)},
+            reason=reason, result=result,
+            evidence=[{"quote": f"{x['ghsa_id']} ({x['severity']}) — {str(x['summary'])[:140]}",
+                       "url": x["url"]} for x in rows[:5]],
+            provider_id="github", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": result["params"]},
         )
 
     @staticmethod

@@ -142,6 +142,61 @@ def register(v, g):
     f_fi5.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50)")
     f_fi5.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
 
+    f_nl0 = v.add_parser("nl_ndw_emission_zones", parents=[g()],
+                         help="NDW emission-zone map — NL zero-emission and environmental zones",
+                         description="The Dutch emission-zone map (realtime, local execution; one GeoJSON "
+                                     "FeatureCollection — 42 zones live 2026-12-11: zero-emission and "
+                                     "environmental zones with their gazette regulation ids (gmb-/stcrt-, plus "
+                                     "the honest geen/onbekend spellings), the county card, the EURO-class "
+                                     "exemptions, the validFrom/validTo window (PLANNED zones reach 2030) and "
+                                     "the Polygon/MultiPolygon geometry up to 43K characters a zone). Shipped "
+                                     "under the human-use-API exception law — data.ndw.nu's robots.txt "
+                                     "disallows all crawling, but the NDW documentation itself hands out this "
+                                     "endpoint verbatim and NDW open data is CC0 1.0 (the three-piece trail "
+                                     "rides the module and the registry row); the SDK calls the documented "
+                                     "endpoint only. The endpoint silently ignores query parameters, so "
+                                     "--q/--county/--status/--zone-type are LOCAL filters and --limit/--offset "
+                                     "a local slice; every call refetches (cache-control no-store)")
+    f_nl0.add_argument("--q", default=None, help="Local substring filter over identification + regulation id")
+    f_nl0.add_argument("--county", default=None,
+                       help="Local county filter — substring over gmCode / name / localName (e.g. almere or GM0034)")
+    f_nl0.add_argument("--status", default=None, choices=["DEFINITIVE", "PLANNED"],
+                       help="Zone status filter (the measured two-value vocabulary)")
+    f_nl0.add_argument("--zone-type", dest="zone_type", default=None,
+                       choices=["ZERO_EMISSION_ZONE", "ENVIRONMENTAL_ZONE"],
+                       help="Zone-type filter (the measured two-value vocabulary)")
+    f_nl0.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50)")
+    f_nl0.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
+
+    f_nl1 = v.add_parser("nl_ndw_fiets_gis", parents=[g()],
+                         help="NDW Dexter bicycle-count GIS — every count location as a point",
+                         description="The Dexter bicycle-count GIS snapshot (realtime, local execution; one "
+                                     "GeoJSON FeatureCollection — 12,307 Point features / 5.4 MB live "
+                                     "2026-12-11: every bicycle count location with its street-segment name, "
+                                     "contractor, authority + authorityId, equipment type (Dutch: lus, "
+                                     "Drukknop, Koplus, telslang, radar, lidar ...), bearing, validity window "
+                                     "and the per-record licence category). THE IN-BAND LICENCE LAW: "
+                                     "licenseCategory rides every record (pddl/PDDL on nearly all rows, one "
+                                     "free-text value — not a closed set, --license-category is a "
+                                     "case-insensitive exact match) over the NDW domain CC0 1.0. The "
+                                     "OpenAPI spec declares BearerAuth, but this one documented path answers "
+                                     "keyless while the sibling explore/prefix/geo endpoints answer 401 — "
+                                     "the snapshot is taken as published, the gated query family is not "
+                                     "touched. The endpoint ignores query parameters: --q/--authority/"
+                                     "--location-type are LOCAL filters and --limit/--offset a local slice; "
+                                     "every call refetches (cache-control no-cache, no revalidation channel)")
+    f_nl1.add_argument("--q", default=None,
+                       help="Local substring filter over name / id / contractor / equipment type")
+    f_nl1.add_argument("--authority", default=None,
+                       help="Local authority filter — substring over authorityId or the authority name (e.g. PGL08)")
+    f_nl1.add_argument("--location-type", dest="location_type", default=None,
+                       choices=["PERMANENT", "PERIODIC"],
+                       help="Location-type filter (the measured two-value vocabulary)")
+    f_nl1.add_argument("--license-category", dest="license_category", default=None,
+                       help="Local exact licence-category filter, case-insensitive (pddl / PDDL / Open teldata fiets)")
+    f_nl1.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50)")
+    f_nl1.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
+
     f_nl = v.add_parser("nl_ndw_opendata_index", parents=[g()],
                         help="NDW open-data file index (opendata.ndw.nu; keyless)",
                         description="The Dutch national road-traffic data warehouse's open-data file "
@@ -308,6 +363,12 @@ FLAT = {
     "fi_digitraffic_rail_locations": lambda a: {"limit": a.limit, "offset": a.offset},
     "fi_digitraffic_road_weather": lambda a: {"limit": a.limit, "offset": a.offset},
     "fi_digitraffic_roadworks": lambda a: {"limit": a.limit, "offset": a.offset},
+    "nl_ndw_emission_zones": lambda a: {"q": a.q, "county": a.county, "status": a.status,
+                                        "zone_type": a.zone_type, "limit": a.limit, "offset": a.offset},
+    "nl_ndw_fiets_gis": lambda a: {"q": a.q, "authority": a.authority,
+                                   "location_type": a.location_type,
+                                   "license_category": a.license_category, "limit": a.limit,
+                                   "offset": a.offset},
     "nl_ndw_opendata_index": lambda a: {"limit": a.limit, "offset": a.offset},
     # esg 0.3.5 port-state emissions/supervision axis (thetis_mrv + paris_mou; upstream param names mirrored)
     "paris_mou_bans": lambda a: {},        # upstream zero params (bans list in one shot)
@@ -347,6 +408,8 @@ COUNTRY = {
     "fi_digitraffic_rail_locations": "FI",
     "fi_digitraffic_road_weather": "FI",
     "fi_digitraffic_roadworks": "FI",
+    "nl_ndw_emission_zones": "NL",
+    "nl_ndw_fiets_gis": "NL",
     "nl_ndw_opendata_index": "NL",
     "paris_mou_bans": "GLOBAL",
     "paris_mou_detentions": "GLOBAL",

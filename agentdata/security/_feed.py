@@ -156,6 +156,57 @@ def parse_atom(xml_text):
             "entries": entries}
 
 
+def parse_rss(xml_text):
+    """RSS 2.0 channel -> the same envelope shape as parse_atom, so the feed faces reuse
+    select / span / project / cve_counts unchanged. Entries: {id (guid or link), title,
+    url (link), published (pubDate verbatim), updated (None — RSS has no per-item update stamp
+    in this family), author (dc:creator when present), summary_html (the escaped markup the
+    description carries, decoded once by the XML parser), summary_text, content_html (None),
+    content_text (None), categories, cve_ids}. Raises ValueError when the body is not an RSS
+    channel (an HTML shell, a soft error page)."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError as e:
+        raise ValueError(f"rss feed XML parse failed: {e}")
+    if _local(root.tag) != "rss":
+        raise ValueError(f"unexpected root element {_local(root.tag)!r} (expected an RSS channel)")
+    ch = _first(root, "channel")
+    if ch is None:
+        raise ValueError("rss document carries no channel element")
+    entries = []
+    for e in _children(ch, "item"):
+        desc = _first(e, "description")
+        desc_html = _html_of(desc)
+        title = _text(e, "title")
+        link = _text(e, "link") or _link(e)
+        guid = _text(e, "guid")
+        author = None
+        creator = _first(e, "creator")
+        if creator is not None:
+            author = (creator.text or "").strip() or None
+        haystack = " ".join(x for x in (title, desc_html) if x)
+        entries.append({
+            "id": guid or link,
+            "title": title,
+            "url": link,
+            "published": _text(e, "pubDate") or _text(e, "date"),
+            "updated": None,
+            "author": author,
+            "summary_html": desc_html,
+            "summary_text": html_to_text(desc_html) if desc_html else None,
+            "content_html": None,
+            "content_text": None,
+            "categories": sorted({c.text.strip() for c in _children(e, "category") if c.text}),
+            "cve_ids": sorted({m.upper() for m in _CVE_RE.findall(haystack or "")}),
+        })
+    return {"feed_id": _text(ch, "link"), "feed_title": _text(ch, "title"),
+            "feed_subtitle": _text(ch, "description"), "feed_updated": _text(ch, "pubDate")
+            or _text(ch, "lastBuildDate"),
+            "feed_lang": ch.get("{http://www.w3.org/XML/1998/namespace}lang"),
+            "feed_url": _link(ch, "self"), "rights": _text(ch, "copyright") or _text(ch, "rights"),
+            "entries": entries}
+
+
 def check_date(value, name, provider_id):
     """A since/until bound must start as a date (YYYY-MM-DD) or a full timestamp."""
     v = str(value or "").strip()

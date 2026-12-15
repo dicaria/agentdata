@@ -1,21 +1,21 @@
 {
- "sdk_version": "0.3.106",
+ "sdk_version": "0.3.109",
  "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider). License = the redistribution tier of the upstream data (free-with-attribution notes carry the required attribution line; a face without the key is not yet audited — see license-tier-audit booklet).",
  "counts": {
-  "faces": 442,
+  "faces": 453,
   "domains": 9,
   "by_domain": {
    "company": 197,
-   "economy": 28,
+   "economy": 31,
    "esg": 24,
    "healthcare": 38,
    "legal": 89,
    "procurement": 7,
    "research": 26,
-   "security": 11,
-   "transportation": 22
+   "security": 17,
+   "transportation": 24
   },
-  "license": 48
+  "license": 56
  },
  "faces": [
   {
@@ -1493,11 +1493,34 @@
    "summary": "ESCO occupations/skills taxonomy search (ec.europa.eu/esco/api; keyless)"
   },
   {
+   "face": "eurostat_dataflow",
+   "domain": "economy",
+   "provider": "eurostat",
+   "jurisdiction": "EU",
+   "summary": "Eurostat dataflow metadata card — names, DOI, update stamps, ESMS links",
+   "license": "free-with-attribution",
+   "license_note": "Eurostat copyright notice — free re-use of its data both for non-commercial and commercial purposes without payment or written licence provided the source is indicated as Eurostat and modifications to the data or text are stated clearly to the end user; exceptions: third-party material and logos are excluded, and for COMMERCIAL re-use data on countries outside the EU / EFTA / acceding and candidate countries plus named trade-data carve-outs (Liechtenstein and Switzerland as declaring countries from 1995 in HS / SITC / BEC / NSTR and national commodity classifications; Austria as the declaring country at Combined Nomenclature 8-digit detail) may not be reused",
+   "license_evidence": "ec.europa.eu/eurostat/web/main/about/policies/copyright 'Copyright notice and free re-use of data' verbatim 'Eurostat has a policy of encouraging free re-use of its data, both for non-commercial and commercial purposes. All statistical data, metadata, content of web pages or other dissemination tools, official publications and other documents published on its website, with the exceptions listed below, can be reused without any payment or written licence provided that: the source is indicated as Eurostat; when re-use involves modifications to the data or text, this must be stated clearly to the end user of the information.' (fetched 2026-12-14 via web reader — the direct urllib lane is redirected to the ECAS SSO login for this page; archived tmp/probe-economy-03108/eurostat_copyright_verbatim.txt); the page names the Commission legal notice as the basis of the policy (commission.europa.eu/legal-notice_en, fetched direct 2026-12-11, archived eu_legal_notice.body)"
+  },
+  {
+   "face": "eurostat_dataflows",
+   "domain": "economy",
+   "provider": "eurostat",
+   "jurisdiction": "EU",
+   "summary": "Eurostat dataflow catalogue — every series family, one payload, local keyword scan",
+   "license": "free-with-attribution",
+   "license_note": "Eurostat copyright notice — free re-use of its data both for non-commercial and commercial purposes without payment or written licence provided the source is indicated as Eurostat and modifications to the data or text are stated clearly to the end user; exceptions: third-party material and logos are excluded, and for COMMERCIAL re-use data on countries outside the EU / EFTA / acceding and candidate countries plus named trade-data carve-outs (Liechtenstein and Switzerland as declaring countries from 1995 in HS / SITC / BEC / NSTR and national commodity classifications; Austria as the declaring country at Combined Nomenclature 8-digit detail) may not be reused",
+   "license_evidence": "ec.europa.eu/eurostat/web/main/about/policies/copyright 'Copyright notice and free re-use of data' verbatim 'Eurostat has a policy of encouraging free re-use of its data, both for non-commercial and commercial purposes. All statistical data, metadata, content of web pages or other dissemination tools, official publications and other documents published on its website, with the exceptions listed below, can be reused without any payment or written licence provided that: the source is indicated as Eurostat; when re-use involves modifications to the data or text, this must be stated clearly to the end user of the information.' (fetched 2026-12-14 via web reader — the direct urllib lane is redirected to the ECAS SSO login for this page; archived tmp/probe-economy-03108/eurostat_copyright_verbatim.txt); the page names the Commission legal notice as the basis of the policy (commission.europa.eu/legal-notice_en, fetched direct 2026-12-11, archived eu_legal_notice.body) — the catalogue is Eurostat metadata (the ids, names, versions and structure URLs of its own dataflows)"
+  },
+  {
    "face": "eurostat_table",
    "domain": "economy",
    "provider": "eurostat",
    "jurisdiction": "EU",
-   "summary": "Eurostat table query — JSON-stat grid decoded to flat rows"
+   "summary": "Eurostat table query — JSON-stat grid decoded to flat rows",
+   "license": "free-with-attribution",
+   "license_note": "Eurostat copyright notice — free re-use of its data both for non-commercial and commercial purposes without payment or written licence provided the source is indicated as Eurostat and modifications to the data or text are stated clearly to the end user; exceptions: third-party material and logos are excluded, and for COMMERCIAL re-use data on countries outside the EU / EFTA / acceding and candidate countries plus named trade-data carve-outs (Liechtenstein and Switzerland as declaring countries from 1995 in HS / SITC / BEC / NSTR and national commodity classifications; Austria as the declaring country at Combined Nomenclature 8-digit detail) may not be reused",
+   "license_evidence": "ec.europa.eu/eurostat/web/main/about/policies/copyright 'Copyright notice and free re-use of data' verbatim 'Eurostat has a policy of encouraging free re-use of its data, both for non-commercial and commercial purposes. All statistical data, metadata, content of web pages or other dissemination tools, official publications and other documents published on its website, with the exceptions listed below, can be reused without any payment or written licence provided that: the source is indicated as Eurostat; when re-use involves modifications to the data or text, this must be stated clearly to the end user of the information.' (fetched 2026-12-14 via web reader — the direct urllib lane is redirected to the ECAS SSO login for this page; archived tmp/probe-economy-03108/eurostat_copyright_verbatim.txt); the page names the Commission legal notice as the basis of the policy (commission.europa.eu/legal-notice_en, fetched direct 2026-12-11, archived eu_legal_notice.body)"
   },
   {
    "face": "fred_series",
@@ -1526,6 +1549,13 @@
    "provider": "imf_sdmx",
    "jurisdiction": "GLOBAL",
    "summary": "IMF SDMX series — SDMX 2.1 generic-CSV channel"
+  },
+  {
+   "face": "oecd_sdmx_dataflows",
+   "domain": "economy",
+   "provider": "oecd_sdmx",
+   "jurisdiction": "GLOBAL",
+   "summary": "OECD SDMX dataflow catalogue — every series family, one payload, local agency / keyword filters"
   },
   {
    "face": "oecd_sdmx_series",
@@ -2980,6 +3010,29 @@
    "license_evidence": "raw.githubusercontent.com/mitre-attack/attack-stix-data/master/LICENSE.txt 200 verbatim (fetched 2026-12-08 tmp/probe-sec-0396/)"
   },
   {
+   "face": "ca_cccs_alerts",
+   "domain": "security",
+   "provider": "cccs",
+   "jurisdiction": "CA",
+   "summary": "Cyber Centre (Canada) alerts & advisories archive — 6,623 records, one payload",
+   "license_note": "readable but NON-COMMERCIAL — canada.ca transparency terms verbatim: 'you may reproduce the materials in whole or in part for non-commercial purposes, and in any format, without charge or further permission' under due-diligence / accuracy / source-indication conditions, while commercial reproduction requires prior written permission — the clause rides as a licence NOTE with NO licence key (the free-with-attribution key would overstate a non-commercial term)",
+   "license_evidence": "www.canada.ca/en/transparency/terms.html 'Non-commercial reproduction' section verbatim (35,433 B archived lic_canada_terms.body, 2026-12-14); the Cyber Centre site itself carries no terms statement"
+  },
+  {
+   "face": "certeu_advisories",
+   "domain": "security",
+   "provider": "cert_eu",
+   "jurisdiction": "EU",
+   "summary": "CERT-EU advisory feed — the interinstitutional EU CERT, local filters"
+  },
+  {
+   "face": "ch_bacs_warnungen",
+   "domain": "security",
+   "provider": "bacs",
+   "jurisdiction": "CH",
+   "summary": "BACS (Swiss NCSC) warnings — the sitemap index or one SSR page card"
+  },
+  {
    "face": "cisa_kev_catalog",
    "domain": "security",
    "provider": "cisa-kev",
@@ -2988,6 +3041,16 @@
    "license": "public-domain",
    "license_note": "US federal government work (CISA/DHS) — no copyright (17 U.S.C. §105)",
    "license_evidence": "known-declared with gap: cisa.gov HTML pages 403 to non-browser agents (Akamai) and the KEV feed carries no license field — US-gov doctrine (probed 2026-12-08 tmp/probe-sec-0396/)"
+  },
+  {
+   "face": "cisa_vulnrichment",
+   "domain": "security",
+   "provider": "github",
+   "jurisdiction": "US",
+   "summary": "CISA ADP Vulnrichment record — SSVC decisions, CVSS, exploited stamps",
+   "license": "cc0",
+   "license_note": "CISA Vulnrichment — CC0 1.0 Universal per the repo LICENSE (verbatim 'Creative Commons Legal Code | CC0 1.0 Universal'); a US-government work (CISA's ADP enrichment of public CVE records) released into the public-domain-equivalent",
+   "license_evidence": "github.com/cisagov/vulnrichment LICENSE (7,048 B, fetched live 2026-12-14 through the repo contents API, tmp/probe-security-03109/lic_repo_vulnrichment_LICENSE)"
   },
   {
    "face": "cve_records",
@@ -3018,6 +3081,26 @@
    "license": "free-with-attribution",
    "license_note": "ENISA open data — attribution to ENISA / © European Union expected",
    "license_evidence": "known-declared with gap: www.enisa.europa.eu robots Disallow:/ (legal page unfetchable, /legal-page 404) — EU open-data CC BY 4.0 baseline applied per booklet-762 §4.2 (probed 2026-12-08 tmp/probe-sec-0396/)"
+  },
+  {
+   "face": "fr_certfr_feed",
+   "domain": "security",
+   "provider": "cert_fr",
+   "jurisdiction": "FR",
+   "summary": "CERT-FR (ANSSI) advisory feed — French, local filters",
+   "license": "free-with-attribution",
+   "license_note": "Etalab Licence Ouverte (v2.0) — the ANSSI mentions légales state the CERT-FR contents are covered by the Licence Ouverte: reuse permitted with the source stated (the open-licence family); the feed text is French",
+   "license_evidence": "www.cert.ssi.gouv.fr/mentions-legales/ verbatim 'Sauf mention explicite contraire, les contenus présents sur le site internet du CERT-FR sont couverts par la <a 'https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf'>Licence Ouverte' (23,514 B archived lic_anssi_mentions.body, 2026-12-14)"
+  },
+  {
+   "face": "github_advisories",
+   "domain": "security",
+   "provider": "github",
+   "jurisdiction": "GLOBAL",
+   "summary": "GitHub Advisory Database — server filters, one call per query",
+   "license": "cc-by-4.0",
+   "license_note": "GitHub Advisory Database — CC-BY-4.0 per the advisory-database repo's LICENSE.md (verbatim 'Attribution 4.0 International'); the README adds 'The database is free and open source'",
+   "license_evidence": "github.com/github/advisory-database LICENSE.md (18,652 B, fetched live 2026-12-14 through the repo contents API, tmp/probe-security-03109/lic_repo_advisorydb_LICENSE.md) + the README head verbatim 'The database is free and open source'; the LICENSE.md line verbatim 'Attribution 4.0 International' (lic_repo_advisorydb_LICENSE.md)"
   },
   {
    "face": "nl_ncscnl_advisories_index",
@@ -3159,6 +3242,26 @@
    "license": "cc-by-4.0",
    "license_note": "Fintraffic Digitraffic open data — CC 4.0 BY",
    "license_evidence": "tie docs/terms page verbatim 'license CC 4.0 BY' (probe4 2026-12-09, tmp/probe-transport-03101/)"
+  },
+  {
+   "face": "nl_ndw_emission_zones",
+   "domain": "transportation",
+   "provider": "nl_ndw",
+   "jurisdiction": "NL",
+   "summary": "NDW emission-zone map — NL zero-emission and environmental zones",
+   "license": "cc0",
+   "license_note": "NDW open data — Creative Commons Zero (CC0 1.0) domain default ('Tenzij bij een specifieke dataset, API of ander dataproduct uitdrukkelijk anders is vermeld'); attribution not required",
+   "license_evidence": "THE HUMAN-USE-API EXCEPTION LAW, second in-code application (booklet-770 ruling; the first was us_nws, 0.3.105): data.ndw.nu/robots.txt is 'User-agent: * / Disallow: /' (26 B verbatim, tmp/probe-transport-03107/robots_data_ndw_nu.body, read BEFORE any call); the documented REST contract is published by the operator itself — docs.ndw.nu/data-uitwisseling/interface-beschrijvingen/emissiezones-api/ (122,452 B archived) carries data.ndw.nu/api/rest/static-road-data/emission-zones/v1/map verbatim; the licence is docs.ndw.nu/algemeen/data-gebruiksvoorwaarden/ verbatim 'wordt de door NDW als open data beschikbaar gestelde informatie aangeboden onder de Creative Commons Zero (CC0 1.0) licentie' (23 Oct 2026 version, re-fetched live 2026-12-11, tmp/probe-transport-03107/) The SDK calls the documented endpoint only — no web traversal."
+  },
+  {
+   "face": "nl_ndw_fiets_gis",
+   "domain": "transportation",
+   "provider": "nl_ndw",
+   "jurisdiction": "NL",
+   "summary": "NDW Dexter bicycle-count GIS — every count location as a point",
+   "license": "cc0",
+   "license_note": "NDW open data CC0 1.0 domain-wide AND the per-record licence rides in band (licenseCategory: pddl / PDDL on 12,306 of 12,307 rows live 2026-12-11, one free-text 'Open teldata fiets'; case varies upstream) — the same-domain two-layer law: both layers stated, read the row's category before reuse",
+   "license_evidence": "domain: docs.ndw.nu/algemeen/data-gebruiksvoorwaarden/ verbatim 'wordt de door NDW als open data beschikbaar gestelde informatie aangeboden onder de Creative Commons Zero (CC0 1.0) licentie' (23 Oct 2026 version, re-fetched live 2026-12-11, tmp/probe-transport-03107/); in-band: the licenseCategory field rides every feature of dexter.ndw.nu/api/gis/bicycle-data/complete/v1 (the OpenAPI spec bicycle-gis-spec.yml, 6,221 B public on docs.ndw.nu — the mkdocs Swagger iframe page embeds var url = '../bicycle-gis-spec.yml'); the spec declares BearerAuth while this documented path answers keyless 200 and the sibling explore/prefix/geo endpoints answer 401 (booklet 785 agrees) — the snapshot is taken as published, the gated query family untouched; dexter.ndw.nu/robots.txt answers the Angular app shell (29,511 B HTML, title 'NDW Dexter') = no robots file, no disallow — robots judged by the body, not the status"
   },
   {
    "face": "nl_ndw_opendata_index",

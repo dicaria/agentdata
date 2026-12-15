@@ -135,6 +135,74 @@ class EconomyFaces:
 
     # ---------- Eurostat (EU) ----------
 
+    def eurostat_dataflow(self, *, dataflow=None, execution=None, no_cache=None):
+        """economy eurostat_dataflow: one Eurostat dataflow's metadata card (the SDMX 2.1
+        structure lane /dataflow/ESTAT/{dataflow}/latest?references=none — the names in
+        en / fr / de, the descriptions, the data structure reference, the DOI, the observation
+        count, the overall period span, the update stamps and the ESMS metadata links; an
+        unknown code answers 404 and is reported as not-found)."""
+        self._economy_only("eurostat_dataflow")
+        r = economy.eurostat.dataflow_raw(dataflow, cache=self._c._cache,
+                                          no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        d = result["dataflow"]
+        span = ""
+        if d.get("period_oldest") or d.get("period_latest"):
+            span = f" {d.get('period_oldest') or '?'}–{d.get('period_latest') or '?'}"
+        evidence = [{"quote": f"{d['id']} = {d['name'] or '—'}",
+                     "url": f"https://ec.europa.eu/eurostat/databrowser/view/{d['id']}/default/table?lang=en"}]
+        if d.get("doi_url"):
+            evidence.append({"quote": f"DOI {d['doi']}", "url": d["doi_url"]})
+        if d.get("esms_html"):
+            evidence.append({"quote": "ESMS explanatory texts (metadata)", "url": d["esms_html"]})
+        return self._flat_env(
+            tool="eurostat_dataflow",
+            input={"dataflow": r["params"]["dataflow"]},
+            reason=(f"Eurostat dataflow {d['id']} — {d['name'] or '—'}"
+                    + (f" (DOI {d['doi']})" if d.get("doi") else "")
+                    + (f", {d['obs_count']:,} observations{span}" if d.get("obs_count") is not None else "")
+                    + f", data updated {d.get('data_updated') or '—'}"
+                    + f", structure updated {d.get('structure_updated') or '—'}"
+                    + (f", DSD {d['dsd']['id']} v{d['dsd']['version']}" if d.get("dsd", {}).get("id") else "")),
+            result=result,
+            evidence=evidence,
+            provider_id="eurostat", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def eurostat_dataflows(self, *, search=None, limit=50, offset=0, execution=None, no_cache=None):
+        """economy eurostat_dataflows: the Eurostat dataflow catalogue (the SDMX 2.1 structure
+        lane /dataflow/ESTAT/all/latest?detail=allstubs — every series family in one SDMX-ML
+        payload, 8,201 dataflows on probe day; THE NO-LANG LAW: lang=EN is a 400 on this lane,
+        so none is sent; THE ACCEPT LAW: the call carries the SDMX-ML Accept). search is a LOCAL
+        substring over id + name, limit / offset slice locally; the data itself rides
+        eurostat_table."""
+        self._economy_only("eurostat_dataflows")
+        r = economy.eurostat.dataflows_raw(search, limit=limit, offset=offset,
+                                           cache=self._c._cache,
+                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        local = {k: v for k, v in r["params"].items() if k in ("search",) and v}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="eurostat_dataflows",
+            input={"search": r["params"]["search"], "limit": r["params"]["limit"],
+                   "offset": r["params"]["offset"]},
+            reason=(f"Eurostat dataflow catalogue — {result['catalogue_count']:,} dataflows in the index"
+                    + (f", {result['total']} match '{r['params']['search']}'" if r["params"]["search"] else "")
+                    + f", showing {result['count']}"
+                    + (f" from offset {r['params']['offset']}" if r["params"]["offset"] else "")
+                    + (f"; top {top['id']} v{top['version']} — {top['name'][:110]}" if top and top["name"]
+                       else (f"; top {top['id']} v{top['version']}" if top else " — zero rows"))),
+            result=result,
+            evidence=[{"quote": f"{x['id']} (v{x['version']}) = {(x['name'] or '—')[:160]}", "url": x["url"]}
+                      for x in result["rows"][:5]],
+            provider_id="eurostat", metas=[r["_meta"]],
+            # THE FIXED-WINDOW LAW: nothing rides the wire — the local filters are named as assembled_from
+            query=({"source": "assembled", "assembled_from": local, "upstream": {}}
+                   if local else {"source": "raw", "upstream": {}}),
+        )
+
     def eurostat_table(self, *, table=None, geo=None, time=None, dims=None, since=None,
                        until=None, lang="EN", execution=None, no_cache=None):
         """economy eurostat_table: one Eurostat table through the filters you give
@@ -577,6 +645,43 @@ class EconomyFaces:
         )
 
     # ---------- OECD SDMX (global) ----------
+
+    def oecd_sdmx_dataflows(self, *, agency=None, search=None, limit=50, offset=0,
+                            execution=None, no_cache=None):
+        """economy oecd_sdmx_dataflows: the OECD SDMX dataflow catalogue
+        (/public/rest/dataflow/all/all/latest?detail=allstubs — every series family in one
+        SDMX-JSON payload, 1,557 dataflows over 52 agencies on probe day; THE FIXED-WINDOW LAW:
+        one fixed URL and agency / search / limit / offset are all local filters). Each row's
+        flow_ref is the catalog form oecd_sdmx_series --flow takes; the external references
+        the catalogue lists (ESTAT, IAEG-SDGs) carry plain ids and are catalogue entries only."""
+        self._economy_only("oecd_sdmx_dataflows")
+        r = economy.oecd_sdmx.dataflows_raw(agency, search, limit=limit, offset=offset,
+                                            cache=self._c._cache,
+                                            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        local = {k: v for k, v in r["params"].items() if k in ("agency", "search") and v}
+        top = (result["rows"] or [None])[0]
+        return self._flat_env(
+            tool="oecd_sdmx_dataflows",
+            input={"agency": r["params"]["agency"], "search": r["params"]["search"],
+                   "limit": r["params"]["limit"], "offset": r["params"]["offset"]},
+            reason=(f"OECD dataflow catalogue — {result['catalogue_count']:,} dataflows in the index over "
+                    f"{len(result['agencies'] or {})} agencies"
+                    + (f", agency {r['params']['agency']} ({result['agencies'].get(r['params']['agency'])} in the index)"
+                       if r["params"]["agency"] and result["agencies"].get(r["params"]["agency"]) else "")
+                    + (f", {result['total']} match '{r['params']['search']}'" if r["params"]["search"] else "")
+                    + f", showing {result['count']}"
+                    + (f" from offset {r['params']['offset']}" if r["params"]["offset"] else "")
+                    + (f"; top {top['id']} (v{top['version']}) — {top['name'][:110]}" if top and top["name"]
+                       else (f"; top {top['id']} (v{top['version']})" if top else " — zero rows"))),
+            result=result,
+            evidence=[{"quote": f"{x['id']} (v{x['version']}) = {(x['name'] or '—')[:160]}", "url": x["url"]}
+                      for x in result["rows"][:5]],
+            provider_id="oecd_sdmx", metas=[r["_meta"]],
+            # THE FIXED-WINDOW LAW: nothing rides the wire — the local filters are named as assembled_from
+            query=({"source": "assembled", "assembled_from": local, "upstream": {}}
+                   if local else {"source": "raw", "upstream": {}}),
+        )
 
     def oecd_sdmx_series(self, *, flow=None, key=None, start=None, end=None,
                          execution=None, no_cache=None):

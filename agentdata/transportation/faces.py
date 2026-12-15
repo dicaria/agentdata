@@ -252,6 +252,86 @@ class TransportationFaces:
             query={"source": "raw", "upstream": r["params"]},
         )
 
+    def nl_ndw_emission_zones(self, *, q=None, county=None, status=None, zone_type=None,
+                              limit=50, offset=0, execution=None, no_cache=None):
+        """transportation nl_ndw_emission_zones: the Dutch emission-zone map (one GeoJSON
+        FeatureCollection — 42 zones live 2026-12-11; every filter local; every call refetches,
+        cache-control no-store). THE HUMAN-USE-API EXCEPTION LAW, second application: the host
+        disallows all crawling, the NDW documentation itself hands out the endpoint verbatim,
+        NDW open data is CC0 1.0 — the three-piece trail rides the module and the registry row."""
+        self._transportation_only("nl_ndw_emission_zones")
+        r = transportation.nl_ndw.emission_zones_raw(q=q, county=county, status=status,
+                                                     zone_type=zone_type, limit=limit, offset=offset,
+                                                     cache=self._c._cache,
+                                                     no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        flt = ", ".join(f"{k}={v}" for k, v in result["params"].items()) or "no filter"
+        sc = result.get("status_counts") or {}
+        return self._flat_env(
+            tool="nl_ndw_emission_zones",
+            input={"q": q, "county": county, "status": status, "zone_type": zone_type,
+                   "limit": int(limit), "offset": int(offset)},
+            reason=(f"NDW emission zones ({flt}): {result['total']} of the {sum(sc.values())} zones in the "
+                    f"map match ({result['count']} on this slice; map status "
+                    + ", ".join(f"{k} {v}" for k, v in sc.items()) + ")"
+                    + (f"; e.g. {top['identification']} [{top['status']}] {top['county']['name']} — "
+                       f"{top['zone_type']}, regulation {top['regulation_id']}, valid from "
+                       f"{str(top['valid_from'])[:10]}" if top else
+                       " — zero matches (a legal empty: no zone carries that combination)")
+                    + "; shipped under the human-use-API exception law (robots full-block, the NDW docs "
+                      "publish the endpoint verbatim, CC0 1.0); every call refetches (no-store)"),
+            result=result,
+            evidence=[{"quote": f"{x['identification']} [{x['status']}] {x['county']['name']} — "
+                                f"{x['zone_type']}, regulation {x['regulation_id']}",
+                       "url": x["url_for_information"] or transportation.nl_ndw._EM_ZONES_URL}
+                      for x in rows[:5]],
+            provider_id="nl_ndw", metas=[r["_meta"]],
+            query=({"source": "assembled", "assembled_from": dict(result["params"]), "upstream": {}}
+                   if result["params"] else {"source": "raw", "upstream": {}}),
+        )
+
+    def nl_ndw_fiets_gis(self, *, q=None, authority=None, location_type=None, license_category=None,
+                         limit=50, offset=0, execution=None, no_cache=None):
+        """transportation nl_ndw_fiets_gis: the Dexter bicycle-count GIS snapshot (one GeoJSON
+        FeatureCollection — 12,307 Point features / 5.4 MB live 2026-12-11; every filter local;
+        every call refetches — no-cache with no revalidation channel). THE IN-BAND LICENCE LAW:
+        licenseCategory rides every record over the NDW domain CC0 1.0."""
+        self._transportation_only("nl_ndw_fiets_gis")
+        r = transportation.nl_ndw.fiets_gis_raw(q=q, authority=authority, location_type=location_type,
+                                                license_category=license_category, limit=limit,
+                                                offset=offset, cache=self._c._cache,
+                                                no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        flt = ", ".join(f"{k}={v}" for k, v in result["params"].items()) or "no filter"
+        lt = result.get("location_type_counts") or {}
+        lic = result.get("license_category_counts") or {}
+        return self._flat_env(
+            tool="nl_ndw_fiets_gis",
+            input={"q": q, "authority": authority, "location_type": location_type,
+                   "license_category": license_category, "limit": int(limit), "offset": int(offset)},
+            reason=(f"NDW Dexter bicycle-count GIS ({flt}): {result['total']} of the {sum(lt.values())} count "
+                    f"locations match ({result['count']} on this slice; "
+                    + ", ".join(f"{k} {v}" for k, v in lt.items())
+                    + f"; {result.get('authority_count')} authorities)"
+                    + (f"; e.g. {top['id']} — {top['name']} ({top['authority']}, {top['equipment_type']})"
+                       if top else " — zero matches (a legal empty: nothing carries that combination)")
+                    + "; per-record licence in band (licenseCategory: "
+                    + ", ".join(f"{k} {v}" for k, v in sorted(lic.items(), key=lambda kv: -kv[1]))
+                    + ") over NDW CC0 1.0; every call refetches (no-cache, no revalidation channel)"),
+            result=result,
+            evidence=[{"quote": f"{x['id']} — {x['name']} ({x['authority']}, {x['equipment_type']}, "
+                                f"licence {x['license_category']})",
+                       "url": transportation.nl_ndw._FIETS_DOCS_URL}
+                      for x in rows[:5]],
+            provider_id="nl_ndw", metas=[r["_meta"]],
+            query=({"source": "assembled", "assembled_from": dict(result["params"]), "upstream": {}}
+                   if result["params"] else {"source": "raw", "upstream": {}}),
+        )
+
     def tfl_line_routes(self, modes="tube", *, execution=None, no_cache=None):
         """transportation tfl_line_routes: TfL line route sections per mode (/Line/Mode/{modes}/Route
         — Line objects with routeSections[] MatchedRoute chains; closed 18-value mode vocabulary

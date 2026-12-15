@@ -35,6 +35,73 @@ def register(v, g):
     f1.add_argument("--limit", type=int, default=50,
                     help="Rows to return (default 50; v20.1 enterprise core = 2,230 objects — raise --limit to walk)")
 
+    # —— 0.3.109 E43 security 续位补齐（册 776 + 779 + 768 在队清队；re-probed live 2026-12-14,
+    # tmp/probe-security-03109/）—— six faces in dictionary order: ca_cccs_alerts < certeu_advisories <
+    # ch_bacs_warnungen < cisa_vulnrichment < fr_certfr_feed < github_advisories ——
+    f_cc = v.add_parser("ca_cccs_alerts", parents=[g()],
+                        help="Cyber Centre (Canada) alerts & advisories archive — 6,623 records, one payload",
+                        description="The Canadian Centre for Cyber Security alerts & advisories archive "
+                                    "(realtime, local execution; /api/cccs/threats/v1/get — the endpoint the "
+                                    "site's own Angular TransferState names, keyless 18.7MB JSON, 6,623 records "
+                                    "back to 2016; THE STRINGIFIED-NULL LAW: missing fields arrive as the "
+                                    "string \"None\" and are normalised to null; type is the operator taxonomy "
+                                    "label (Advisory | Alert | Control system advisory — the id map baked from "
+                                    "/api/cccs/taxonomy/v1/get); --serial is a LOCAL exact id match (e.g. "
+                                    "AV23-413, AL26-031, TA16-091A), --type / --state / --q are LOCAL filters "
+                                    "and --limit/--offset a local slice; the body carries the English advisory "
+                                    "then the French one — the derived text stops at the upstream's own END "
+                                    "ADVISORY -English- seam; rows carry the lead (excerpt), --full adds the "
+                                    "English text and markup; canada.ca terms: non-commercial reproduction "
+                                    "permitted with attribution — commercial needs written permission")
+    f_cc.add_argument("--serial", default=None, help="Local exact record id (e.g. AV23-413, AL26-031, TA16-091A)")
+    f_cc.add_argument("--type", default=None,
+                      help="Local taxonomy-label filter (Advisory | Alert | Control system advisory)")
+    f_cc.add_argument("--state", default=None, help="Local moderation-state filter (published | archived)")
+    f_cc.add_argument("--q", default=None, help="Local substring over serial + title + excerpt")
+    f_cc.add_argument("--full", action="store_true",
+                      help="Add the English advisory text and the verbatim markup to every row")
+    f_cc.add_argument("--limit", type=int, default=50, help="Rows to return (default 50, cap 500; a local slice)")
+    f_cc.add_argument("--offset", type=int, default=0, help="Local slice offset")
+
+    f_ce = v.add_parser("certeu_advisories", parents=[g()],
+                        help="CERT-EU advisory feed — the interinstitutional EU CERT, local filters",
+                        description="CERT-EU advisory feed (realtime, local execution; "
+                                    "/publications/security-advisories-rss — an RSS 2.0 channel, 10 items live "
+                                    "2026-12-14, newest first, advisories numbered 2026-0xx in the titles; THE "
+                                    "RSS-IS-THE-LANE LAW: the host's HTML pages answer 502 to this egress on "
+                                    "every path tried while the RSS answers 200 — no page-scraping face is "
+                                    "formed; --q/--cve/--since are local post-filters over the window and the "
+                                    "feed takes no query parameters; rows carry the lead (excerpt) and --full "
+                                    "adds the whole teaser text and markup; cve_ids is a derived scan; no "
+                                    "licence statement is readable from this egress — no licence key")
+    f_ce.add_argument("--q", default=None, help="Local substring filter over title + text")
+    f_ce.add_argument("--cve", default=None, help="Local exact CVE-id filter (e.g. CVE-2026-145717)")
+    f_ce.add_argument("--since", default=None, help="Local lower bound on published (YYYY-MM-DD)")
+    f_ce.add_argument("--full", action="store_true",
+                      help="Add the whole teaser text and the verbatim markup to every row")
+    f_ce.add_argument("--limit", type=int, default=50, help="Rows to return (default 50; a local slice)")
+    f_ce.add_argument("--offset", type=int, default=0, help="Local slice offset")
+
+    f_ba = v.add_parser("ch_bacs_warnungen", parents=[g()],
+                        help="BACS (Swiss NCSC) warnings — the sitemap index or one SSR page card",
+                        description="The Swiss NCSC warnings service (realtime, local execution; the NCSC->BACS "
+                                    "migration law: ncsc.admin.ch is a Nuxt SPA whose sitemap points at "
+                                    "www.bacs.admin.ch — the face rides the new host only; THE SITEMAP-IS-INDEX "
+                                    "LAW: the default lane parses sitemap/<lang>.xml and lists the warnung-* "
+                                    "pages (38 de / 7 en live 2026-12-14 — the non-German sites are partial); "
+                                    "--slug switches to the detail lane and fetches one SSR page into a card "
+                                    "(title / published / description / sections / lead; --full adds the "
+                                    "main-region text and markup); q is a LOCAL slug substring; the pages are "
+                                    "German (de default); no reuse licence is stated on the site — no licence "
+                                    "key")
+    f_ba.add_argument("--lang", default="de", help="Language sitemap (de | en | fr | it; default de — the partial ones)")
+    f_ba.add_argument("--slug", default=None,
+                      help="One warning page's slug from the index (e.g. warnung-java-2-de) — switches to the detail lane")
+    f_ba.add_argument("--q", default=None, help="Local substring over the slug (index lane)")
+    f_ba.add_argument("--full", action="store_true", help="Detail lane: add the main-region text and markup")
+    f_ba.add_argument("--limit", type=int, default=50, help="Index rows to return (default 50; a local slice)")
+    f_ba.add_argument("--offset", type=int, default=0, help="Local slice offset")
+
     f2 = v.add_parser("cisa_kev_catalog", parents=[g()],
                       help="CISA Known Exploited Vulnerabilities catalog — static feed ~1.8MB",
                       description="CISA Known Exploited Vulnerabilities catalog (realtime, local execution; static feed ~1.8MB; --cve and --ransomware are local post-filters, upstream stays empty-param pure; catalog updates weekly, catalogVersion echoed in reason)")
@@ -42,6 +109,21 @@ def register(v, g):
     f2.add_argument("--ransomware", action="store_true",
                     help="Only entries with known ransomware campaign use (local filter)")
     f2.add_argument("--limit", type=int, default=50, help="Rows to return (default 50; full catalog ~1,756 rows — page instead of dumping)")
+
+    f_cv = v.add_parser("cisa_vulnrichment", parents=[g()],
+                        help="CISA ADP Vulnrichment record — SSVC decisions, CVSS, exploited stamps",
+                        description="One CISA ADP Vulnrichment record (realtime, local execution; the "
+                                    "cisagov/vulnrichment repo through the GitHub contents API — THE BUCKET "
+                                    "LAW: the repo organises records by the CVE serial's first digit + xxx, "
+                                    "vpath = {year}/{digit}xxx/{CVE}.json assembled locally, one call, the "
+                                    "file rides back base64; a 404 means CISA published no ADP enrichment "
+                                    "for the id (CVE-2025-31324 measured) and is reported as not-found — "
+                                    "absence is never invented; the card reads the \"CISA ADP Vulnrichment\" "
+                                    "adp container: ssvc decision options + role + version + timestamp, the "
+                                    "CVSS metric entries, the timestamps list (exploited / known-ransomware "
+                                    "stamps when present), descriptions, and the cveMetadata stamps; rides "
+                                    "the api.github.com 60-req/h anonymous budget — lookup-shaped, CC0)")
+    f_cv.add_argument("--cve", required=True, help="CVE id (e.g. CVE-2024-3400)")
 
     f3 = v.add_parser("cve_records", parents=[g()],
                       help="CVE Record 5.x authoritative point lookup (CVE.org AWG)",
@@ -58,6 +140,52 @@ def register(v, g):
                       description="ENISA EUVD single-vulnerability full record by CVE or EUVD code (realtime, local execution; richer than the NVD public face — CVSS vector+version, EPSS inline, exploitedSince, CVE+GHSA aliases, vendor×product×version ranges, EU member-state CSAF advisories; dates are Java-format upstream and ISO-normalized locally; unknown id = 404 carried as not-found)")
     f5.add_argument("--id", required=True,
                     help="CVE or EUVD code (e.g. CVE-2024-3400 or EUVD-2024-31989)")
+
+    f_fr = v.add_parser("fr_certfr_feed", parents=[g()],
+                        help="CERT-FR (ANSSI) advisory feed — French, local filters",
+                        description="CERT-FR advisory feed (realtime, local execution; www.cert.ssi.gouv.fr/feed/ "
+                                    "— an RSS 2.0 channel, 40 items live 2026-12-14, newest first; THE "
+                                    "RSS-NOT-ATOM LAW: the shared feed helper gained an RSS branch so the "
+                                    "filters behave like the E40 Atom family; item links point at "
+                                    "cert.cyber.gouv.fr avis pages while the feed lives on cert.ssi.gouv.fr — "
+                                    "both ANSSI; --q/--cve/--since are local post-filters over the window and "
+                                    "the feed takes no query parameters; rows carry the lead (excerpt) of the "
+                                    "teaser and --full adds the whole teaser; the feed text is French; "
+                                    "licence: the Etalab Licence Ouverte per the site's mentions légales — "
+                                    "free reuse with the source stated")
+    f_fr.add_argument("--q", default=None, help="Local substring filter over title + text")
+    f_fr.add_argument("--cve", default=None, help="Local exact CVE-id filter (e.g. CVE-2026-145717)")
+    f_fr.add_argument("--since", default=None, help="Local lower bound on published (YYYY-MM-DD)")
+    f_fr.add_argument("--full", action="store_true",
+                      help="Add the whole teaser text and the verbatim markup to every row")
+    f_fr.add_argument("--limit", type=int, default=50, help="Rows to return (default 50; a local slice)")
+    f_fr.add_argument("--offset", type=int, default=0, help="Local slice offset")
+
+    f_gh = v.add_parser("github_advisories", parents=[g()],
+                        help="GitHub Advisory Database — server filters, one call per query",
+                        description="The GitHub Advisory Database (realtime, local execution; api.github.com "
+                                    "/advisories; THE RATE LAW: the anonymous budget is 60 requests/hour "
+                                    "SHARED across this host (X-RateLimit-Remaining rides _meta) — "
+                                    "lookup-shaped, not polling; THE SERVER-FILTER LAW: severity / type / "
+                                    "ecosystem / cve / affects are SERVER parameters (verified live; the "
+                                    "closed sets severity low|medium|high|critical and type reviewed|malware "
+                                    "are walled locally because ?severity=bogus answers 422); per_page (1-100) "
+                                    "+ page are the server's own paging; --ghsa switches to the single-card "
+                                    "lane — THE CVE-404 LAW: the card takes GHSA ids only, a CVE id answers "
+                                    "404 (filter the list with --cve instead); rows carry the lean projection "
+                                    "(ghsa_id / cve_id / severity / type / summary / cvss / cwes / vulns / "
+                                    "dates / url); the database is CC-BY-4.0 per the advisory-database repo's "
+                                    "LICENSE.md")
+    f_gh.add_argument("--severity", default=None, help="Server filter (low | medium | high | critical)")
+    f_gh.add_argument("--type", default=None, help="Server filter (reviewed | malware)")
+    f_gh.add_argument("--ecosystem", default=None, help="Server filter, free string (e.g. pip, npm)")
+    f_gh.add_argument("--cve", default=None, help="Server filter on the CVE id (e.g. CVE-2024-3400)")
+    f_gh.add_argument("--affects", default=None, help="Server filter on an ecosystem@version string (e.g. pip@2.0)")
+    f_gh.add_argument("--ghsa", default=None,
+                      help="Single-card lane by GHSA id (GHSA-xxxx-xxxx-xxxx; a CVE id answers 404 here)")
+    f_gh.add_argument("--per-page", dest="per_page", type=int, default=30,
+                      help="Server page size 1-100 (default 30)")
+    f_gh.add_argument("--page", type=int, default=1, help="Server page number (>= 1)")
 
     f_nl_i = v.add_parser("nl_ncscnl_advisories_index", parents=[g()],
                           help="NCSC-NL advisory index — 11,356 advisories with the kans/schade levels",
@@ -125,10 +253,24 @@ FLAT = {
                                  "full": a.full, "limit": a.limit, "offset": a.offset},
     "attack_stix": lambda a: {"matrix": a.matrix, "version": a.version, "type": a.type,
                               "limit": a.limit},
+    # 0.3.109 E43 (dictionary seats: attack_stix < ca_cccs_alerts < certeu_advisories < ch_bacs_warnungen
+    # < cisa_kev_catalog < cisa_vulnrichment < cve_records < … < fr_certfr_feed < github_advisories < nl_ncscnl…)
+    "ca_cccs_alerts": lambda a: {"serial": a.serial, "cccs_type": a.type, "state": a.state,
+                                 "q": a.q, "full": a.full, "limit": a.limit, "offset": a.offset},
+    "certeu_advisories": lambda a: {"q": a.q, "cve": a.cve, "since": a.since, "full": a.full,
+                                    "limit": a.limit, "offset": a.offset},
+    "ch_bacs_warnungen": lambda a: {"lang": a.lang, "slug": a.slug, "q": a.q, "full": a.full,
+                                    "limit": a.limit, "offset": a.offset},
     "cisa_kev_catalog": lambda a: {"cve": a.cve, "ransomware": a.ransomware, "limit": a.limit},
+    "cisa_vulnrichment": lambda a: {"cve": a.cve},
     "cve_records": lambda a: {"id": a.id},
     "euvd_exploited": lambda a: {"limit": a.limit},
     "euvd_vulnerability": lambda a: {"id": a.id},
+    "fr_certfr_feed": lambda a: {"q": a.q, "cve": a.cve, "since": a.since, "full": a.full,
+                                 "limit": a.limit, "offset": a.offset},
+    "github_advisories": lambda a: {"severity": a.severity, "adv_type": a.type,
+                                    "ecosystem": a.ecosystem, "cve": a.cve, "affects": a.affects,
+                                    "ghsa": a.ghsa, "per_page": a.per_page, "page": a.page},
     "nl_ncscnl_advisories_index": lambda a: {"q": a.q, "since": a.since, "until": a.until,
                                              "kans": a.kans, "schade": a.schade, "limit": a.limit,
                                              "offset": a.offset},
@@ -148,10 +290,17 @@ FLAT = {
 COUNTRY = {
     "at_certat_feed": "AT",
     "attack_stix": "GLOBAL",
+    # 0.3.109 E43
+    "ca_cccs_alerts": "CA",
+    "certeu_advisories": "EU",
+    "ch_bacs_warnungen": "CH",
     "cisa_kev_catalog": "US",
+    "cisa_vulnrichment": "US",
     "cve_records": "GLOBAL",
     "euvd_exploited": "EU",
     "euvd_vulnerability": "EU",
+    "fr_certfr_feed": "FR",
+    "github_advisories": "GLOBAL",
     "nl_ncscnl_advisories_index": "NL",
     "nl_ncscnl_advisory": "NL",
     "nvd_cves": "US",
