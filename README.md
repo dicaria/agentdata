@@ -4,14 +4,14 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/dicaria/agentdata/blob/main/LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![MCP](https://img.shields.io/badge/MCP-server-blue)](#install)
-[![Commands](https://img.shields.io/badge/453_commands-9_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
+[![Commands](https://img.shields.io/badge/457_commands-9_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
 
-**One MCP server over 453 public datasets — company registries, sanctions
+**One MCP server over 457 public datasets — company registries, sanctions
 lists, procurement awards, drug approvals — with no API keys and no accounts.**
 
 Government data holds the decisive facts about companies, but it is scattered
-across 258 public APIs, each with its own pagination, rate limits, and
-undocumented quirks. **agentdata puts 453 of those datasets behind one MCP
+across 261 public APIs, each with its own pagination, rate limits, and
+undocumented quirks. **agentdata puts 457 of those datasets behind one MCP
 server**: a pure-standard-library Python package across 39 jurisdictions. Every
 upstream gotcha we hit live is already pinned — politeness, rate limiting, and
 caching are built in.
@@ -53,12 +53,12 @@ instead of an agent:
 python -m pip install agentdata
 ```
 
-Pin the release: `pip install agentdata==0.3.109`. Install from a release
+Pin the release: `pip install agentdata==0.3.110`. Install from a release
 tarball, from git, or track the latest release:
 
 ```bash
-python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.109.tar.gz
-python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.109
+python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.110.tar.gz
+python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.110
 python -m pip install --force-reinstall https://github.com/dicaria/agentdata/releases/latest/download/agentdata-latest.tar.gz
 ```
 
@@ -162,7 +162,7 @@ You can — and then you get to rediscover what is already pinned here:
 - **Quirks are pre-solved, not rediscovered.** Every command encodes traps we
   hit against the live API: anti-forgery token dances, Socrata parameters that
   are silently ignored, registries that clamp your page size without an error.
-- **One envelope across all 453 commands.** Query echo, `reason`, `evidence`,
+- **One envelope across all 457 commands.** Query echo, `reason`, `evidence`,
   source metadata, `jurisdiction` — your code parses one shape.
 - **Upstream parameter names, verbatim.** What the official API docs call a
   parameter is what the SDK takes — no invented vocabulary to unlearn.
@@ -173,7 +173,7 @@ You can — and then you get to rediscover what is already pinned here:
 
 ## Coverage
 
-**453 datasets · 258 upstream providers · 39 jurisdictions:** US 84 · global 68 · UK 43 · EU 35 · Canada 31 · DE 17 · TW 15 · NL 12 · France 11 · Brazil 10 · JP 9 · Australia 8 · Switzerland 8 · SG 8 · Finland 7 · HK 7 · Korea 7 · ES 6 · India 6 · LU 6 · Türkiye 6 · IT 5 · New Zealand 5 · SE 5 · AT 4 · Colombia 3 · Ireland 3 · MX 3 · Norway 3 · Czechia 2 · DK 2 · EE 2 · Guernsey 2 · LV 2 · PL 2 · RU 2 · UA 2 · Jersey 1 · Kazakhstan 1.
+**457 datasets · 261 upstream providers · 39 jurisdictions:** US 84 · global 68 · UK 44 · EU 35 · Canada 31 · DE 19 · TW 15 · NL 12 · France 11 · Brazil 10 · JP 9 · Australia 8 · Switzerland 8 · SG 8 · Finland 7 · HK 7 · Korea 7 · ES 6 · India 6 · LU 6 · SE 6 · Türkiye 6 · IT 5 · New Zealand 5 · AT 4 · Colombia 3 · Ireland 3 · MX 3 · Norway 3 · Czechia 2 · DK 2 · EE 2 · Guernsey 2 · LV 2 · PL 2 · RU 2 · UA 2 · Jersey 1 · Kazakhstan 1.
 
 | Domain | Commands | Sources |
 |---|---|---|
@@ -181,7 +181,7 @@ You can — and then you get to rediscover what is already pinned here:
 | `economy` | 31 | Macro indicators, official statistics, reference rates and the trade mirror — ABS/CBS/ONS/StatCan national statistics, ECB/FRED/BIS/IMF/OECD SDMX, Eurostat (+ Comext), GDELT, ESCO taxonomy, AEMO NEM price & demand, the Elexon BMRs dataset catalogue (84 keys), the Eurostat dataflow catalogue + metadata card and the OECD SDMX dataflow catalogue |
 | `esg` | 24 | Facility-level emissions (Climate TRACE), payments to governments (EITI), the flood-monitoring station register, point weather forecasts, the Copernicus product catalogue, GB grid carbon intensity + generation mix (NESO), US watches/warnings + point forecasts + station observations (NWS), GBIF species / occurrence / dataset search (in-band licences), DWD open-data directories + federal-state climate averages |
 | `healthcare` | 38 | US FDA approvals & recalls, ClinicalTrials.gov, RxNav, DailyMed, AccessGUDID, UK MHRA alerts, Health Canada DPD & MDALL, EUDAMED, RASFF & Safety Gate (EU), TGA (AU), Europe PMC, MeSH, US NPPES provider organizations, NAVII facility search (JP), CNES facility register (BR), EMA EPAR medicine cards (EU), Merck Manual lab reference ranges (US), NICE guidance chapter maps (UK), USPSTF graded recommendations (US) |
-| `legal` | 89 | US consolidated screening list, eCFR, Federal Register, LDA filings, CourtListener, DG COMP, UK CMA cases, UK Electoral Commission, The Gazette, Irish Revenue defaulters, US OCC enforcement, TNA case law, SIPRI, SIC sanctions (CO), MDB debarment rosters (WB/AfDB/IDB), Canada SEMA, CFPB consumer complaints, SEBI enforcement orders (IN), SPK administrative fines & trading bans (TR), CBR illegal-finance warning register (RU), BACEN special regimes & complaint rankings (BR), RIS case law & consolidated federal law (AT), FERC eLibrary (US), French competition-authority fines (FR), Italian ARERA decisions (IT), CFTC enforcement actions (US), Irish lobbying register (IE), Estonian party-finance disclosures (EE), Ukrainian party-asset register (UA), CNBV sanctions & disciplined servants (MX), Rechtspraak case law (NL), KR statutes & court precedents, BOE gazette table of contents (ES), ASC enforcement & BCSC disciplined (CA), AMF sanctions & transactions (FR), CJEU case-law search (EU), KNAB party finance (LV), EFK party financings & FINMA enforcement news (CH), India Code (IN), Federal Register of Legislation (AU), CADE competition cases (BR), CBSA advance rulings (CA), Bundestag lobby register (DE), Danish FSA supervision archive, AGCM proceedings trio (IT), UOKiK decisions (PL), CBP CROSS rulings (US), administrative-courts judgment archives (FR), OCC EASearch enforcement database (US), ACM publications (NL), CNMV sanctions (ES), FSS sanctions (KR), JFTC decision database (JP), CCI antitrust orders & combinations registers (IN), ACCC actions feed (AU), NMW naming-scheme rounds & single-round dossiers (UK), CFTC RED List & reparation decisions (US), CFTC OGC opinions & adjudicatory orders (US), BIS Entity List + UVL/MEU screening (US) |
+| `legal` | 93 | US consolidated screening list, eCFR, Federal Register, LDA filings, CourtListener, DG COMP, UK CMA cases, UK Electoral Commission, The Gazette, Irish Revenue defaulters, US OCC enforcement, TNA case law, SIPRI, SIC sanctions (CO), MDB debarment rosters (WB/AfDB/IDB), Canada SEMA, CFPB consumer complaints, SEBI enforcement orders (IN), SPK administrative fines & trading bans (TR), CBR illegal-finance warning register (RU), BACEN special regimes & complaint rankings (BR), RIS case law & consolidated federal law (AT), FERC eLibrary (US), French competition-authority fines (FR), Italian ARERA decisions (IT), CFTC enforcement actions (US), Irish lobbying register (IE), Estonian party-finance disclosures (EE), Ukrainian party-asset register (UA), CNBV sanctions & disciplined servants (MX), Rechtspraak case law (NL), KR statutes & court precedents, BOE gazette table of contents (ES), ASC enforcement & BCSC disciplined (CA), AMF sanctions & transactions (FR), CJEU case-law search (EU), KNAB party finance (LV), EFK party financings & FINMA enforcement news (CH), India Code (IN), Federal Register of Legislation (AU), CADE competition cases (BR), CBSA advance rulings (CA), Bundestag lobby register (DE), Danish FSA supervision archive, AGCM proceedings trio (IT), UOKiK decisions (PL), CBP CROSS rulings (US), administrative-courts judgment archives (FR), OCC EASearch enforcement database (US), ACM publications (NL), CNMV sanctions (ES), FSS sanctions (KR), JFTC decision database (JP), CCI antitrust orders & combinations registers (IN), ACCC actions feed (AU), NMW naming-scheme rounds & single-round dossiers (UK), CFTC RED List & reparation decisions (US), CFTC OGC opinions & adjudicatory orders (US), BIS Entity List + UVL/MEU screening (US), the UK legislation data format, the Swedish Riksdag SFS corpus and the German federal law bulk XML + index |
 | `procurement` | 7 | PNCP (BR), SECOP II (CO), UNGM, World Bank, New York Authorities / MTA / OGS (US) |
 | `research` | 26 | OpenAlex (works/institutions/sources), NIH RePORTER, NSF, Crossref, UKRI GtR, iCite, bioRxiv/medRxiv, OpenCitations, Europe PMC (literature search with abstracts, full-text section maps, citing lists), ar5iv arXiv full-text section maps, DataCite DOIs, DOAJ articles, Hugging Face daily papers, Unpaywall OA copies, EconStor OAI-PMH working-paper walker + record/PDF pointers, Crossref retraction lane (double-link DOI verdict + notice search), Stack Exchange advanced question search (300/day/IP shared pool; CC BY-SA per row), Wikidata entity cards (CC0 structured data), PubChem PUG-View compound slices (CID-addressed, public-domain computed blocks), EBI UniProtKB protein records (two lanes, CC BY 4.0) |
 | `security` | 17 | CVE records (CVE.org AWG) + NVD search + CISA KEV + CISA ADP Vulnrichment (SSVC decisions, exploited stamps), OSV package queries, MITRE ATT&CK snapshots, ENISA EUVD, the GitHub Advisory Database (server-filtered, 60-req/h anonymous budget), and the national-CERT feed family — AT CERT.at, NL NCSC-NL index + advisories, SE CERT-SE, FR CERT-FR, EU CERT-EU, CA Cyber Centre archive, CH BACS warnings |
@@ -197,7 +197,7 @@ You can — and then you get to rediscover what is already pinned here:
 > token` and `agentdata capabilities` stay as setup/diagnostic utilities.
 
 One operation per upstream dataset, parameters kept under their upstream
-names — and 453 dataset operations in total. The block below is the complete
+names — and 457 dataset operations in total. The block below is the complete
 index, grouped by domain in `DOMAIN_ORDER` (the package's registration order,
 the 0.3.10 ordering ruling); each line maps 1:1 to an MCP tool call
 (`agentdata_<domain>` tool, `op` + `params`).
@@ -542,7 +542,7 @@ agentdata healthcare merck_labtest
 agentdata healthcare nice_guidance --slug ng12
 agentdata healthcare uspstf_recommendation --slug breast-cancer-screening
 
-# legal (89)
+# legal (93)
 agentdata legal afdb_debarred_entities --name "CHINA RAILWAY" --limit 3
 agentdata legal ca_asc_enforcement --q Thomson --limit 5
 agentdata legal ca_bcsc_disciplined --q Posen --limit 3
@@ -554,6 +554,8 @@ agentdata legal ch_finma_enforcement_news --q "Julius Bär"
 agentdata legal co_sic_sanctions --limit 3 --order "fecha_emitida DESC"
 agentdata legal csl_screening_list --name "VTB BANK" --limit 3
 agentdata legal de_lobbyregister_entries --identity ORGANIZATION --limit 5
+agentdata legal de_gesetze_law --abbr stgb --limit 5
+agentdata legal de_gesetze_laws --letter S --q stgb
 agentdata legal ecfr_search --q asbestos --limit 5
 agentdata legal ecfr_titles
 agentdata legal dgcomp_cases_search --name Google --instrument SA
@@ -574,6 +576,7 @@ agentdata legal gb_tna_caselaw_search --party Barclays --per-page 3
 agentdata legal gb_tna_caselaw_judgment --document-uri ewhc/admin/2026/2298
 agentdata legal wb_debarred_firms --name "CHINA RAILWAY" --country CN --limit 3
 agentdata legal gb_gazette_notices --insolvency --text "acme" --page-size 5
+agentdata legal gb_legislation_data --uri ukpga/2010/25 --limit 5
 agentdata legal gb_nmw_round --slug 6-million-repaid-to-workers-as-government-cracks-down-on-employers-underpaying-their-staff
 agentdata legal gb_nmw_rounds --count 5
 agentdata legal ie_revenue_defaulters --part 1
@@ -585,6 +588,7 @@ agentdata legal in_sebi_orders --search Adani
 agentdata legal tr_spk_fines --name "FERUDUN" --year 2025
 agentdata legal tr_spk_bans --type company
 agentdata legal ru_cbr_warning_list --violation pyramid --limit 5
+agentdata legal se_riksdagen_sfs --sok skatte --limit 5
 agentdata legal ru_cbr_warning_list --site t.me --type internet_project --limit 5
 agentdata legal br_bacen_regimes --cnpj 33171211
 agentdata legal br_bacen_complaints --name ITAU --limit 5
@@ -748,6 +752,23 @@ runs on the same machine — that is by design.
 
 Newest first. Every version below is on PyPI and tagged on GitHub Releases; entries describe
 what changed for users of the SDK.
+
+### 0.3.110 — the legal legislation quartet (legal 89 → 93)
+
+Four faces on three new providers. Germany, Gesetze im Internet: `de_gesetze_law` returns one
+federal law's norms in document order with a kind for each (section, heading, repealed
+placeholder, table of contents, the law-level record; the path is case-sensitive and a norm's
+text is read from its text block only), and `de_gesetze_laws` is the A-Z law index — 6,002 laws
+across 26 pages, every entry carrying its URL abbreviation, its official abbreviation and its
+full title, with a local search over all three. The UK, legislation.gov.uk: `gb_legislation_data`
+returns one Act's or statutory instrument's provisions from the official data.xml — one row per
+provision with its number, its heading and the part it sits in; `--full` adds the text. A
+document published as PDF only answers its metadata and no rows. The SDK paces this host at one
+request every five seconds, as its robots.txt asks; the data are under the Open Government
+Licence v3.0. Sweden, the Riksdag: `se_riksdagen_sfs` searches the statute corpus server-side,
+pages through it and returns one statute's card with its whole text; free reuse with the
+Riksdagen stated as the source. The German statute texts are official works under §5 UrhG (no
+copyright). The host of the Riksdagen data intermittently resets connections — the SDK retries.
 
 ### 0.3.109 — six new security faces (security 11 → 17)
 

@@ -328,6 +328,45 @@ def register(v, g):
     f2.add_argument("--type", default=None, help="Subject type: Entity / Individual / Vessel / Aircraft (many rows carry no type)")
     f2.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, ≤100; total_matched echoes the full count)")
 
+    # —— 0.3.110 E44 (dictionary slots: de_gesetze_law < de_gesetze_laws < de_lobbyregister_entries) ——
+    f_dg1 = v.add_parser("de_gesetze_law", parents=[g()],
+                         help="One German federal law's bulk XML (Gesetze im Internet — norms in document order)",
+                         description="One law from Gesetze im Internet (realtime, local execution; THE XML-ZIP LAW: "
+                                     "one law = one {abbr}/xml.zip whose single BJNR*.xml carries the whole law in "
+                                     "the site's DII shape — 630 norms for StGB: 553 sections, 66 headings, 9 repealed "
+                                     "placeholders, the table of contents and the law-level norm). THE CASE LAW "
+                                     "(measured twice): /stgb/xml.zip answers 200 while /stgb/XML.zip answers 404 "
+                                     "— the path is case-sensitive and --abbr must be lowercase (take abbrs from "
+                                     "de_gesetze_laws; hyphens are allowed). Rows are the law's norms in document "
+                                     "order, each with a kind — section / repealed / contents / heading / law — as "
+                                     "{kind, enbez, titelzeile, titel, excerpt}; a norm's text is its textdaten block "
+                                     "only. --full adds each norm's whole text. An unknown abbr answers a clean 404 → "
+                                     "not-found. German federal statutes are official works under §5 UrhG (no "
+                                     "copyright); the site itself publishes no reuse licence")
+    f_dg1.add_argument("--abbr", required=True,
+                       help="Law abbreviation, lowercase (e.g. stgb, hgb, sgb_5 — take it from de_gesetze_laws)")
+    f_dg1.add_argument("--full", action="store_true",
+                       help="Add each norm's whole plain text (the default carries a 200-char excerpt)")
+    f_dg1.add_argument("--limit", type=int, default=200, help="Norms to return (default 200, cap 5000; a local slice)")
+    f_dg1.add_argument("--offset", type=int, default=0, help="Local slice offset")
+
+    f_dg2 = v.add_parser("de_gesetze_laws", parents=[g()],
+                         help="Gesetze im Internet law index — one A-Z Teilliste page per call (6,002 laws across 26 pages)",
+                         description="The Gesetze im Internet law index (realtime, local execution; THE LETTER-IS-THE-"
+                                     "PATH LAW: the site enumerates its laws across 26 A-Z pages Teilliste_A.html .. "
+                                     "Teilliste_Z.html — all 26 exist, 6,002 laws on 2026-12-15; one call = one letter "
+                                     "page). Every entry carries three names — the URL abbreviation (abbr), the "
+                                     "official abbreviation (kurz, e.g. StGB) and the full title (titel); rows keep "
+                                     "the page's own order and 511 slugs carry a hyphen. The letter is a closed set "
+                                     "A-Z validated locally — an unknown letter must never reach the wire. --q is a "
+                                     "LOCAL case-insensitive substring over all three names. The law's full text "
+                                     "rides de_gesetze_law --abbr <abbr>")
+    f_dg2.add_argument("--letter", default="A", help="Teilliste letter A-Z (default A; every letter exists)")
+    f_dg2.add_argument("--q", default=None,
+                       help="Local case-insensitive substring over the abbreviation, the official short name and the title (e.g. sgb, StGB, Sozialgesetzbuch)")
+    f_dg2.add_argument("--limit", type=int, default=500, help="Rows to return (default 500, cap 5000; a local slice)")
+    f_dg2.add_argument("--offset", type=int, default=0, help="Local slice offset")
+
     # —— 0.3.60 DE lobby-register face (dictionary slot: de_lobbyregister between csl_screening_list and dgcomp_cases_search; legal's first DE face) ——
     f_lob = v.add_parser("de_lobbyregister_entries", parents=[g()],
                           help="German Bundestag lobby register (keyless JSON export — 7,044 entries, money columns)",
@@ -654,6 +693,29 @@ def register(v, g):
     fg.add_argument("--start-date", dest="start_date", default=None, help="Publish window start YYYY-MM-DD (upstream param: start-publish-date)")
     fg.add_argument("--end-date", dest="end_date", default=None, help="Publish window end YYYY-MM-DD (upstream param: end-publish-date)")
     fg.add_argument("--page", type=int, default=1, help="Page (upstream param: results-page)")
+    # —— 0.3.110 E44 (dictionary slot: gb_gazette_notices < gb_legislation_data < gb_nmw_round) ——
+    f_gbl = v.add_parser("gb_legislation_data", parents=[g()],
+                         help="One UK instrument's data.xml from legislation.gov.uk — metadata + the provisions as rows",
+                         description="One UK instrument from legislation.gov.uk (realtime, local execution; THE "
+                                     "DATA-FORMAT DOOR: one law = one data.xml at the ELI path — 788KB for "
+                                     "ukpga/2010/25, a whole Act; 175KB for uksi/2020/1; the uri is the ELI path "
+                                     "WITHOUT the suffix; a fragment such as ukpga/2010/25/section/2 answers only its "
+                                     "own provisions). THE P1-IS-THE-PROVISION LAW: a provision is a <P1> element and "
+                                     "their count equals the document's NumberOfProvisions (measured on 33 documents "
+                                     "across 17 instrument types). Rows are the provisions in document order — kind "
+                                     "Section / Article / Regulation / Paragraph / InsertedText — as {kind, id, uri, "
+                                     "number, heading, context, excerpt}; --full adds each provision's text (one line "
+                                     "per numbered level). A PDF-only document answers its metadata and no rows. An "
+                                     "id that names no document answers not-found (404, or 400 for an invalid id). "
+                                     "Robots: data.xml is the sanctioned machine lane (only */data.pdf, */data.docx "
+                                     "and /defralex are disallowed) and Crawl-delay 5 paces the calls. OGL v3.0 "
+                                     "verbatim on the site (free reuse with the source stated)")
+    f_gbl.add_argument("--uri", required=True,
+                       help="ELI path of one instrument without the suffix (e.g. ukpga/2010/25, uksi/2020/1; a fragment such as ukpga/2010/25/section/2)")
+    f_gbl.add_argument("--full", action="store_true",
+                       help="Add each provision's whole text, one line per numbered level (the default rows carry a 200-char excerpt)")
+    f_gbl.add_argument("--limit", type=int, default=200, help="Provisions to return (default 200, cap 2000; a local slice)")
+    f_gbl.add_argument("--offset", type=int, default=0, help="Local slice offset")
     fg.add_argument("--page-size", dest="page_size", type=int, default=20, help="Rows per page (upstream param: results-page-size; 1-100 hard max, probed 2026-11-03)")
     fg.add_argument("--sort", default=None, choices=["latest-date", "oldest-date"], help="Sort (upstream param: sort-by; upstream default latest-date)")
 
@@ -1255,6 +1317,31 @@ def register(v, g):
     f_ruw.add_argument("--limit", type=int, default=20,
                        help="Rows to return (local payload wall 1-100, default 20; total_matched echoes the full count)")
 
+    # —— 0.3.110 E44 (dictionary slot: ru_cbr_warning_list < se_riksdagen_sfs < sipri_trades_search) ——
+    f_sri = v.add_parser("se_riksdagen_sfs", parents=[g()],
+                         help="Swedish Riksdag SFS laws — server-side sok search, paged list, or the single-law card",
+                         description="The Swedish Riksdag SFS statute corpus (realtime, local execution; "
+                                     "data.riksdagen.se — THE TWO-LANE LAW: /dokumentlista/ is the list lane "
+                                     "(20 rows per page server-side, 581 pages at the 11,611-entry count of "
+                                     "2026-12-15) and /dokumentstatus/{dok_id} is the card lane (the flat "
+                                     "<dokumentstatus> XML verbatim). THE SOK-SERVER-SIDE LAW: --sok is the "
+                                     "upstream's own full-text filter and rides the wire (1,463 hits for 'skatte' "
+                                     "live) — `titel=` is a 500 wall, never sent; --page is the upstream's own 1-based "
+                                     "paging; the local --q over the fetched page and --limit/--offset run on this "
+                                     "machine (the envelope separates the upstream's hit count from the page's rows "
+                                     "and the local matches). THE "
+                                     "EGRESS-WINDOW NOTE: the data host intermittently resets connections from some "
+                                     "egresses (windows open and close within minutes) — the transport retries, and "
+                                     "a stubborn window answers upstream_unavailable honestly. Licence verbatim: "
+                                     "'Öppna data får användas fritt utan avgifter eller licenser. Ange dock alltid "
+                                     "Sveriges riksdag som källa.' = free reuse with the source stated")
+    f_sri.add_argument("--sok", default=None, help="Server-side full-text filter (upstream param: sok; e.g. skatte)")
+    f_sri.add_argument("--page", type=int, default=None, help="Server page >= 1 (20 rows per page; upstream param: p)")
+    f_sri.add_argument("--id", default=None,
+                       help="Single-law card lane by dok_id (e.g. sfs-2026-2158; take ids from list rows)")
+    f_sri.add_argument("--q", default=None, help="Local substring over the fetched page's titles (list lane)")
+    f_sri.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 500; a local slice)")
+    f_sri.add_argument("--offset", type=int, default=0, help="Local slice offset")
     f14 = v.add_parser("sipri_trades_search", parents=[g()],
                       help="Arms transfers, country level (SIPRI; delivered/orders)",
                       description="SIPRI arms transfers: supplier/recipient country names (sugar — resolves numeric EntityId via the 30-day cached country table; names in the raw filter value1 upstream → 500) XOR --filters raw JSON ({\"field\": \"Supplier\"|\"Recipient\", \"listData\": [EntityId]}); pageSize cap 100; country-level face, not company-level")
@@ -1608,6 +1695,9 @@ FLAT = {
                                                 "order_by": a.order_by, "cursor": a.cursor},
     # 0.2.11 UK CMA twin faces (gov.uk search/content API; upstream param names verbatim + our polite tier)
     "csl_screening_list": lambda a: {"name": a.name, "source": a.source, "type": a.type, "limit": a.limit},
+    # 0.3.110 E44 (dictionary slots: de_gesetze_law < de_gesetze_laws < de_lobbyregister_entries)
+    "de_gesetze_law": lambda a: {"abbr": a.abbr, "full": a.full, "limit": a.limit, "offset": a.offset},
+    "de_gesetze_laws": lambda a: {"letter": a.letter, "q": a.q, "limit": a.limit, "offset": a.offset},
     "de_lobbyregister_entries": lambda a: {"name": a.name, "active": a.active, "identity": a.identity,
                                            "codex_violations": a.codex_violations,
                                            "legislation": a.legislation, "limit": a.limit,
@@ -1651,6 +1741,8 @@ FLAT = {
                                      "start_date": a.start_date, "end_date": a.end_date,
                                      "page": a.page, "page_size": a.page_size, "sort": a.sort},
     # 0.3.64 batch E6 — UK NMW naming-scheme pair (dictionary slot: gb_gazette_notices < gb_nmw_* < gb_tna_*)
+    # 0.3.110 E44 (dictionary slot: gb_gazette_notices < gb_legislation_data < gb_nmw_round)
+    "gb_legislation_data": lambda a: {"uri": a.uri, "full": a.full, "limit": a.limit, "offset": a.offset},
     "gb_nmw_round": lambda a: {"slug": a.slug},
     "gb_nmw_rounds": lambda a: {"count": a.count, "start": a.start},
     # 0.3.8 TNA caselaw two faces (eight upstream-verbatim params; court/tribunal append into lists for explode)
@@ -1719,6 +1811,9 @@ FLAT = {
     # 0.3.37 RU CBR warning-list face (dictionary slot: ru_cbr between lda and sipri)
     "ru_cbr_warning_list": lambda a: {"name": a.name, "inn": a.inn, "site": a.site,
                                       "violation": a.violation, "type": a.type, "limit": a.limit},
+    # 0.3.110 E44 (dictionary slot: ru_cbr_warning_list < se_riksdagen_sfs < sipri_trades_search)
+    "se_riksdagen_sfs": lambda a: {"sok": a.sok, "page": a.page, "dok_id": a.id,
+                                   "q": a.q, "limit": a.limit, "offset": a.offset},
     "sipri_trades_search": lambda a: {"filters": a.filters, "supplier": a.supplier,
                                    "recipient": a.recipient, "type": a.type,
                                    "page": a.page, "limit": a.limit},
@@ -1791,6 +1886,9 @@ COUNTRY = {
     "co_sic_sanctions": "CO",
     "courtlistener_opinions_search": "US",
     "csl_screening_list": "US",
+    # 0.3.110 E44
+    "de_gesetze_law": "DE",
+    "de_gesetze_laws": "DE",
     # 0.3.60 DE lobby register (slot: csl_screening_list < de_lobbyregister_entries < dgcomp_cases_search)
     "de_lobbyregister_entries": "DE",
     "dgcomp_cases_search": "EU",
@@ -1815,6 +1913,8 @@ COUNTRY = {
     "gb_ec_donations": "GB",
     "gb_ec_loans": "GB",
     "gb_gazette_notices": "GB",
+    # 0.3.110 E44
+    "gb_legislation_data": "GB",
     # 0.3.64 batch E6 — UK NMW naming-scheme pair (slot: gb_gazette_notices < gb_nmw_* < gb_tna_*)
     "gb_nmw_round": "GB",
     "gb_nmw_rounds": "GB",
@@ -1853,6 +1953,8 @@ COUNTRY = {
     "pl_uokik_decision": "PL",
     "pl_uokik_decisions": "PL",
     "ru_cbr_warning_list": "RU",
+    # 0.3.110 E44
+    "se_riksdagen_sfs": "SE",
     "sipri_trades_search": "GLOBAL",
     "tr_spk_bans": "TR",
     "tr_spk_fines": "TR",

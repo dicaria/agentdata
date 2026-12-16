@@ -3611,3 +3611,182 @@ class LegalFaces:
             provider_id="au_accc", metas=[r["_meta"]],
             query={"source": "raw", "upstream": result.get("params", {})},
         )
+
+    # —— 0.3.110 E44: the legal legislation quartet ——
+
+    def de_gesetze_law(self, abbr=None, *, full=False, limit=200, offset=0,
+                       execution=None, no_cache=None):
+        """legal de_gesetze_law: one German federal law's bulk XML (Gesetze im Internet —
+        {abbr}/xml.zip; the XML-ZIP LAW, the CASE LAW: the path is lowercase, XML.zip answers
+        404). Rows are the law's norms in document order, each with a kind — section / repealed
+        / contents / heading / law — as {kind, enbez, titelzeile, titel, excerpt}; a norm's text
+        is its <textdaten><text> only (the TEXT-IS-TEXTDATEN LAW); --full adds each norm's whole
+        text. German federal statutes are official works under §5 UrhG — no copyright
+        protection; the site itself publishes no reuse licence."""
+        self._lg_only("de_gesetze_law")
+        r = legal.de_gesetze.law_raw(abbr, full=full, limit=limit, offset=offset,
+                                     cache=self._c._cache,
+                                     no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        law = result["law"]
+        counts = law.get("counts") or {}
+        # the example provision for the reason line: the raw layer names the first section of the
+        # WHOLE law — the face only sees the sliced rows, and a short slice may hold no § at all
+        top = result.get("example") or (result["rows"] or [None])[0]
+        breakdown = " · ".join(f"{counts[k]} {k}" for k in ("section", "heading", "repealed") if counts.get(k))
+        reason = (f"Gesetze im Internet {result['abbr']} — {law.get('jurabk') or law.get('amtabk') or result['abbr']}"
+                  + (f" ({law['titel']})" if law.get("titel") else "")
+                  + f": {law['norm_count']} norms" + (f" ({breakdown})" if breakdown else "")
+                  + f" ({result['count']} on this slice"
+                  + (f", offset {result['offset']}" if result.get('offset', 0) else "") + ")"
+                  + (f"; e.g. {top['enbez']} — {top['titel'] or top['titelzeile'] or (top.get('excerpt') or '')[:60]}"
+                     if top and top.get("enbez") else
+                     (f"; e.g. {top.get('titelzeile') or top.get('titel') or 'unlabeled norm'}" if top else ", zero norms"))
+                  + ("; rows carry the whole text" if full
+                     else "; rows carry a 200-char excerpt — --full adds the whole text")
+                  + "; German federal statutes are §5 UrhG official works (no copyright protection)")
+        return self._flat_env(
+            tool="de_gesetze_law",
+            input={"abbr": result["abbr"], "full": bool(full),
+                   "limit": result.get("limit_applied", limit), "offset": result.get("offset", offset)},
+            reason=reason, result=result,
+            evidence=[{"quote": f"{x.get('enbez') or x.get('titelzeile') or x.get('kind') or '—'} · "
+                                f"{x.get('titel') or '—'}" + (f" · {x['excerpt'][:80]}" if x.get("excerpt") else ""),
+                       "url": f"https://www.gesetze-im-internet.de/{result['abbr']}/index.html"}
+                      for x in result["rows"][:5]],
+            provider_id="de_gesetze", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def de_gesetze_laws(self, letter="A", q=None, *, limit=500, offset=0,
+                        execution=None, no_cache=None):
+        """legal de_gesetze_laws: the Gesetze im Internet A-Z law index (26 Teilliste pages,
+        6,002 laws on 2026-12-15; one call = one letter page; the letter is a closed set A-Z
+        validated locally — the letter is the path). Rows keep the page's own order and carry
+        the three names every entry prints — the URL slug (abbr), the official abbreviation
+        (kurz) and the full title (titel); --q is a LOCAL case-insensitive substring over all
+        three (the envelope separates the page's entry count from the matches). The law's full
+        text rides de_gesetze_law --abbr <abbr>."""
+        self._lg_only("de_gesetze_laws")
+        r = legal.de_gesetze.laws_raw(letter, q, limit=limit, offset=offset,
+                                      cache=self._c._cache,
+                                      no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        p = result["params"]
+        top = (result["rows"] or [None])[0]
+        reason = (f"Gesetze im Internet law index, letter {result['letter']}: "
+                  f"{result['scanned_rows']} laws on this page"
+                  + (f" (q contains '{p['q']}': {result['total_matched']} match)" if p.get("q") else "")
+                  + f" ({result['count']} on this slice"
+                  + (f", offset {result['offset']}" if result.get('offset', 0) else "") + ")"
+                  + (f"; e.g. {top['kurz'] or top['abbr']} — {(top['titel'] or '')[:80]}" if top else " — zero rows")
+                  + "; the law's full text rides de_gesetze_law --abbr <abbr>")
+        return self._flat_env(
+            tool="de_gesetze_laws",
+            input={"letter": result["letter"], "q": p.get("q"),
+                   "limit": result.get("limit_applied", limit), "offset": result.get("offset", offset)},
+            reason=reason, result=result,
+            evidence=[{"quote": f"{x['kurz'] or x['abbr']} · {(x['titel'] or '')[:100]}",
+                       "url": f"https://www.gesetze-im-internet.de/{x['abbr']}/index.html"}
+                      for x in result["rows"][:5]],
+            provider_id="de_gesetze", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": p},
+        )
+
+    def gb_legislation_data(self, uri=None, *, full=False, limit=200, offset=0,
+                            execution=None, no_cache=None):
+        """legal gb_legislation_data: one UK instrument's data.xml from legislation.gov.uk
+        (the DATA-FORMAT DOOR — robots disallows data.pdf/data.docx/defralex and the data.xml
+        format is not among them; robots Crawl-delay 5 -> 0.2 rps). Rows are the provisions in
+        document order — one per <P1> (the P1-IS-THE-PROVISION LAW: their count equals the
+        document's NumberOfProvisions) — as {kind, id, uri, number, heading, context, excerpt};
+        --full adds each provision's text. A PDF-only document answers its card and no rows
+        (the SHELL LAW). OGL v3.0 verbatim on the site."""
+        self._lg_only("gb_legislation_data")
+        r = legal.gb_legislation.data_raw(uri, full=full, limit=limit, offset=offset,
+                                          cache=self._c._cache,
+                                          no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        card = result["card"]
+        top = (result["rows"] or [None])[0]
+        # the whole answer's split by kind (the raw layer counts every provision, not the slice)
+        kinds = result.get("kinds") or {}
+        breakdown = " · ".join(f"{n} {k}" for k, n in sorted(kinds.items(), key=lambda kv: (-kv[1], kv[0])))
+        reason = (f"UK legislation {result['uri']} — {card.get('title') or card.get('long_title') or 'title unparsed'}"
+                  + (f": {card['number_of_provisions']} provisions in the document" if card.get("number_of_provisions")
+                     else (f": {result['total']} provisions" if result["total"] else " — no provision text"))
+                  + (f" ({result['total']} in this answer: {breakdown}"
+                     + (f"; {result['count']} on this slice" if result["count"] != result["total"] else "")
+                     + (f", offset {result['offset']}" if result.get('offset', 0) else "") + ")"
+                     if result["total"] else "")
+                  + (f", extent {card['extent']}" if card.get("extent") else "")
+                  + (f"; e.g. {top['kind']} {top['number'] or top['id']} — {(top['heading'] or '')[:80]}"
+                     if top and top.get("heading")
+                     else (f"; e.g. {top['kind']} {top['number'] or top['id']}" if top else ""))
+                  + (f"; note: {result['note']}" if result.get("note") else "")
+                  + ("; rows carry each provision's text" if full
+                     else "; rows carry a 200-char excerpt — --full adds each provision's text")
+                  + "; OGL v3.0 (the site's own statement)")
+        return self._flat_env(
+            tool="gb_legislation_data",
+            input={"uri": result["uri"], "full": bool(full),
+                   "limit": result.get("limit_applied", limit), "offset": result.get("offset", offset)},
+            reason=reason, result=result,
+            evidence=[{"quote": f"{x['kind']} {x['number'] or x['id'] or '—'} — {(x['heading'] or '')[:60]}"
+                                + (f" · {x['excerpt'][:60]}" if x.get("excerpt") else ""),
+                       "url": x.get("uri") or card.get("document_uri")}
+                      for x in result["rows"][:5]],
+            provider_id="gb_legislation", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def se_riksdagen_sfs(self, sok=None, page=None, q=None, *, dok_id=None, limit=20, offset=0,
+                         execution=None, no_cache=None):
+        """legal se_riksdagen_sfs: the Swedish Riksdag SFS corpus (THE TWO-LANE LAW —
+        /dokumentlista/ list vs /dokumentstatus/{id} card; THE SOK-SERVER-SIDE LAW: --sok
+        rides the wire, `titel=` is a 500 wall never sent). List rows carry nine fields; the
+        card lane answers the flat <dokumentstatus> XML verbatim. Licence verbatim: open data
+        may be used freely without fees or licences — always state Sveriges riksdag as the
+        source (free-with-attribution). The data host intermittently resets connections from
+        some egresses; the transport retries and a stubborn window answers honestly."""
+        self._lg_only("se_riksdagen_sfs")
+        r = legal.se_riksdagen.sfs_raw(sok, page, q, dok_id=dok_id, limit=limit, offset=offset,
+                                       cache=self._c._cache,
+                                       no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        if dok_id:
+            card = result["card"]
+            return self._flat_env(
+                tool="se_riksdagen_sfs",
+                input={"id": result["dok_id"]},
+                reason=(f"Riksdag SFS {result['dok_id']} — {card.get('titel') or 'title unparsed'}"
+                        + (f" ({card.get('beteckning')}, {card.get('datum')})" if card.get("datum") else "")
+                        + (f", {card.get('organ')}" if card.get("organ") else "")
+                        + (f", status {card['status']}" if card.get("status") else "")
+                        + "; open data, free use with Sveriges riksdag as the source"),
+                result=result,
+                evidence=[{"quote": json.dumps({k: v for k, v in list(card.items())[:8]}, ensure_ascii=False)[:200],
+                           "url": card.get("url_status")}],
+                provider_id="se_riksdagen", metas=[r["_meta"]],
+                query={"source": "raw", "upstream": r["params"]},
+            )
+        rows = result["rows"]
+        recap = (f" (sok='{result['params']['sok']}')" if result["params"].get("sok") else "") \
+            + (f" (local q='{result['params']['q']}': {result['total_matched']} of the page's "
+               f"{result['scanned_rows']} rows match)" if result["params"].get("q") else "")
+        top = (rows or [None])[0]
+        reason = (f"Riksdag SFS list{recap}: {result['total']:,} laws upstream"
+                  f" (page {result['page']} of {result['pages']}, {result['count']} on this slice"
+                  + (f", offset {result['offset']}" if result.get('offset', 0) else "") + ")"
+                  + (f"; e.g. {top['dok_id']} ({top['beteckning']}) — {(top['titel'] or '')[:80]}" if top else " — zero rows")
+                  + "; free reuse with Sveriges riksdag as the source")
+        return self._flat_env(
+            tool="se_riksdagen_sfs",
+            input={"sok": sok, "page": page, "q": q,
+                   "limit": result.get("limit_applied", limit), "offset": result.get("offset", offset)},
+            reason=reason, result=result,
+            evidence=[{"quote": f"{x['dok_id']} ({x['beteckning']}) — {(x['titel'] or '')[:110]}",
+                       "url": x["url_html"]} for x in rows[:5]],
+            provider_id="se_riksdagen", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": result.get("upstream", {})},
+        )

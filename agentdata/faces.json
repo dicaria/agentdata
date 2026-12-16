@@ -1,21 +1,21 @@
 {
- "sdk_version": "0.3.109",
+ "sdk_version": "0.3.110",
  "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider). License = the redistribution tier of the upstream data (free-with-attribution notes carry the required attribution line; a face without the key is not yet audited — see license-tier-audit booklet).",
  "counts": {
-  "faces": 453,
+  "faces": 457,
   "domains": 9,
   "by_domain": {
    "company": 197,
    "economy": 31,
    "esg": 24,
    "healthcare": 38,
-   "legal": 89,
+   "legal": 93,
    "procurement": 7,
    "research": 26,
    "security": 17,
    "transportation": 24
   },
-  "license": 56
+  "license": 59
  },
  "faces": [
   {
@@ -2270,6 +2270,23 @@
    "summary": "Sanctions screening (US CSL — 12 list families, one CSV, local full-register scan)"
   },
   {
+   "face": "de_gesetze_law",
+   "domain": "legal",
+   "provider": "de_gesetze",
+   "jurisdiction": "DE",
+   "summary": "One German federal law's bulk XML (Gesetze im Internet — norms in document order)",
+   "license": "public-domain",
+   "license_note": "public-domain — German federal statutes are official works under §5 UrhG (Gesetze genießen keinen urheberrechtlichen Schutz: statutes carry no copyright protection); the site itself (BMJ/BfJ Impressum, fetched 2026-12-15) publishes no explicit reuse licence — the doctrine is the legal basis and the note records that the site states nothing",
+   "license_evidence": "www.gesetze-im-internet.de Impressum verbatim: 'Herausgeber und Betreiber: Bundesrepublik Deutschland, vertreten durch die Bundesministerin der Justiz' + 'Die Bereitstellung der Daten ... erfolgen durch die juris GmbH' — no reuse licence statement anywhere on the site (lic_gesetze_impressum.html archived 2026-12-15); the §5 UrhG official-works doctrine is the legal basis for the public-domain key"
+  },
+  {
+   "face": "de_gesetze_laws",
+   "domain": "legal",
+   "provider": "de_gesetze",
+   "jurisdiction": "DE",
+   "summary": "Gesetze im Internet law index — one A-Z Teilliste page per call (6,002 laws across 26 pages)"
+  },
+  {
    "face": "de_lobbyregister_entries",
    "domain": "legal",
    "provider": "de_lobbyregister",
@@ -2415,6 +2432,16 @@
    "provider": "gazette",
    "jurisdiction": "GB",
    "summary": "The Gazette notice search (London/Edinburgh/Belfast official record; insolvency preset)"
+  },
+  {
+   "face": "gb_legislation_data",
+   "domain": "legal",
+   "provider": "gb_legislation",
+   "jurisdiction": "GB",
+   "summary": "One UK instrument's data.xml from legislation.gov.uk — metadata + the provisions as rows",
+   "license": "free-with-attribution",
+   "license_note": "OGL v3.0 — legislation.gov.uk verbatim: 'All content is available under the Open Government Licence v3.0 except where otherwise stated' (the /help/copyright page, 12,308 B fetched 2026-12-15); free reuse with the source stated",
+   "license_evidence": "www.legislation.gov.uk/help/copyright verbatim (archived lic_legislation_copyright.html, 2026-12-15); robots disallows exactly */data.pdf, */data.docx and /defralex — data.xml is not among them (the official data format is the sanctioned machine lane)"
   },
   {
    "face": "gb_nmw_round",
@@ -2632,6 +2659,16 @@
    "provider": "ru_cbr_warning",
    "jurisdiction": "RU",
    "summary": "Bank of Russia warning list (entities with signs of illegal financial activity)"
+  },
+  {
+   "face": "se_riksdagen_sfs",
+   "domain": "legal",
+   "provider": "se_riksdagen",
+   "jurisdiction": "SE",
+   "summary": "Swedish Riksdag SFS laws — server-side sok search, paged list, or the single-law card",
+   "license": "free-with-attribution",
+   "license_note": "free-with-attribution — the Riksdagen open-data page verbatim: 'Öppna data får användas fritt utan avgifter eller licenser. Ange dock alltid Sveriges riksdag som källa.' (may be used freely without fees or licences; always state Sveriges riksdag as the source)",
+   "license_evidence": "www.riksdagen.se/sv/dokument-lagar/riksdagens-oppna-data/ verbatim (285,578 B archived se_oppna_data.body, 2026-12-15); robots data.riksdagen.se answers a 404 HTML shell = no rules"
   },
   {
    "face": "sipri_trades_search",
