@@ -219,15 +219,17 @@ def newsboard(*, venue=None, event_type=None, isin=None, limit=None,
     ISIN, some legacy rows the mnemonic)."""
     from ..transport import call_provider
 
+    # the venue wall is judged BEFORE the wire (0.3.113): it used to sit after the RSS fetch, so an
+    # unknown venue cost a feed download before the usage error
+    vx = str(venue).strip().upper() if venue else None
+    if vx is not None and vx not in ("XETR", "XFRA"):
+        raise SdkError("usage_error", provider="de_xetra",
+                       detail=f"--venue must be XETR or XFRA (the title prefix), got \"{venue}\"")
     r = call_provider(provider, "newsboard_rss", {}, cache=cache, no_cache=no_cache)
     items = _rss_items(r["data"])
     if items is None:
         raise SdkError("upstream_unavailable", provider="de_xetra",
                        detail="the Newsboard RSS did not parse as XML — the feed may have moved; re-probe")
-    vx = str(venue).strip().upper() if venue else None
-    if vx is not None and vx not in ("XETR", "XFRA"):
-        raise SdkError("usage_error", provider="de_xetra",
-                       detail=f"--venue must be XETR or XFRA (the title prefix), got \"{venue}\"")
     ev = str(event_type).strip().upper() if event_type else None
     rows = []
     for it in items:

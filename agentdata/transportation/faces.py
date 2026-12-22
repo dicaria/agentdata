@@ -781,3 +781,122 @@ class TransportationFaces:
                               reason=reason, result=res, evidence=ev, provider_id="us_fmcsa",
                               metas=[r["_meta"]],
                               query={"source": "raw", "upstream": r["params"]})
+
+    # —— 0.3.118 E52: NHTSA vPIC four faces (the E51 shortlist survivors) ——
+
+    def us_nhtsa_vin_decode(self, vin=None, *, extended=False, execution=None, no_cache=None):
+        """transportation us_nhtsa_vin_decode: one VIN's identity/spec card from the NHTSA vPIC
+        decoder — 154 variables, empties normalized to null; --extended fills three NCSA
+        classification names (NCSABodyType / NCSAMake / NCSAModel — THE THREE-FIELD LAW). THE
+        DECODE-NEVER-FAILS LAW: the upstream answers 200 for garbage too — the verdict rides
+        ErrorText ("0 - VIN decoded clean…" is the success message) and is surfaced verbatim
+        with decoded_clean; the face never reads a 200 as a clean decode. THE MISSING-IS-UNKNOWN
+        LAW: a null in the card means NHTSA has no data on that variable — never that the
+        vehicle lacks the feature (the upstream's own NOTE rides as `note`)."""
+        self._transportation_only("us_nhtsa_vin_decode")
+        r = transportation.us_nhtsa.decode_raw(vin, extended=bool(extended), cache=self._c._cache,
+                                               no_cache=no_cache if no_cache is not None else self._c.no_cache)
+        res = {k: v for k, v in r.items() if k != "_meta"}
+        row = res["row"]
+        card = row.get("card") or {}
+        filled = sum(1 for v in card.values() if v is not None)
+        head = f"vPIC decode {res['vin']}: "
+        if row["decoded_clean"]:
+            reason = (head + f"clean — {row.get('make') or '—'} {row.get('model') or '—'} "
+                      f"{row.get('model_year') or '—'} ({card.get('FuelTypePrimary') or 'fuel n/a'}), "
+                      f"{len(card)} variables, {filled} with a value"
+                      + ("; NCSA body type / make / model filled by the extended lane" if extended else "")
+                      + (f"; caveat: {row['additional_error_text'][:140]}" if row.get("additional_error_text") else "")
+                      + "; a null means NHTSA has no data on that variable, not that the vehicle lacks it")
+        else:
+            reason = (head + f"the DECODER FLAGS IT — {row.get('error_text')}; card still returned "
+                      f"({len(card)} variables, {filled} with a value, make {row.get('make') or '—'}) — "
+                      f"decide per the verdict, never read a 200 as a clean decode")
+        lane = "DecodeVinValuesExtended" if extended else "DecodeVinValues"
+        ev = [{"quote": f"{row.get('make') or '—'} {row.get('model') or '—'} {row.get('model_year') or '—'} — "
+                        f"{(row.get('error_text') or '')[:90]}",
+               "url": f"https://vpic.nhtsa.dot.gov/api/vehicles/{lane}/{row['vin'] or ''}?format=json"}]
+        return self._flat_env(tool="us_nhtsa_vin_decode", input={"vin": res["vin"], "extended": bool(extended)},
+                              reason=reason, result=res, evidence=ev[:1], provider_id="us_nhtsa",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": res["params"]})
+
+    def us_nhtsa_makes(self, vehicle_type=None, *, execution=None, no_cache=None):
+        """transportation us_nhtsa_makes: the NHTSA makes register — whole (12,491 makes) or keyed
+        to a vehicle type (195 for car, via GetMakesForVehicleType). THE TWO-SHAPE LAW: the two
+        lanes answer different key spellings (Make_ID vs MakeId) and the face normalizes both onto
+        make_id / make_name."""
+        self._transportation_only("us_nhtsa_makes")
+        r = transportation.us_nhtsa.makes_raw(vehicle_type, cache=self._c._cache,
+                                              no_cache=no_cache if no_cache is not None else self._c.no_cache)
+        res = {k: v for k, v in r.items() if k != "_meta"}
+        rows = res["rows"]
+        scope = f" of vehicle type {res['vehicle_type']}" if res["vehicle_type"] else ""
+        reason = (f"NHTSA makes register{scope}: {res['total']:,} makes — e.g. "
+                  f"{rows[0].get('make_name') or '—'} (id {rows[0].get('make_id')})" if rows else
+                  f"NHTSA makes register{scope}: 0 makes — an unknown vehicle type answers an empty "
+                  f"register (a legitimate answer); an empty WHOLE register never is — re-probe")
+        lane = (f"GetMakesForVehicleType/{res['vehicle_type']}?format=json" if res["vehicle_type"]
+                else "GetAllMakes?format=json")
+        return self._flat_env(tool="us_nhtsa_makes", input={"vehicle_type": vehicle_type},
+                              reason=reason, result=res,
+                              evidence=[{"quote": f"{x.get('make_name')} (id {x.get('make_id')})"
+                                         + (f" — {x.get('vehicle_type_name')}" if x.get("vehicle_type_name") else ""),
+                                         "url": "https://vpic.nhtsa.dot.gov/api/vehicles/" + lane}
+                                        for x in rows[:3]],
+                              provider_id="us_nhtsa", metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": res["params"]})
+
+    def us_nhtsa_models(self, make=None, *, execution=None, no_cache=None):
+        """transportation us_nhtsa_models: the models of one make — a case-insensitive name
+        SEARCH (THE CONTAINS-MATCH LAW: Honda answers 362 model rows across two registered makes,
+        Honda and Sundiro Honda Motorcycle; Toyota answers 58); make_names lists the makes matched."""
+        self._transportation_only("us_nhtsa_models")
+        r = transportation.us_nhtsa.models_raw(make, cache=self._c._cache,
+                                               no_cache=no_cache if no_cache is not None else self._c.no_cache)
+        res = {k: v for k, v in r.items() if k != "_meta"}
+        rows = res["rows"]
+        matched = res.get("make_names") or []
+        across = f" across {len(matched)} registered makes ({'; '.join(matched)})" if len(matched) > 1 else ""
+        reason = (f"NHTSA models matching make {res['params']['make']!r}: {res['total']}{across} — e.g. "
+                  f"{rows[0].get('model_name') or '—'} (model id {rows[0].get('model_id')})" if rows else
+                  f"NHTSA models matching make {res['params']['make']!r}: 0 rows — an unknown make answers an "
+                  f"empty register (a legitimate answer)")
+        return self._flat_env(tool="us_nhtsa_models", input={"make": make},
+                              reason=reason, result=res,
+                              evidence=[{"quote": f"{x.get('make_name')} / {x.get('model_name')} (model id {x.get('model_id')})",
+                                         "url": "https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMake/"
+                                                + str(res["params"]["make"] or "") + "?format=json"}
+                                        for x in rows[:3]],
+                              provider_id="us_nhtsa", metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": res["params"]})
+
+    def us_nhtsa_manufacturer_details(self, name=None, *, execution=None, no_cache=None):
+        """transportation us_nhtsa_manufacturer_details: the manufacturer SEARCH (contains-match —
+        TOYOTA answers 15 including the MAZDA TOYOTA joint venture): the official registration
+        data verbatim — address, the registered contact channels, the principal officer of
+        record, DBAs, manufacturer types and vehicle families (the public-register precedent:
+        the register's own company contact, as us_fmcsa carries company officers and email
+        address). The person who filed the record (SubmittedName) is not projected."""
+        self._transportation_only("us_nhtsa_manufacturer_details")
+        r = transportation.us_nhtsa.manufacturer_raw(name, cache=self._c._cache,
+                                                     no_cache=no_cache if no_cache is not None else self._c.no_cache)
+        res = {k: v for k, v in r.items() if k != "_meta"}
+        rows = res["rows"]
+        reason = (f"NHTSA manufacturers matching {res['params']['name']!r}: {res['total']} — e.g. "
+                  f"{rows[0].get('mfr_name') or '—'} ({rows[0].get('mfr_common_name') or '—'}, "
+                  f"{(rows[0].get('country') or '—')}); the match is a contains-match, the rows are the "
+                  f"official registration data" if rows else
+                  f"NHTSA manufacturers matching {res['params']['name']!r}: 0 — an unknown fragment answers an "
+                  f"empty register (a legitimate answer); the match is a contains-match, so a plainer "
+                  f"fragment is the move")
+        return self._flat_env(tool="us_nhtsa_manufacturer_details", input={"name": name},
+                              reason=reason, result=res,
+                              evidence=[{"quote": f"{x.get('mfr_name')} — {x.get('mfr_common_name') or '—'} — "
+                                                  f"{x.get('country') or '—'}"
+                                                  + (f" — {len(x.get('vehicle_types') or [])} vehicle types"
+                                                     if x.get("vehicle_types") else ""),
+                                         "url": "https://vpic.nhtsa.dot.gov/api/vehicles/GetManufacturerDetails/"
+                                                + str(res["params"]["name"] or "") + "?format=json"}
+                                        for x in rows[:3]],
+                              provider_id="us_nhtsa", metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": res["params"]})

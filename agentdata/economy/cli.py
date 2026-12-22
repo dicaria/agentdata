@@ -10,6 +10,104 @@ ilo_stat / imf_sdmx / oecd_sdmx / un_comtrade / unsd_sdg / wb / who_xmart).
 """
 
 
+def _kv(items):
+    """['VAR=a,b', ...] (repeatable VAR=... flags) -> {'VAR': ['a', 'b']}"""
+    out = {}
+    for it in items or []:
+        var, sep, rest = str(it).partition("=")
+        if sep:
+            out.setdefault(var.strip(), []).extend(x.strip() for x in rest.split(",") if x.strip())
+    return out
+
+
+def _px_parsers(v, g, prefix, office, langs, example, laws):
+    """The four PxWebApi v2 faces of one office (0.3.114 E48): Statistics Sweden and Statistics
+    Norway run the same software, so the flags are the same and only the office differs.
+    Flag names are the upstream parameter names (command-naming.md section 5)."""
+    src = f"(realtime, local execution; PxWebApi v2, keyless — {laws})"
+    p_cl = v.add_parser(prefix + "_code_lists", parents=[g()],
+                        help=f"{office} — one aggregation or value-set codelist",
+                        description=f"One codelist {src}; GET /codeLists/{{id}}. An Aggregation groups the "
+                                     "codes of a variable (counties over municipalities, five-year age groups); "
+                                     "a Valueset names a subset of its codes. Use the id with "
+                                     "--codelist VAR=LIST_ID on the data face.")
+    p_cl.add_argument("--id", required=True, metavar="LIST_ID",
+                      help="Codelist id as the API spells it, national letters included "
+                           "(e.g. agg_KommFylker, vs_RegionL\u00e4n07EjAggr)")
+    p_cl.add_argument("--lang", default="en", help="Label language (default en)")
+    p_tabs = v.add_parser(prefix + "_tables", parents=[g()],
+                          help=f"{office} — table catalogue: search, recency, paging",
+                          description=f"The {office} catalogue {src}; GET /tables. "
+                                      "THE ENGLISH-SUBSET LAW: the catalogue is listed per language and the "
+                                      "English list is a subset of the national one — a search that finds nothing "
+                                      "in English may hit in the other language, so --lang is never hidden. "
+                                      "--query is the upstream's own search over the table metadata; without it "
+                                      "the whole catalogue pages through (--page-number / --page-size). "
+                                      "Discontinued tables are listed only with --include-discontinued.")
+    p_tabs.add_argument("--query", default=None, metavar="TEXT",
+                        help="Search the table metadata upstream (e.g. 'consumer price index')")
+    p_tabs.add_argument("--past-days", dest="past_days", type=int, default=None, metavar="N",
+                        help="Only tables updated within the last N days (upstream param: pastDays)")
+    p_tabs.add_argument("--include-discontinued", dest="include_discontinued", action="store_true",
+                        help="Include discontinued tables (upstream param: includeDiscontinued)")
+    p_tabs.add_argument("--page-number", dest="page_number", type=int, default=1, help="Page to return, 1-based (default 1)")
+    p_tabs.add_argument("--page-size", dest="page_size", type=int, default=20,
+                        help="Tables per page (default 20, the upstream default; cap 1000)")
+    p_tabs.add_argument("--lang", default="en", help="Response language (default en)")
+
+    p_data = v.add_parser(prefix + "_tables_data", parents=[g()],
+                          help=f"{office} — one extract of a table, as labelled rows",
+                          description=f"One extract {src}; GET /tables/{{id}}/data (POSTed when the "
+                                      "selection is long — THE LONG-URL LAW). Every dimension, the measure and "
+                                      "the time variable included, is a column and `value` is the figure as the "
+                                      "upstream sends it; `status` rides only where a figure is withheld "
+                                      "(THE STATUS-NOT-VALUE LAW). THE MANDATORY-VARIABLE LAW: every variable "
+                                      "whose metadata says elimination=false must be selected (the measure "
+                                      "variable always is; the time variable on most tables) — an eliminable "
+                                      "variable that is left out is aggregated away upstream. THE EXPRESSION "
+                                      "LAW: a value may be *, top(n), bottom(n), from(CODE), or carry a * / ? "
+                                      "mask. THE CELL-CEILING LAW: one extract is capped and an oversized one "
+                                      "is refused with a message that says how to narrow. --limit / --offset "
+                                      "are a LOCAL slice of the extract; count is the whole.")
+    p_data.add_argument("--id", required=True, metavar="ID", help=f"Table id (e.g. {example})")
+    p_data.add_argument("--value-codes", dest="value_codes", action="append", required=True, metavar="VAR=CODE[,CODE...]",
+                        help="Selection of one variable, repeatable (upstream param: valueCodes[VAR]): "
+                             "codes and/or expressions, comma-separated — e.g. Tid=top(12), ContentsCode=*")
+    p_data.add_argument("--codelist", action="append", default=None, metavar="VAR=LIST_ID",
+                        help="Group the variable's values through a codelist (upstream param: codelist[VAR]; "
+                             "the metadata face lists the ids) — needs --value-codes for the same variable, "
+                             "usually VAR=*")
+    p_data.add_argument("--heading", default=None, metavar="VAR[,VAR...]",
+                        help="Variables to place in the heading of the table layout (upstream param: heading)")
+    p_data.add_argument("--stub", default=None, metavar="VAR[,VAR...]",
+                        help="Variables to place in the stub of the table layout (upstream param: stub)")
+    p_data.add_argument("--codes", action="store_true",
+                        help="Print the value codes as columns instead of their labels")
+    p_data.add_argument("--limit", type=int, default=500, help="Rows to return (default 500, cap 20000 — a local slice)")
+    p_data.add_argument("--offset", type=int, default=0, help="Row offset of the local slice (default 0)")
+    p_data.add_argument("--lang", default="en", help="Label language (default en)")
+
+    p_meta = v.add_parser(prefix + "_tables_metadata", parents=[g()],
+                          help=f"{office} — one table's variables and value codes",
+                          description=f"One table's metadata {src}; GET /tables/{{id}}/metadata. Every "
+                                      "variable is listed in table order with its value codes and labels, its "
+                                      "role (time / metric / geo), whether it may be left unselected "
+                                      "(elimination) and the codelists that offer other groupings of it. "
+                                      "THE CONTACT-STRIPPING LAW: the upstream also names the statistics "
+                                      "unit's contact people with phone and mail — none of that is returned. "
+                                      "--find locates codes by text (the way to find one municipality among "
+                                      "1,008); otherwise the first --values-limit codes per variable are listed "
+                                      "and the card says so (values_truncated) with the real total.")
+    p_meta.add_argument("--id", required=True, metavar="ID", help=f"Table id as the API spells it (e.g. {example})")
+    p_meta.add_argument("--find", default=None, metavar="TEXT",
+                        help="Keep, per variable, the codes and labels containing TEXT (case-insensitive)")
+    p_meta.add_argument("--values-limit", dest="values_limit", type=int, default=100, metavar="N",
+                        help="Value codes listed per variable (default 100; cap 5000; 0 = every code)")
+    p_meta.add_argument("--lang", default="en", help="Metadata language (default en)")
+
+    return p_cl, p_tabs, p_data, p_meta
+
+
 def register(v, g):
     # —— 0.3.98 E35 booklet-764 economy depth (alphabetical head: abs_sdmx < bis_sdmx_series) ——
     f_abs = v.add_parser("abs_sdmx", parents=[g()],
@@ -57,6 +155,23 @@ def register(v, g):
     f_nw.add_argument("--limit", type=int, default=50, help="Entries (local slice 1-500, default 50)")
     f_nw.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
 
+    # —— 0.3.116 E50 (dictionary slot: be_statbel_datasets < bis_sdmx_series) ——
+    f_be = v.add_parser("be_statbel_datasets", parents=[g()],
+                        help="Statistics Belgium — the open-data catalogue (DCAT)",
+                        description="Statistics Belgium's open-data catalogue " + "(realtime, local execution; keyless — " + "the DCAT Turtle file the "
+                                    "statbel.fgov.be open-data page links, 3.4 MB, parsed) — every dataset with "
+                                    "titles in three languages, period, keywords, licence and download links. "
+                                    "--search / --format / --theme are LOCAL filters; --limit / --offset a local "
+                                    "slice. THE REGULAR-TURTLE LAW: the file is escape-free and one generator's, "
+                                    "and the reader cross-checks its parsed dataset count against a regex count "
+                                    "before any row leaves. The files themselves (xlsx / zip / csv) are documents "
+                                    "for the harvest line — this face names them, it never downloads them.")
+    f_be.add_argument("--search", default=None, metavar="TEXT", help="Local keyword scan over titles, descriptions and keywords (all three languages)")
+    f_be.add_argument("--format", default=None, metavar="EXT", help="Local filter on the distribution file type (e.g. xlsx, csv, zip)")
+    f_be.add_argument("--theme", default=None, metavar="TEXT", help="Local filter on the data-theme code")
+    f_be.add_argument("--limit", type=int, default=50, help="Local slice (max 20000; default 50)")
+    f_be.add_argument("--offset", type=int, default=0, help="Local slice offset (default 0)")
+
     f1 = v.add_parser("bis_sdmx_series", parents=[g()],
                       help="BIS SDMX series — SDMX 2.1 generic-CSV channel",
                       description="BIS SDMX series (realtime, local execution; /api/v1/data/{flow}/{key}/all, the SDMX 2.1 generic-CSV channel; key = the raw dot-separated series key with AT LEAST two segments — the segment order is flow-specific: WS_CBPOL FREQ.REF_AREA (M.US), WS_DSR FREQ.BORROWERS_CTY.DSR_BORROWERS (Q.US.N), WS_XRU FREQ.REF_AREA.CURRENCY.COLLECTION (M.CN.CNY.E); a one-segment key is every area at once — a multi-megabyte answer; a wrong key answers 404 with an SDMX error, which is not a block; --start / --end are the upstream startPeriod / endPeriod bounds)")
@@ -74,6 +189,24 @@ def register(v, g):
     f18.add_argument("--end-year", dest="end_year", default=None, help="Window end year (upstream param: endyear; travels with --start-year)")
 
     # —— 0.3.98 E35 (slot: bls_series < cbs_odata < comext_flows) ——
+    # —— 0.3.112 E46: Job Bank monthly bulk (the labour-market face; the no-employer-column law) ——
+    f_cajb = v.add_parser("ca_jobbank_postings_bulk", parents=[g()],
+                          help="Canada Job Bank monthly bulk archive — the whole national board, 65 columns (keyless)",
+                          description="One month of Canada's national Job Bank as the open-data bulk file (keyless; "
+                                      "the dataset declares the Open Government Licence - Canada in band): 65 "
+                                      "columns verbatim — job title, NOC 2016/2021 double codes, first posting "
+                                      "date, vacancies, province/city/postal code, education/experience, "
+                                      "employment type/term, the salary and hours family, the 20+ condition "
+                                      "flags. THE NO-EMPLOYER-COLUMN LAW: the file anonymizes the employer (a "
+                                      "snapshot id stands in) — this is the labour-market face (occupation x "
+                                      "region x wage), not a company face. The whole 62 MB UTF-16 file is "
+                                      "fetched once (one request on the Crawl-delay-20 host) and cached 24 h; "
+                                      "the answer windows offset + limit over the file's rows")
+    f_cajb.add_argument("--month", default=None, help="Month as YYYY-MM (e.g. 2026-11; default = the newest monthly file)")
+    f_cajb.add_argument("--language", default="en", choices=["en", "fr"], help="File language (default en)")
+    f_cajb.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 1000 — a bulk file: iterate with offset)")
+    f_cajb.add_argument("--offset", type=int, default=0, help="Row offset (default 0)")
+
     f_cbs = v.add_parser("cbs_odata", parents=[g()],
                          help="CBS (Statistics Netherlands) StatLine OData table — card or $top head slice",
                          description="The CBS Open Data StatLine OData service (realtime, local execution; opendata.cbs.nl/ODataApi/odata/{table}; THE CASE LAW: robots disallows only the capital-variant paths /ODataAPI/OData/* /ODataFeed/OData/* — the live lane /ODataApi/odata/ differs by case and RFC 9309 matching is case-sensitive, so the host is clean; --rows 0 (default) answers the table card: TableInfos row + the service navigation list (TypedDataSet / DataProperties / CategoryGroups + the per-dimension code tables); --rows > 0 answers a $top HEAD SLICE of TypedDataSet — THE SKIP LAW: upstream answers 500 '$skip is not supported on the ODataApi' (verbatim, measured literal AND percent-encoded), so there is no --skip; THE CODED-KEYS LAW: rows carry coded dimension keys verbatim (Geslacht T001038, Perioden 2007SJ00) and Dutch measure columns with _N suffixes — nothing is joined, the code tables ride the navigation list)")
@@ -98,6 +231,126 @@ def register(v, g):
                     help="Year filter (repeatable, e.g. 2024)")
     f2.add_argument("--since", default=None, help="Time window start (upstream param: sinceTimePeriod)")
     f2.add_argument("--until", default=None, help="Time window end (upstream param: untilTimePeriod)")
+
+    # —— 0.3.115 E49 (dictionary slot: comext_flows < dk_dst_data < dk_dst_subjects <
+    # dk_dst_tableinfo < dk_dst_tables < ecb_fx_rates; jurisdiction DK) ——
+    f_dst_d = v.add_parser("dk_dst_data", parents=[g()],
+                           help="Danmarks Statistik StatBank — one extract as labelled rows",
+                           description="One Danmarks Statistik extract (realtime, local execution; POST /v1/data, "
+                                       "keyless; the flat values form — THE FLAT-VALUES LAW: the PxWebApi nested "
+                                       "selection shape is silently ignored here and reads as 'no values "
+                                       "selected'). --value-codes VAR=v1,v2 repeatable; expressions *, (1), (-n+3), "
+                                       "'>=A<=B', '*K1' and sum(a;b) ride verbatim; codes are case-insensitive. THE "
+                                       "CELL-CEILING LAW: 1,000,000 cells for non-streaming formats — format=bulk is "
+                                       "the streaming escape. THE SUPPRESSED-AS-LITERAL LAW: a withheld figure "
+                                       "arrives as the table's suppressedDataValue literal, never a marker. "
+                                       "--format jsonstat|csv|bulk (plain 'json' is NOT a StatBank format — 400 "
+                                       "'Format not found or not valid.'); --limit/--offset are a LOCAL slice; "
+                                       "count is the whole. A bad --lang answers HTTP 500 upstream — the face walls "
+                                       "the language locally.")
+    f_dst_d.add_argument("table", metavar="TABLE",
+                         help="Table id as the API spells it (e.g. FOLK1A; listed by dk_dst_tables)")
+    f_dst_d.add_argument("--value-codes", dest="value_codes", action="append", required=True,
+                         metavar="VAR=CODE[,CODE...]",
+                         help="Selection of one variable, repeatable (body: variables[].code/values): "
+                              "e.g. Tid=2026K4 or Tid=(-n+3), OMRÅDE=000")
+    f_dst_d.add_argument("--format", default="jsonstat", help="Extract format this face parses: "
+                                                              "jsonstat (default), csv, bulk")
+    f_dst_d.add_argument("--lang", default="en", help="Response language (default en; da = Danish)")
+    f_dst_d.add_argument("--limit", type=int, default=500, help="Local row slice (max 20000; default 500)")
+    f_dst_d.add_argument("--offset", type=int, default=0, help="Local row offset (default 0)")
+
+    f_dst_s = v.add_parser("dk_dst_subjects", parents=[g()],
+                           help="Danmarks Statistik StatBank — the subject tree",
+                           description="The Danmarks Statistik subject tree (realtime, local execution; POST "
+                                       "/v1/subjects, keyless). Without --subject the answer is the ten top subjects "
+                                       "with their children NOT expanded (the upstream's own shape); --subject "
+                                       "(repeatable) pulls a subtree one level, --recursive pulls the whole wood, "
+                                       "--include-tables embeds each node's table ids.")
+    f_dst_s.add_argument("--subject", action="append", default=None, metavar="ID",
+                         help="Subject id for a subtree pull, repeatable (e.g. 1, 3401; the top-level ids "
+                              "come from a no-flag call)")
+    f_dst_s.add_argument("--recursive", action="store_true",
+                         help="Pull the whole subtree (upstream param: recursive)")
+    f_dst_s.add_argument("--include-tables", dest="include_tables", action="store_true",
+                         help="Embed each node's tables (upstream param: includeTables; rows carry the ids)")
+    f_dst_s.add_argument("--omit-inactive", dest="omit_inactive", action="store_true",
+                         help="Drop inactive subjects (upstream param: omitInactiveSubjects)")
+    f_dst_s.add_argument("--lang", default="en", help="Response language (default en; da = Danish)")
+
+    f_dst_i = v.add_parser("dk_dst_tableinfo", parents=[g()],
+                           help="Danmarks Statistik StatBank — one table's variables and value codes",
+                           description="One Danmarks Statistik table's variables, elimination flags and value codes "
+                                       "(realtime, local execution; POST /v1/tableinfo, keyless — the endpoint is "
+                                       "POST-only, a GET with params answers 400). Which variables may be left out "
+                                       "(aggregated away upstream) and which must be selected (time); the "
+                                       "suppressedDataValue literal a withheld figure arrives as; the contact "
+                                       "persons the upstream carries are stripped (PII — never projected). --table "
+                                       "is positional.")
+    f_dst_i.add_argument("table", help="Table id (e.g. FOLK1A; listed by dk_dst_tables)")
+    f_dst_i.add_argument("--values-limit", dest="values_limit", type=int, default=100,
+                         help="Value codes listed per variable (max 5000; default 100)")
+    f_dst_i.add_argument("--lang", default="en", help="Response language (default en; da = Danish)")
+
+    f_dst_t = v.add_parser("dk_dst_tables", parents=[g()],
+                           help="Danmarks Statistik StatBank — the table catalogue",
+                           description="The Danmarks Statistik table catalogue (realtime, local execution; POST "
+                                       "/v1/tables, keyless) — a --subject filter, a --past-days recency window, "
+                                       "--include-inactive. THE PERIOD-SPELLING LAW: the catalogue's "
+                                       "firstPeriod/latestPeriod are spelled per --lang (en 2008Q1, da 2008K1) but "
+                                       "the data cube's Tid codes are the upstream's own (2026K4 even with lang=en) "
+                                       "— selections take the codes of the tableinfo face, never these display "
+                                       "forms. There is no per-table GET: the {id} segment on /tables is IGNORED "
+                                       "and the whole list comes back.")
+    f_dst_t.add_argument("--subject", action="append", default=None, metavar="ID",
+                         help="Subject id filter, repeatable (upstream param: subjects; e.g. 1, 3401)")
+    f_dst_t.add_argument("--past-days", dest="past_days", type=int, default=None, metavar="N",
+                         help="Only tables updated within the last N days (upstream param: pastdays)")
+    f_dst_t.add_argument("--include-inactive", dest="include_inactive", action="store_true",
+                         help="Include inactive tables (upstream param: includeInactive)")
+    f_dst_t.add_argument("--lang", default="en", help="Response language (default en; da = Danish)")
+
+    # —— 0.3.116 E50 (dictionary slot: ecb_data < ecb_dataflow < ecb_dataflows < ecb_fx_rates) ——
+    f_ecb_d = v.add_parser("ecb_data", parents=[g()],
+                           help="ECB Data API — observations of any dataflow, as rows",
+                           description="Observations of any ECB dataflow " + "(realtime, local execution; keyless — " + "/service/data/{flow}/{key}?format=csvdata). "
+                                       "--flow and --key positional; a key segment may be * or empty = every value "
+                                       "(D..EUR.SP00.A = every daily currency). THE FLOW-ONLY WALL: /data/{flow} "
+                                       "without a key is legal upstream but unbounded — EXR ran 121 s and timed out — "
+                                       "so a key is required; build it in the order ecb_dataflow lists. THE EMPTY-200 "
+                                       "LAW: a query that matches nothing answers HTTP 200 with a zero-byte body. "
+                                       "--limit / --offset are a LOCAL slice; count is the whole answer.")
+    f_ecb_d.add_argument("flow", help="Dataflow id (e.g. EXR, EST; listed by ecb_dataflows)")
+    f_ecb_d.add_argument("key", help="Dot-separated dimension codes in key order (e.g. B.EU000A2QQF08.CI, D.USD.EUR.SP00.A)")
+    f_ecb_d.add_argument("--start", default=None, metavar="PERIOD", help="Window start (upstream param: startPeriod; yyyy, yyyy-MM, yyyy-MM-dd)")
+    f_ecb_d.add_argument("--end", default=None, metavar="PERIOD", help="Window end (upstream param: endPeriod)")
+    f_ecb_d.add_argument("--first-n", dest="first_n", type=int, default=None, metavar="N", help="First N observations of every series (upstream param: firstNObservations)")
+    f_ecb_d.add_argument("--last-n", dest="last_n", type=int, default=None, metavar="N", help="Last N observations of every series (upstream param: lastNObservations)")
+    f_ecb_d.add_argument("--limit", type=int, default=500, help="Local row slice (max 20000; default 500)")
+    f_ecb_d.add_argument("--offset", type=int, default=0, help="Local row offset (default 0)")
+
+    f_ecb_s = v.add_parser("ecb_dataflow", parents=[g()],
+                           help="ECB Data API — one dataflow's structure (dimensions and codelists)",
+                           description="One ECB dataflow's structure " + "(realtime, local execution; keyless — " + "/dataflow/ECB/{flow}/latest?references=children, "
+                                       "SDMX-ML XML parsed): the Dataflow, its DataStructure, the dimensions in key "
+                                       "order with the codelist each draws on, the time dimension, the attributes. "
+                                       "--codes DIM[,DIM] fetches those codelists' codes — one call each (the "
+                                       "descendants form of this query is 22-23 MB and 105,000+ codes on EST / YC / "
+                                       "CISS). THE ACCEPT LAW: the structure lanes answer XML only. --flow is positional.")
+    f_ecb_s.add_argument("flow", help="Dataflow id (e.g. EXR; listed by ecb_dataflows)")
+    f_ecb_s.add_argument("--codes", action="append", default=None, metavar="DIM[,DIM...]",
+                         help="Fetch the codes of these dimensions (repeatable), e.g. FREQ,CURRENCY")
+    f_ecb_s.add_argument("--values-limit", dest="values_limit", type=int, default=100,
+                         help="Codes listed per fetched codelist (max 5000; default 100)")
+
+    f_ecb_f = v.add_parser("ecb_dataflows", parents=[g()],
+                           help="ECB Data API — the dataflow catalogue",
+                           description="The ECB Data API dataflow catalogue " + "(realtime, local execution; keyless — " + "/dataflow/ECB, SDMX-ML XML parsed): "
+                                       "every flow with its name and the DataStructure it uses (106 on 2026-12-17). "
+                                       "--search is a LOCAL keyword scan over id and name; --limit / --offset a local slice.")
+    f_ecb_f.add_argument("--search", default=None, metavar="TEXT", help="Local keyword scan over the flow id and name")
+    f_ecb_f.add_argument("--limit", type=int, default=50, help="Local slice (max 20000; default 50)")
+    f_ecb_f.add_argument("--offset", type=int, default=0, help="Local slice offset (default 0)")
 
     f3 = v.add_parser("ecb_fx_rates", parents=[g()],
                       help="ECB euro reference rate for one currency",
@@ -231,6 +484,79 @@ def register(v, g):
                        help="GDELT v2 rolling-window manifest — 3 archives, md5 + byte contract",
                        description="GDELT v2 rolling-window manifest (realtime, local execution; lastupdate.txt, 3 lines = '<bytes> <md5> <url>'; THE MANIFEST-IS-THE-CONTRACT law: the byte count is an a-priori integrity check (a HEAD Content-Length disagreeing with the manifest = torn window) and the md5 verifies post-download; the URLs are http:// — a https-anchored regex silently drops all three; rows: export (event table) / mentions / gkg (global knowledge graph) with the YYYYMMDDHHMMSS window stamp; TTL 300s — the window rolls every 15 minutes; pointers only, the archives ride the harvest line)")
 
+    # —— 0.3.115 E49 (dictionary slot: fred_series < ie_cso_collections < ie_cso_data <
+    # ie_cso_metadata < ie_cso_subjects < ie_cso_tables < ilo_stat_indicator; jurisdiction IE) ——
+    f_cso_c = v.add_parser("ie_cso_collections", parents=[g()],
+                           help="Ireland CSO PxStat — every cube updated since a date (release tracking)",
+                           description="Every CSO PxStat cube updated since a date (realtime, local execution; GET "
+                                       "/public/api.restful/PxStat.Data.Cube_API.ReadCollection/{since}/en, keyless) — "
+                                       "the release-tracking lane: 263 cubes since 2026-12-01, 28 since 2026-12-16 on "
+                                       "probe day, against the 13,329-cube / 24.8 MB monolith the undated collection "
+                                       "answers. --since is required (a malformed date answers HTTP 500 "
+                                       "'InternalServerError' upstream — the SDK walls it locally). Rows are the slim "
+                                       "projection: matrix, label, updated, roles — the upstream item carries the "
+                                       "full dimension dump and alternate-format links the face drops.")
+    f_cso_c.add_argument("since", help="YYYY-MM-DD — answer every cube updated since this date")
+
+    f_cso_d = v.add_parser("ie_cso_data", parents=[g()],
+                           help="Ireland CSO PxStat — one extract as labelled rows",
+                           description="One CSO extract as labelled rows (realtime, local execution; PxAPIv1 POST "
+                                       "/public/api.restful/PxStat.Data.Cube_API.PxAPIv1/en/{subject}/{product}/"
+                                       "{table} — the GET ?query= and the POST body answer byte-identical, so the "
+                                       "face POSTs and the URL-length wall never forms). --query VAR=v1,v2 "
+                                       "repeatable: named dimensions filter, unnamed ones ride whole. THE "
+                                       "SILENT-EMPTY LAW: an unknown value code answers HTTP 200 with an EMPTY "
+                                       "extract — the face raises not-found saying so, never reports empty as "
+                                       "data. --format json-stat2 (default, 2.0 array indexes) | json-stat (the "
+                                       "1.x wrapper, object indexes) | csv — the tokens are CASE-SENSITIVE and "
+                                       "'jsonstat' / 'json-stat-2' answer 400 'Validation failed'; --limit/"
+                                       "--offset are a LOCAL slice; count is the whole.")
+    f_cso_d.add_argument("--subject", required=True, help="Subject id (e.g. 79; listed by ie_cso_subjects)")
+    f_cso_d.add_argument("--product", required=True, help="Product id (e.g. FSA; the navigation step "
+                                                          "between subject and table)")
+    f_cso_d.add_argument("--table", required=True, metavar="MATRIX",
+                         help="Table id = matrix code (e.g. PFSA01; listed by ie_cso_tables)")
+    f_cso_d.add_argument("--query", dest="query", action="append", required=True, metavar="VAR=CODE[,CODE...]",
+                         help="Selection of one dimension, repeatable (query[].code/selection.values): "
+                              "e.g. STATISTIC=PFSA01C01,TLIST(A1)=2023,2024")
+    f_cso_d.add_argument("--format", default="json-stat2", help="Response format this face parses: "
+                                                                "json-stat2 (default), json-stat, csv")
+    f_cso_d.add_argument("--limit", type=int, default=500, help="Local row slice (max 20000; default 500)")
+    f_cso_d.add_argument("--offset", type=int, default=0, help="Local row offset (default 0)")
+
+    f_cso_m = v.add_parser("ie_cso_metadata", parents=[g()],
+                           help="Ireland CSO PxStat — one table's JSON-stat 2.0 metadata",
+                           description="One CSO table's JSON-stat 2.0 metadata (realtime, local execution; GET "
+                                       "/public/api.restful/PxStat.Data.Cube_API.ReadMetadata/{matrix}/en, keyless) — "
+                                       "dimensions with roles and value codes, the note footnotes, the extension "
+                                       "minus the contact person (THE CONTACT-STRIPPING LAW: extension.contact "
+                                       "carries a name, email and phone — never projected). --matrix is positional; "
+                                       "the table id IS the matrix code.")
+    f_cso_m.add_argument("matrix", help="Table id = matrix code (e.g. PFSA01)")
+    f_cso_m.add_argument("--values-limit", dest="values_limit", type=int, default=100,
+                         help="Value codes listed per dimension (max 5000; default 100)")
+
+    f_cso_s = v.add_parser("ie_cso_subjects", parents=[g()],
+                           help="Ireland CSO PxStat — the subject list (JSON-RPC navigation)",
+                           description="The CSO PxStat subject list (realtime, local execution; POST "
+                                       "/public/api.jsonrpc, PxStat.System.Navigation.Subject_API.Read, keyless) — "
+                                       "107 subjects with their theme and product count. THE "
+                                       "NAVIGATION-FILTER-IGNORED LAW: the upstream ignores its own ThmCode "
+                                       "parameter (byte-identical answers measured on ThmCode 2 and 7), so the "
+                                       "face sends no filter.")
+    f_cso_s.add_argument("--theme", default=None, help="LOCAL keyword scan over the theme name after "
+                                                       "the fetch (the upstream filter is ignored)")
+
+    f_cso_t = v.add_parser("ie_cso_tables", parents=[g()],
+                           help="Ireland CSO PxStat — the live tables of one product",
+                           description="The live CSO tables of one product (realtime, local execution; PxAPIv1 GET "
+                                       "/public/api.restful/PxStat.Data.Cube_API.PxAPIv1/en/{subject}/{product}, "
+                                       "keyless) — the documented lane that emulates Statistics Sweden's "
+                                       "navigation: subjects -> products -> tables -> metadata -> data. An unknown "
+                                       "subject or product answers 404 'NotFound' (8 bytes).")
+    f_cso_t.add_argument("--subject", required=True, help="Subject id (e.g. 79, 3; listed by ie_cso_subjects)")
+    f_cso_t.add_argument("--product", required=True, help="Product id (e.g. FSA, HVDIND)")
+
     f6 = v.add_parser("ilo_stat_indicator", parents=[g()],
                       help="ILOSTAT indicator for one country",
                       description="ILOSTAT indicator for one country (realtime, local execution; /data/indicator/; the format flag is the query parameter format=json — a path suffix is a 400/404; --ref-area (ISO-3) is required — the world-wide answer is orders of magnitude bigger; --time-from / --time-until are the upstream timefrom / timeto bounds — the upstream spells the upper bound 'timeto' and silently ignores 'timeuntil'; the urllib channel is the working one on this host — the curl stack answers an empty 200)")
@@ -251,6 +577,54 @@ def register(v, g):
     f7.add_argument("--frequency", default=None, help="Optional trailing key dimension (e.g. A)")
     f7.add_argument("--start", default=None, help="Period window start (upstream param: startPeriod)")
     f7.add_argument("--end", default=None, help="Period window end (upstream param: endPeriod)")
+
+    # —— 0.3.116 E50 (dictionary slot: no_norges_bank_data < no_norges_bank_dataflow < no_norges_bank_dataflows < no_ssb_code_lists) ——
+    f_nb_d = v.add_parser("no_norges_bank_data", parents=[g()],
+                          help="Norges Bank — observations of a dataflow, as rows",
+                          description="Observations of a Norges Bank dataflow " + "(realtime, local execution; keyless — " + "/api/data/{flow}/{key}?format=csvdata). "
+                                      "--flow positional, --key optional (a segment * or empty = every value; no key = "
+                                      "the whole flow, legal and fast here). THE FORMAT-PARAM LAW: format= decides "
+                                      "the representation and the Accept header is ignored. THE EMPTY-404 LAW: an "
+                                      "empty result answers 404 — the face tells it from an unknown flow through the "
+                                      "catalogue. --limit / --offset are a LOCAL slice; count is the whole answer.")
+    f_nb_d.add_argument("flow", help="Dataflow id (e.g. EXR, IR; listed by no_norges_bank_dataflows)")
+    f_nb_d.add_argument("key", nargs="?", default=None, help="Dot-separated dimension codes (e.g. B.EUR.NOK.SP); omit for every series")
+    f_nb_d.add_argument("--start", default=None, metavar="PERIOD", help="Window start (upstream param: startPeriod)")
+    f_nb_d.add_argument("--end", default=None, metavar="PERIOD", help="Window end (upstream param: endPeriod)")
+    f_nb_d.add_argument("--first-n", dest="first_n", type=int, default=None, metavar="N", help="First N observations (upstream param: firstNObservations)")
+    f_nb_d.add_argument("--last-n", dest="last_n", type=int, default=None, metavar="N", help="Last N observations (upstream param: lastNObservations)")
+    f_nb_d.add_argument("--limit", type=int, default=500, help="Local row slice (max 20000; default 500)")
+    f_nb_d.add_argument("--offset", type=int, default=0, help="Local row offset (default 0)")
+
+    f_nb_s = v.add_parser("no_norges_bank_dataflow", parents=[g()],
+                          help="Norges Bank — one dataflow's structure (dimensions and codelists)",
+                          description="One Norges Bank dataflow's structure " + "(realtime, local execution; keyless — " + "/api/dataflow/NB/{flow}/{version}?references=children&format=sdmx-json): "
+                                      "the dimensions in key order with the codelist each draws on, the attributes; "
+                                      "the version comes from the catalogue row (it is not always 1.0). --codes "
+                                      "DIM[,DIM] fetches those codelists one call each (references=descendants "
+                                      "returns them as empty stubs). --flow is positional.")
+    f_nb_s.add_argument("flow", help="Dataflow id (e.g. EXR)")
+    f_nb_s.add_argument("--codes", action="append", default=None, metavar="DIM[,DIM...]",
+                        help="Fetch the codes of these dimensions (repeatable), e.g. FREQ,BASE_CUR")
+    f_nb_s.add_argument("--values-limit", dest="values_limit", type=int, default=100,
+                        help="Codes listed per fetched codelist (max 5000; default 100)")
+
+    f_nb_f = v.add_parser("no_norges_bank_dataflows", parents=[g()],
+                          help="Norges Bank — the dataflow catalogue",
+                          description="Norges Bank's dataflow catalogue " + "(realtime, local execution; keyless — " + "/api/dataflow/ALL?format=sdmx-json): every flow "
+                                      "with its English and Norwegian names and the DataStructure it uses (24 on "
+                                      "2026-12-17). --search is a LOCAL keyword scan; --limit / --offset a local slice.")
+    f_nb_f.add_argument("--search", default=None, metavar="TEXT", help="Local keyword scan over the flow id and names")
+    f_nb_f.add_argument("--limit", type=int, default=50, help="Local slice (max 20000; default 50)")
+    f_nb_f.add_argument("--offset", type=int, default=0, help="Local slice offset (default 0)")
+
+    # —— 0.3.114 E48 (dictionary slot: imf_sdmx_series < no_ssb_code_lists < no_ssb_tables <
+    # no_ssb_tables_data < no_ssb_tables_metadata < oecd_sdmx_dataflows; jurisdiction NO) ——
+    f_nsb_cl, f_nsb_tab, f_nsb_dat, f_nsb_met = _px_parsers(
+        v, g, "no_ssb", "Statistics Norway's Statbank Norway", ("no", "en"), "14710",
+        "data.ssb.no/api/pxwebapi/v2; developed with Statistics Sweden and launched autumn 2025; "
+        "one extract holds at most 800,000 cells and the stated ceiling is 30 queries a minute per IP; "
+        "the office asks to avoid 07:55-08:15, the minutes after the 08:00 release")
 
     # —— 0.3.108 E42 (dictionary slot: oecd_sdmx_dataflows < oecd_sdmx_series — the catalogue
     # the series face's --flow catalog form comes from; jurisdiction GLOBAL) ——
@@ -279,6 +653,14 @@ def register(v, g):
     f_ons.add_argument("--search", default=None, help="Local keyword scan over the fetched page (e.g. 'labour market')")
     f_ons.add_argument("--limit", type=int, default=100, help="Upstream page size (1-1000; 1000 holds the whole catalogue)")
     f_ons.add_argument("--offset", type=int, default=0, help="Upstream offset (beyond the end answers an empty page)")
+
+    # —— 0.3.114 E48 (dictionary slot: ons_datasets < se_scb_code_lists < se_scb_tables <
+    # se_scb_tables_data < se_scb_tables_metadata < statcan_tables; jurisdiction SE) ——
+    f_scb_cl, f_scb_tab, f_scb_dat, f_scb_met = _px_parsers(
+        v, g, "se_scb", "Statistics Sweden's Statistical Database", ("en", "sv"), "TAB6596",
+        "statistikdatabasen.scb.se/api/v2 — not api.scb.se, which serves v1; launched October 2025 and "
+        "to replace v1; one extract holds at most 150,000 cells and the stated ceiling is 30 calls "
+        "per 10 seconds per IP; without a language parameter the API answers in Swedish")
 
     f_st = v.add_parser("statcan_tables", parents=[g()],
                         help="Statistics Canada table bundle — metadata card + data head slice, in-memory zip",
@@ -320,6 +702,38 @@ def register(v, g):
     f11.add_argument("--page-size", dest="page_size", type=int, default=100,
                      help="Rows per page (upstream param: pageSize; 1-1000)")
 
+
+    # —— 0.3.116 E50 (dictionary slot: us_treasury_data < us_treasury_tables < wb_countries) ——
+    f_ust_d = v.add_parser("us_treasury_data", parents=[g()],
+                           help="U.S. Treasury Fiscal Data — one table: filters, columns, sort, paging",
+                           description="One U.S. Treasury Fiscal Data table " + "(realtime, local execution; keyless — " + "/services/api/fiscal_service{endpoint}): "
+                                       "--table is the catalogue's endpoint path or its unique tail (debt_to_penny). "
+                                       "--filter field:operator:value (repeatable; AND) with eq / gt / gte / lt / lte / "
+                                       "in:(a,b); --fields projects columns; --sort orders them. THE ONE-WALL LAW: "
+                                       "every invalid request upstream answers the same 404, so the table, the page "
+                                       "bounds (size 1-10000, number from 1) and the filter grammar are walled before "
+                                       "the wire; THE SILENT-BAD-DATE LAW: an impossible date answers 200 with zero "
+                                       "rows. Every value is a string and travels with its labels and data types.")
+    f_ust_d.add_argument("table", help="Endpoint path (/v2/accounting/od/debt_to_penny) or unique tail (debt_to_penny)")
+    f_ust_d.add_argument("--filter", action="append", default=None, metavar="FIELD:OP:VALUE",
+                         help="Filter, repeatable (upstream param: filter) — e.g. record_date:gte:2026-10-01")
+    f_ust_d.add_argument("--fields", default=None, metavar="COL[,COL...]", help="Columns to return (upstream param: fields)")
+    f_ust_d.add_argument("--sort", default=None, metavar="[-]COL[,-COL...]", help="Sort, - prefix = descending (upstream param: sort) — write it joined: --sort=-record_date "
+                             "(a detached -record_date reads as an option)")
+    f_ust_d.add_argument("--page-size", dest="page_size", type=int, default=100, help="Rows per page, 1-10000 (upstream param: page[size]; default 100)")
+    f_ust_d.add_argument("--page-number", dest="page_number", type=int, default=1, help="Page from 1 (upstream param: page[number])")
+
+    f_ust_t = v.add_parser("us_treasury_tables", parents=[g()],
+                           help="U.S. Treasury Fiscal Data — the endpoint catalogue (frozen)",
+                           description="The U.S. Treasury Fiscal Data endpoint catalogue — 184 endpoints in 53 datasets, "
+                                       "FROZEN on 2026-12-17 from the publisher's own List of Endpoints (offline, no wire "
+                                       "call). THE ENUMERATE-FIRST LAW: names are enumerated, never guessed. --search / "
+                                       "--dataset are local filters; the endpoint column is what us_treasury_data --table "
+                                       "takes.")
+    f_ust_t.add_argument("--search", default=None, metavar="TEXT", help="Local keyword scan over dataset, table, endpoint and description")
+    f_ust_t.add_argument("--dataset", default=None, metavar="TEXT", help="Local filter on the dataset name")
+    f_ust_t.add_argument("--limit", type=int, default=50, help="Local slice (max 20000; default 50)")
+    f_ust_t.add_argument("--offset", type=int, default=0, help="Local slice offset (default 0)")
 
     f12 = v.add_parser("wb_countries", parents=[g()],
                        help="World Bank country reference — ISO3/ISO2/region/income level",
@@ -384,12 +798,27 @@ FLAT = {
     "au_aemo_price_demand": lambda a: {"month": a.month, "region": a.region,
                                        "limit": a.limit, "offset": a.offset},
     "au_nemweb_current": lambda a: {"folder": a.folder, "limit": a.limit, "offset": a.offset},
+    # 0.3.116 E50 (be_statbel_datasets)
+    "be_statbel_datasets": lambda a: {"search": a.search, "format": a.format, "theme": a.theme, "limit": a.limit, "offset": a.offset},
     "bis_sdmx_series": lambda a: {"flow": a.flow, "key": a.key, "start": a.start, "end": a.end},
     "bls_series": lambda a: {"series": a.series, "start_year": a.start_year, "end_year": a.end_year},
+    "ca_jobbank_postings_bulk": lambda a: {"month": a.month, "language": a.language, "limit": a.limit, "offset": a.offset},
     "cbs_odata": lambda a: {"table": a.table, "rows": a.rows},
     "comext_flows": lambda a: {"reporter": a.reporter, "partner": a.partner, "product": a.product,
                                "flow": a.flow, "indicators": a.indicators, "time": a.time,
                                "since": a.since, "until": a.until},
+    # 0.3.115 E49 (dk_dst_* — the flat values form, positional table on tableinfo)
+    "dk_dst_data": lambda a: {"table": a.table, "value_codes": _kv(a.value_codes), "format": a.format,
+                              "lang": a.lang, "limit": a.limit, "offset": a.offset},
+    "dk_dst_subjects": lambda a: {"lang": a.lang, "subject": a.subject, "recursive": a.recursive,
+                                  "include_tables": a.include_tables, "omit_inactive": a.omit_inactive},
+    "dk_dst_tableinfo": lambda a: {"table": a.table, "lang": a.lang, "values_limit": a.values_limit},
+    "dk_dst_tables": lambda a: {"lang": a.lang, "subject": a.subject, "past_days": a.past_days,
+                                "include_inactive": a.include_inactive},
+    # 0.3.116 E50 (ecb_data, ecb_dataflow, ecb_dataflows)
+    "ecb_data": lambda a: {"flow": a.flow, "key": a.key, "start": a.start, "end": a.end, "first_n": a.first_n, "last_n": a.last_n, "limit": a.limit, "offset": a.offset},
+    "ecb_dataflow": lambda a: {"flow": a.flow, "codes": a.codes, "values_limit": a.values_limit},
+    "ecb_dataflows": lambda a: {"search": a.search, "limit": a.limit, "offset": a.offset},
     "ecb_fx_rates": lambda a: {"currency": a.currency, "start": a.start, "end": a.end},
     # 0.3.104 E38 (slot: ecb_fx_rates < elexon_bmrs_dataset < elexon_bmrs_datasets < esco_search)
     "elexon_bmrs_dataset": lambda a: {"dataset": a.dataset, "publish_from": a.publish_from,
@@ -415,17 +844,47 @@ FLAT = {
                                  "lang": a.lang},
     "fred_series": lambda a: {"series": a.series, "start": a.start, "end": a.end},
     "gdelt_lastupdate": lambda a: {},
+    # 0.3.115 E49 (ie_cso_* — positional since/matrix on collections/metadata)
+    "ie_cso_collections": lambda a: {"since": a.since},
+    "ie_cso_data": lambda a: {"subject": a.subject, "product": a.product, "table": a.table,
+                              "query": _kv(a.query), "format": a.format,
+                              "limit": a.limit, "offset": a.offset},
+    "ie_cso_metadata": lambda a: {"matrix": a.matrix, "values_limit": a.values_limit},
+    "ie_cso_subjects": lambda a: {"theme": a.theme},
+    "ie_cso_tables": lambda a: {"subject": a.subject, "product": a.product},
     "ilo_stat_indicator": lambda a: {"indicator": a.indicator, "ref_area": a.ref_area,
                                      "time_from": a.time_from, "time_until": a.time_until,
                                      "sex": a.sex, "classif": a.classif, "source": a.source},
     "imf_sdmx_series": lambda a: {"flow": a.flow, "country": a.country,
                                   "indicator": a.indicator, "frequency": a.frequency,
                                   "start": a.start, "end": a.end},
+    # 0.3.114 E48 (PxWebApi v2: no_ssb_*)
+    # 0.3.116 E50 (no_norges_bank_data, no_norges_bank_dataflow, no_norges_bank_dataflows)
+    "no_norges_bank_data": lambda a: {"flow": a.flow, "key": a.key, "start": a.start, "end": a.end, "first_n": a.first_n, "last_n": a.last_n, "limit": a.limit, "offset": a.offset},
+    "no_norges_bank_dataflow": lambda a: {"flow": a.flow, "codes": a.codes, "values_limit": a.values_limit},
+    "no_norges_bank_dataflows": lambda a: {"search": a.search, "limit": a.limit, "offset": a.offset},
+    "no_ssb_code_lists": lambda a: {"id": a.id, "lang": a.lang},
+    "no_ssb_tables": lambda a: {"query": a.query, "past_days": a.past_days,
+                                   "include_discontinued": a.include_discontinued,
+                                   "page_number": a.page_number, "page_size": a.page_size, "lang": a.lang},
+    "no_ssb_tables_data": lambda a: {"id": a.id, "value_codes": _kv(a.value_codes), "codelists": _kv(a.codelist),
+                                        "heading": a.heading, "stub": a.stub, "codes": a.codes,
+                                        "limit": a.limit, "offset": a.offset, "lang": a.lang},
+    "no_ssb_tables_metadata": lambda a: {"id": a.id, "find": a.find, "values_limit": a.values_limit, "lang": a.lang},
     # 0.3.108 E42 (slot: oecd_sdmx_dataflows < oecd_sdmx_series)
     "oecd_sdmx_dataflows": lambda a: {"agency": a.agency, "search": a.search,
                                       "limit": a.limit, "offset": a.offset},
     "oecd_sdmx_series": lambda a: {"flow": a.flow, "key": a.key, "start": a.start, "end": a.end},
     "ons_datasets": lambda a: {"id": a.id, "search": a.search, "limit": a.limit, "offset": a.offset},
+    # 0.3.114 E48 (PxWebApi v2: se_scb_*)
+    "se_scb_code_lists": lambda a: {"id": a.id, "lang": a.lang},
+    "se_scb_tables": lambda a: {"query": a.query, "past_days": a.past_days,
+                                   "include_discontinued": a.include_discontinued,
+                                   "page_number": a.page_number, "page_size": a.page_size, "lang": a.lang},
+    "se_scb_tables_data": lambda a: {"id": a.id, "value_codes": _kv(a.value_codes), "codelists": _kv(a.codelist),
+                                        "heading": a.heading, "stub": a.stub, "codes": a.codes,
+                                        "limit": a.limit, "offset": a.offset, "lang": a.lang},
+    "se_scb_tables_metadata": lambda a: {"id": a.id, "find": a.find, "values_limit": a.values_limit, "lang": a.lang},
     "statcan_tables": lambda a: {"table": a.table, "rows": a.rows},
     "un_comtrade_trade": lambda a: {"reporter": a.reporter, "period": a.period,
                                     "partner": a.partner, "cmd": a.cmd, "flow": a.flow,
@@ -435,6 +894,9 @@ FLAT = {
     "unsd_sdg_indicators": lambda a: {"page": a.page, "per_page": a.per_page, "search": a.search},
     "unsd_sdg_series": lambda a: {"series": a.series, "geo": a.geo, "time": a.time,
                                   "page": a.page, "page_size": a.page_size},
+    # 0.3.116 E50 (us_treasury_data, us_treasury_tables)
+    "us_treasury_data": lambda a: {"table": a.table, "filters": a.filter, "fields": a.fields, "sort": a.sort, "page_size": a.page_size, "page_number": a.page_number},
+    "us_treasury_tables": lambda a: {"search": a.search, "dataset": a.dataset, "limit": a.limit, "offset": a.offset},
     "wb_countries": lambda a: {"page": a.page, "per_page": a.per_page},
     "wb_ids_indicators": lambda a: {"page": a.page, "per_page": a.per_page, "search": a.search},
     "wb_wdi_indicators": lambda a: {"source": a.source, "page": a.page,
@@ -457,10 +919,22 @@ COUNTRY = {
     # 0.3.104 E38: au_aemo / au_nemweb = AU; elexon_bmrs = GB
     "au_aemo_price_demand": "AU",
     "au_nemweb_current": "AU",
+    # 0.3.116 E50 (slot: be_statbel_datasets)
+    "be_statbel_datasets": "BE",
     "bis_sdmx_series": "GLOBAL",
     "bls_series": "US",
+    "ca_jobbank_postings_bulk": "CA",
     "cbs_odata": "NL",
     "comext_flows": "EU",
+    # 0.3.115 E49 (slot: dk_dst_* — DK jurisdiction)
+    "dk_dst_data": "DK",
+    "dk_dst_subjects": "DK",
+    "dk_dst_tableinfo": "DK",
+    "dk_dst_tables": "DK",
+    # 0.3.116 E50 (slot: ecb_data, ecb_dataflow, ecb_dataflows)
+    "ecb_data": "EU",
+    "ecb_dataflow": "EU",
+    "ecb_dataflows": "EU",
     "ecb_fx_rates": "EU",
     "elexon_bmrs_dataset": "GB",
     "elexon_bmrs_datasets": "GB",
@@ -472,16 +946,39 @@ COUNTRY = {
     "eurostat_table": "EU",
     "fred_series": "US",
     "gdelt_lastupdate": "GLOBAL",
+    # 0.3.115 E49 (slot: ie_cso_* — IE jurisdiction)
+    "ie_cso_collections": "IE",
+    "ie_cso_data": "IE",
+    "ie_cso_metadata": "IE",
+    "ie_cso_subjects": "IE",
+    "ie_cso_tables": "IE",
     "ilo_stat_indicator": "GLOBAL",
     "imf_sdmx_series": "GLOBAL",
+    # 0.3.114 E48 (slot: no_ssb_* — NO jurisdiction)
+    # 0.3.116 E50 (slot: no_norges_bank_data, no_norges_bank_dataflow, no_norges_bank_dataflows)
+    "no_norges_bank_data": "NO",
+    "no_norges_bank_dataflow": "NO",
+    "no_norges_bank_dataflows": "NO",
+    "no_ssb_code_lists": "NO",
+    "no_ssb_tables": "NO",
+    "no_ssb_tables_data": "NO",
+    "no_ssb_tables_metadata": "NO",
     # 0.3.108 E42 (slot: oecd_sdmx_dataflows < oecd_sdmx_series — GLOBAL jurisdiction)
     "oecd_sdmx_dataflows": "GLOBAL",
     "oecd_sdmx_series": "GLOBAL",
     "ons_datasets": "GB",
+    # 0.3.114 E48 (slot: se_scb_* — SE jurisdiction)
+    "se_scb_code_lists": "SE",
+    "se_scb_tables": "SE",
+    "se_scb_tables_data": "SE",
+    "se_scb_tables_metadata": "SE",
     "statcan_tables": "CA",
     "un_comtrade_trade": "GLOBAL",
     "unsd_sdg_indicators": "GLOBAL",
     "unsd_sdg_series": "GLOBAL",
+    # 0.3.116 E50 (slot: us_treasury_data, us_treasury_tables)
+    "us_treasury_data": "US",
+    "us_treasury_tables": "US",
     "wb_countries": "GLOBAL",
     "wb_ids_indicators": "GLOBAL",
     "wb_wdi_indicators": "GLOBAL",

@@ -1,6 +1,7 @@
 """legal domain package — provider adapters laid flat (one source per file) + faces/cli (0.2.6 per-domain split).
 """
-from . import (afdb, at_ris, au_accc, au_frl, br_bacen_complaints, br_bacen_regimes, br_cade,  # noqa: F401
+from . import (
+afdb, at_ris, au_accc, au_frl, br_bacen_complaints, br_bacen_regimes, br_cade,  # noqa: F401
                ca_asc, ca_bcsc, ca_cbsa, ca_sema,
                cfpb, ch_efk, ch_finma, csl,
                courtlistener, co_sic, de_gesetze, de_lobbyregister, dgcomp, dk_ft, ecfr, ee_erjk, es_boe,
@@ -11,6 +12,8 @@ from . import (afdb, at_ris, au_accc, au_frl, br_bacen_complaints, br_bacen_regi
                mx_sabg, nl_acm, nl_rechtspraak, occ, pl_uokik, se_riksdagen,
                ru_cbr_warning, sipri, tr_spk, ua_nazk, us_bis, us_cbp, us_cftc, us_ferc, us_occ, gb_tna_caselaw, ukec,
                gb_cma, wb)
+from . import us_govinfo  # noqa: F401 — 0.3.113 E47 govinfo hearings
+from . import au_asic  # noqa: F401 — 0.3.117 E51 ASIC documents index (alphabetical slot: au_accc < au_asic < au_frl)
 # 0.3.55: mx_cnv/mx_sabg/nl_rechtspraak added in alphabetical slots (lda < mx_* < nl_* < occ).
 # 0.3.56: kr_law added in alphabetical slot (it_arera < kr_law < lda — 'i'<'k'<'l').
 # 0.3.57: es_boe added in alphabetical slot (ee_erjk < es_boe < federalregister).

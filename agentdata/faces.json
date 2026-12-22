@@ -1,21 +1,21 @@
 {
- "sdk_version": "0.3.110",
+ "sdk_version": "0.3.118",
  "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider). License = the redistribution tier of the upstream data (free-with-attribution notes carry the required attribution line; a face without the key is not yet audited — see license-tier-audit booklet).",
  "counts": {
-  "faces": 457,
+  "faces": 507,
   "domains": 9,
   "by_domain": {
-   "company": 197,
-   "economy": 31,
-   "esg": 24,
+   "company": 203,
+   "economy": 58,
+   "esg": 25,
    "healthcare": 38,
-   "legal": 93,
-   "procurement": 7,
+   "legal": 96,
+   "procurement": 16,
    "research": 26,
    "security": 17,
-   "transportation": 24
+   "transportation": 28
   },
-  "license": 59
+  "license": 100
  },
  "faces": [
   {
@@ -705,6 +705,20 @@
    "summary": "CBI significant net short positions (double-tab xlsx; current 51 or historical 563 rows)"
   },
   {
+   "face": "ie_jobsireland_job",
+   "domain": "company",
+   "provider": "ie_jobsireland",
+   "jurisdiction": "IE",
+   "summary": "One JobsIreland vacancy's card — JD text, application channel, expiration (IE)"
+  },
+  {
+   "face": "ie_jobsireland_jobs",
+   "domain": "company",
+   "provider": "ie_jobsireland",
+   "jurisdiction": "IE",
+   "summary": "Ireland's public vacancy store — one fixed 100-row page per call (keyless)"
+  },
+  {
    "face": "in_sebi_default_brokers",
    "domain": "company",
    "provider": "in_sebi_intm",
@@ -971,6 +985,13 @@
    "summary": "Norwegian registry roles by org number (Enhetsregisteret /roller)"
   },
   {
+   "face": "no_nav_arbeidsplassen_jobs",
+   "domain": "company",
+   "provider": "no_nav",
+   "jurisdiction": "NO",
+   "summary": "Norway's public job board (NAV) — RSC-lane search, one fixed 25-ad page (keyless)"
+  },
+  {
    "face": "no_ssr_short_positions",
    "domain": "company",
    "provider": "no-ssr",
@@ -1048,6 +1069,26 @@
    "summary": "Swedish net-short aggregate per issuer (server-rendered table; 333 LEIs)"
   },
   {
+   "face": "se_jobtech_ad",
+   "domain": "company",
+   "provider": "se_jobtech",
+   "jurisdiction": "SE",
+   "summary": "One Swedish job ad's card — structured requirements, apply deep link (SE; keyless)",
+   "license": "cc0",
+   "license_note": "CC0 — the same in-band spec declaration as se_jobtech_jobsearch (one provider, one licence source)",
+   "license_evidence": "https://jobsearch.api.jobtechdev.se/swagger.json — info.license verbatim (archived se_swagger.json, 2026-12-16)"
+  },
+  {
+   "face": "se_jobtech_jobsearch",
+   "domain": "company",
+   "provider": "se_jobtech",
+   "jurisdiction": "SE",
+   "summary": "Sweden's national job-ad search (JobTech) — employer filter, CC0 data (keyless)",
+   "license": "cc0",
+   "license_note": "CC0 — declared IN BAND by the API's own OpenAPI spec: info.license.name 'Ads are licensed under CC0' with the creativecommons.org URL (the spec rides the API host itself, archived se_swagger.json)",
+   "license_evidence": "https://jobsearch.api.jobtechdev.se/swagger.json — info.license verbatim (archived tmp/probe-jobs-03112/se_swagger.json, 2026-12-16); robots.txt of the host is a 404 JSON shell = no rules"
+  },
+  {
    "face": "se_mfn_article",
    "domain": "company",
    "provider": "se-mfn",
@@ -1081,6 +1122,13 @@
    "provider": "sg_datagovsg",
    "jurisdiction": "SG",
    "summary": "data.gov.sg catalog page (10 rows, local filters; the ACRA corpus's host platform)"
+  },
+  {
+   "face": "sg_mycareersfuture_jobs",
+   "domain": "company",
+   "provider": "sg_mycareersfuture",
+   "jurisdiction": "SG",
+   "summary": "Singapore's official job board — search, salary band, employer UEN (keyless)"
   },
   {
    "face": "sg_sgx_circulars",
@@ -1428,6 +1476,16 @@
    "license_evidence": "same AEMO Copyright Permissions notice (Wayback 20261124132653); the per-archive disclaimer.htm on this host still reads 'personal use only ... express consent' — the older text the general permission was published to authorise"
   },
   {
+   "face": "be_statbel_datasets",
+   "domain": "economy",
+   "provider": "be_statbel",
+   "jurisdiction": "BE",
+   "summary": "Statistics Belgium — the open-data catalogue (DCAT)",
+   "license": "cc-by-4.0",
+   "license_note": "Statbel open data are published under Creative Commons Attribution 4.0 (CC BY 4.0); re-users must meet the licence conditions",
+   "license_evidence": "statbel.fgov.be/en/open-data verbatim (fetched 2026-12-17): ‘Open data are public, non-personal data made available in an open, standardised and reusable format. They can be used freely, free of charge and without restriction, for both commercial and non-commercial purposes.’ + ‘Open data can be re-used for free. Yet, re-users are required to meet licence conditions. Statbel’s open data are published under the Creative Commons Attribution 4.0 license (CC BY 4.0).’; every dataset in the DCAT file carries dct:license <https://creativecommons.org/licenses/by/4.0/> (489 of 489); tmp/probe-centralbanks-03116/"
+  },
+  {
    "face": "bis_sdmx_series",
    "domain": "economy",
    "provider": "bis",
@@ -1440,6 +1498,16 @@
    "provider": "bls",
    "jurisdiction": "US",
    "summary": "BLS v2 series observations — up to 25 series x 10 years"
+  },
+  {
+   "face": "ca_jobbank_postings_bulk",
+   "domain": "economy",
+   "provider": "ca_jobbank",
+   "jurisdiction": "CA",
+   "summary": "Canada Job Bank monthly bulk archive — the whole national board, 65 columns (keyless)",
+   "license": "free-with-attribution",
+   "license_note": "Open Government Licence - Canada — declared IN BAND by the dataset (license_id ca-ogl-lgo, license_title 'Open Government Licence - Canada'); reuse with attribution",
+   "license_evidence": "https://open.canada.ca/data/dataset/ea639e28-c0fc-48bf-b5dd-b8899bd43072 — package_show archived verbatim (ca_package_show.json, 2026-12-16: 94 monthly CSV resources, the dataset carries ca-ogl-lgo); robots.txt read in full before any call (Crawl-delay: 20)"
   },
   {
    "face": "cbs_odata",
@@ -1459,11 +1527,84 @@
    "summary": "Eurostat Comext annual HS2-4-6 trade mirror since 2002"
   },
   {
+   "face": "dk_dst_data",
+   "domain": "economy",
+   "provider": "dk_dst",
+   "jurisdiction": "DK",
+   "summary": "Danmarks Statistik StatBank — one extract as labelled rows",
+   "license": "cc-by-4.0",
+   "license_note": "Danmarks Statistik: all StatBank data free of charge for commercial and non-commercial use with a source statement — the publisher names it Creative Commons CC 4.0 BY",
+   "license_evidence": "The API manual on api.statbank.dk itself (fetched 2026-12-17) verbatim: 'Alle statistikdata på Statistikbanken.dk og hjemmesiden dst.dk kan benyttes frit både kommercielt og ikke-kommercielt, blot kilde angives. Det svarer til den licens, der benævnes Creative Commons, CC 4.0 BY.' — the English dst.dk page it replaced (archived 2026-12-16) carried the same sentence in English; tmp/probe-statoffices-03115/"
+  },
+  {
+   "face": "dk_dst_subjects",
+   "domain": "economy",
+   "provider": "dk_dst",
+   "jurisdiction": "DK",
+   "summary": "Danmarks Statistik StatBank — the subject tree",
+   "license": "cc-by-4.0",
+   "license_note": "Danmarks Statistik: all StatBank data free of charge for commercial and non-commercial use with a source statement — the publisher names it Creative Commons CC 4.0 BY",
+   "license_evidence": "The API manual on api.statbank.dk itself (fetched 2026-12-17) verbatim: 'Alle statistikdata på Statistikbanken.dk og hjemmesiden dst.dk kan benyttes frit både kommercielt og ikke-kommercielt, blot kilde angives. Det svarer til den licens, der benævnes Creative Commons, CC 4.0 BY.' — the English dst.dk page it replaced (archived 2026-12-16) carried the same sentence in English; tmp/probe-statoffices-03115/"
+  },
+  {
+   "face": "dk_dst_tableinfo",
+   "domain": "economy",
+   "provider": "dk_dst",
+   "jurisdiction": "DK",
+   "summary": "Danmarks Statistik StatBank — one table's variables and value codes",
+   "license": "cc-by-4.0",
+   "license_note": "Danmarks Statistik: all StatBank data free of charge for commercial and non-commercial use with a source statement — the publisher names it Creative Commons CC 4.0 BY",
+   "license_evidence": "The API manual on api.statbank.dk itself (fetched 2026-12-17) verbatim: 'Alle statistikdata på Statistikbanken.dk og hjemmesiden dst.dk kan benyttes frit både kommercielt og ikke-kommercielt, blot kilde angives. Det svarer til den licens, der benævnes Creative Commons, CC 4.0 BY.' — the English dst.dk page it replaced (archived 2026-12-16) carried the same sentence in English; tmp/probe-statoffices-03115/"
+  },
+  {
+   "face": "dk_dst_tables",
+   "domain": "economy",
+   "provider": "dk_dst",
+   "jurisdiction": "DK",
+   "summary": "Danmarks Statistik StatBank — the table catalogue",
+   "license": "cc-by-4.0",
+   "license_note": "Danmarks Statistik: all StatBank data free of charge for commercial and non-commercial use with a source statement — the publisher names it Creative Commons CC 4.0 BY",
+   "license_evidence": "The API manual on api.statbank.dk itself (fetched 2026-12-17) verbatim: 'Alle statistikdata på Statistikbanken.dk og hjemmesiden dst.dk kan benyttes frit både kommercielt og ikke-kommercielt, blot kilde angives. Det svarer til den licens, der benævnes Creative Commons, CC 4.0 BY.' — the English dst.dk page it replaced (archived 2026-12-16) carried the same sentence in English; tmp/probe-statoffices-03115/"
+  },
+  {
+   "face": "ecb_data",
+   "domain": "economy",
+   "provider": "ecb",
+   "jurisdiction": "EU",
+   "summary": "ECB Data API — observations of any dataflow, as rows",
+   "license": "free-with-attribution",
+   "license_note": "ECB website information may be used free of charge under conditions: reproduce it accurately, cite the ECB as the source, tell buyers of documents that incorporate it that it is available free of charge on the ECB website, and state any modification explicitly (a permission with conditions, not a CC licence; named-author documents such as Working Papers need prior written authorisation)",
+   "license_evidence": "ecb.europa.eu Disclaimer &amp; copyright (www.ecb.europa.eu/services/disclaimer/html/index.en.html, fetched 2026-12-17) verbatim: ‘Subject to the exception below, users of this website may make free use of the information obtained directly from it subject to the following conditions:’ ‘When such information is distributed or reproduced, it must appear accurately and the ECB must be cited as the source.’ ‘Where the information is incorporated in documents that are sold (regardless of the medium), the natural or legal person publishing the information must inform buyers, both before they pay any subscription or fee and each time they access the information taken from this website, that the information may be obtained free of charge through this website.’ ‘If the information is modified by the user (e.g. by seasonal adjustment of statistical data or calculation of growth rates) this must be stated explicitly.’; tmp/probe-centralbanks-03116/"
+  },
+  {
+   "face": "ecb_dataflow",
+   "domain": "economy",
+   "provider": "ecb",
+   "jurisdiction": "EU",
+   "summary": "ECB Data API — one dataflow's structure (dimensions and codelists)",
+   "license": "free-with-attribution",
+   "license_note": "ECB website information may be used free of charge under conditions: reproduce it accurately, cite the ECB as the source, tell buyers of documents that incorporate it that it is available free of charge on the ECB website, and state any modification explicitly (a permission with conditions, not a CC licence; named-author documents such as Working Papers need prior written authorisation)",
+   "license_evidence": "ecb.europa.eu Disclaimer &amp; copyright (www.ecb.europa.eu/services/disclaimer/html/index.en.html, fetched 2026-12-17) verbatim: ‘Subject to the exception below, users of this website may make free use of the information obtained directly from it subject to the following conditions:’ ‘When such information is distributed or reproduced, it must appear accurately and the ECB must be cited as the source.’ ‘Where the information is incorporated in documents that are sold (regardless of the medium), the natural or legal person publishing the information must inform buyers, both before they pay any subscription or fee and each time they access the information taken from this website, that the information may be obtained free of charge through this website.’ ‘If the information is modified by the user (e.g. by seasonal adjustment of statistical data or calculation of growth rates) this must be stated explicitly.’; tmp/probe-centralbanks-03116/"
+  },
+  {
+   "face": "ecb_dataflows",
+   "domain": "economy",
+   "provider": "ecb",
+   "jurisdiction": "EU",
+   "summary": "ECB Data API — the dataflow catalogue",
+   "license": "free-with-attribution",
+   "license_note": "ECB website information may be used free of charge under conditions: reproduce it accurately, cite the ECB as the source, tell buyers of documents that incorporate it that it is available free of charge on the ECB website, and state any modification explicitly (a permission with conditions, not a CC licence; named-author documents such as Working Papers need prior written authorisation)",
+   "license_evidence": "ecb.europa.eu Disclaimer &amp; copyright (www.ecb.europa.eu/services/disclaimer/html/index.en.html, fetched 2026-12-17) verbatim: ‘Subject to the exception below, users of this website may make free use of the information obtained directly from it subject to the following conditions:’ ‘When such information is distributed or reproduced, it must appear accurately and the ECB must be cited as the source.’ ‘Where the information is incorporated in documents that are sold (regardless of the medium), the natural or legal person publishing the information must inform buyers, both before they pay any subscription or fee and each time they access the information taken from this website, that the information may be obtained free of charge through this website.’ ‘If the information is modified by the user (e.g. by seasonal adjustment of statistical data or calculation of growth rates) this must be stated explicitly.’; tmp/probe-centralbanks-03116/"
+  },
+  {
    "face": "ecb_fx_rates",
    "domain": "economy",
    "provider": "ecb",
    "jurisdiction": "EU",
-   "summary": "ECB euro reference rate for one currency"
+   "summary": "ECB euro reference rate for one currency",
+   "license": "free-with-attribution",
+   "license_note": "ECB website information may be used free of charge under conditions: reproduce it accurately, cite the ECB as the source, tell buyers of documents that incorporate it that it is available free of charge on the ECB website, and state any modification explicitly (a permission with conditions, not a CC licence; named-author documents such as Working Papers need prior written authorisation)",
+   "license_evidence": "ecb.europa.eu Disclaimer &amp; copyright (www.ecb.europa.eu/services/disclaimer/html/index.en.html, fetched 2026-12-17) verbatim: ‘Subject to the exception below, users of this website may make free use of the information obtained directly from it subject to the following conditions:’ ‘When such information is distributed or reproduced, it must appear accurately and the ECB must be cited as the source.’ ‘Where the information is incorporated in documents that are sold (regardless of the medium), the natural or legal person publishing the information must inform buyers, both before they pay any subscription or fee and each time they access the information taken from this website, that the information may be obtained free of charge through this website.’ ‘If the information is modified by the user (e.g. by seasonal adjustment of statistical data or calculation of growth rates) this must be stated explicitly.’; tmp/probe-centralbanks-03116/"
   },
   {
    "face": "elexon_bmrs_dataset",
@@ -1537,6 +1678,56 @@
    "summary": "GDELT v2 rolling-window manifest — 3 archives, md5 + byte contract"
   },
   {
+   "face": "ie_cso_collections",
+   "domain": "economy",
+   "provider": "ie_cso",
+   "jurisdiction": "IE",
+   "summary": "Ireland CSO PxStat — every cube updated since a date (release tracking)",
+   "license": "cc-by-4.0",
+   "license_note": "CSO statistical information is free of charge under Creative Commons Attribution CC BY 4.0 with source acknowledgement; the CSO logo and graphics carry their own conditions",
+   "license_evidence": "cso.ie/en/aboutus/whoweare/copyrightpolicy/ verbatim (fetched 2026-12-17): 'Statistical information on this website is accessible free of charge and licensed under Creative Commons Attribution (CC BY 4.0). Reproduction of CSO graphics and infographics is authorised subject to acknowledgement of the source, according to the CC-by-4.0 licence stated above.'; tmp/probe-statoffices-03115/"
+  },
+  {
+   "face": "ie_cso_data",
+   "domain": "economy",
+   "provider": "ie_cso",
+   "jurisdiction": "IE",
+   "summary": "Ireland CSO PxStat — one extract as labelled rows",
+   "license": "cc-by-4.0",
+   "license_note": "CSO statistical information is free of charge under Creative Commons Attribution CC BY 4.0 with source acknowledgement; the CSO logo and graphics carry their own conditions",
+   "license_evidence": "cso.ie/en/aboutus/whoweare/copyrightpolicy/ verbatim (fetched 2026-12-17): 'Statistical information on this website is accessible free of charge and licensed under Creative Commons Attribution (CC BY 4.0). Reproduction of CSO graphics and infographics is authorised subject to acknowledgement of the source, according to the CC-by-4.0 licence stated above.'; tmp/probe-statoffices-03115/"
+  },
+  {
+   "face": "ie_cso_metadata",
+   "domain": "economy",
+   "provider": "ie_cso",
+   "jurisdiction": "IE",
+   "summary": "Ireland CSO PxStat — one table's JSON-stat 2.0 metadata",
+   "license": "cc-by-4.0",
+   "license_note": "CSO statistical information is free of charge under Creative Commons Attribution CC BY 4.0 with source acknowledgement; the CSO logo and graphics carry their own conditions",
+   "license_evidence": "cso.ie/en/aboutus/whoweare/copyrightpolicy/ verbatim (fetched 2026-12-17): 'Statistical information on this website is accessible free of charge and licensed under Creative Commons Attribution (CC BY 4.0). Reproduction of CSO graphics and infographics is authorised subject to acknowledgement of the source, according to the CC-by-4.0 licence stated above.'; tmp/probe-statoffices-03115/"
+  },
+  {
+   "face": "ie_cso_subjects",
+   "domain": "economy",
+   "provider": "ie_cso",
+   "jurisdiction": "IE",
+   "summary": "Ireland CSO PxStat — the subject list (JSON-RPC navigation)",
+   "license": "cc-by-4.0",
+   "license_note": "CSO statistical information is free of charge under Creative Commons Attribution CC BY 4.0 with source acknowledgement; the CSO logo and graphics carry their own conditions",
+   "license_evidence": "cso.ie/en/aboutus/whoweare/copyrightpolicy/ verbatim (fetched 2026-12-17): 'Statistical information on this website is accessible free of charge and licensed under Creative Commons Attribution (CC BY 4.0). Reproduction of CSO graphics and infographics is authorised subject to acknowledgement of the source, according to the CC-by-4.0 licence stated above.'; tmp/probe-statoffices-03115/"
+  },
+  {
+   "face": "ie_cso_tables",
+   "domain": "economy",
+   "provider": "ie_cso",
+   "jurisdiction": "IE",
+   "summary": "Ireland CSO PxStat — the live tables of one product",
+   "license": "cc-by-4.0",
+   "license_note": "CSO statistical information is free of charge under Creative Commons Attribution CC BY 4.0 with source acknowledgement; the CSO logo and graphics carry their own conditions",
+   "license_evidence": "cso.ie/en/aboutus/whoweare/copyrightpolicy/ verbatim (fetched 2026-12-17): 'Statistical information on this website is accessible free of charge and licensed under Creative Commons Attribution (CC BY 4.0). Reproduction of CSO graphics and infographics is authorised subject to acknowledgement of the source, according to the CC-by-4.0 licence stated above.'; tmp/probe-statoffices-03115/"
+  },
+  {
    "face": "ilo_stat_indicator",
    "domain": "economy",
    "provider": "ilo_stat",
@@ -1549,6 +1740,76 @@
    "provider": "imf_sdmx",
    "jurisdiction": "GLOBAL",
    "summary": "IMF SDMX series — SDMX 2.1 generic-CSV channel"
+  },
+  {
+   "face": "no_norges_bank_data",
+   "domain": "economy",
+   "provider": "no_norges_bank",
+   "jurisdiction": "NO",
+   "summary": "Norges Bank — observations of a dataflow, as rows",
+   "license": "free-with-attribution",
+   "license_note": "Norges Bank website material may be copied provided Norges Bank is quoted as the source; no changes to the contents, no inline linking (frames), links not for promotional purposes — unless otherwise specified (third-party series inside the API may carry their own terms)",
+   "license_evidence": "norges-bank.no Copyright and liability (www.norges-bank.no/en/disclaimer/, read through a real browser 2026-12-17 — the plain client is answered an empty shell) verbatim: ‘With the limitations below and unless otherwise noted on Norges Bank’s website (based on third party privileges or for other reasons), copies – both electronic and paper-based – may be made of material on this website, provided that Norges Bank is quoted as the source.’ ‘No changes may be made in the contents of the material or the website. Inline liking methods are prohibited. (“frames”) Links may not be used for promotional or similar purposes’; tmp/probe-centralbanks-03116/"
+  },
+  {
+   "face": "no_norges_bank_dataflow",
+   "domain": "economy",
+   "provider": "no_norges_bank",
+   "jurisdiction": "NO",
+   "summary": "Norges Bank — one dataflow's structure (dimensions and codelists)",
+   "license": "free-with-attribution",
+   "license_note": "Norges Bank website material may be copied provided Norges Bank is quoted as the source; no changes to the contents, no inline linking (frames), links not for promotional purposes — unless otherwise specified (third-party series inside the API may carry their own terms)",
+   "license_evidence": "norges-bank.no Copyright and liability (www.norges-bank.no/en/disclaimer/, read through a real browser 2026-12-17 — the plain client is answered an empty shell) verbatim: ‘With the limitations below and unless otherwise noted on Norges Bank’s website (based on third party privileges or for other reasons), copies – both electronic and paper-based – may be made of material on this website, provided that Norges Bank is quoted as the source.’ ‘No changes may be made in the contents of the material or the website. Inline liking methods are prohibited. (“frames”) Links may not be used for promotional or similar purposes’; tmp/probe-centralbanks-03116/"
+  },
+  {
+   "face": "no_norges_bank_dataflows",
+   "domain": "economy",
+   "provider": "no_norges_bank",
+   "jurisdiction": "NO",
+   "summary": "Norges Bank — the dataflow catalogue",
+   "license": "free-with-attribution",
+   "license_note": "Norges Bank website material may be copied provided Norges Bank is quoted as the source; no changes to the contents, no inline linking (frames), links not for promotional purposes — unless otherwise specified (third-party series inside the API may carry their own terms)",
+   "license_evidence": "norges-bank.no Copyright and liability (www.norges-bank.no/en/disclaimer/, read through a real browser 2026-12-17 — the plain client is answered an empty shell) verbatim: ‘With the limitations below and unless otherwise noted on Norges Bank’s website (based on third party privileges or for other reasons), copies – both electronic and paper-based – may be made of material on this website, provided that Norges Bank is quoted as the source.’ ‘No changes may be made in the contents of the material or the website. Inline liking methods are prohibited. (“frames”) Links may not be used for promotional or similar purposes’; tmp/probe-centralbanks-03116/"
+  },
+  {
+   "face": "no_ssb_code_lists",
+   "domain": "economy",
+   "provider": "no_ssb",
+   "jurisdiction": "NO",
+   "summary": "Statistics Norway's Statbank Norway — one aggregation or value-set codelist",
+   "license": "cc-by-4.0",
+   "license_note": "SSB open-data licence CC BY 4.0 (attribution: Statistisk sentralbyrå / SSB + licence link + change statement)",
+   "license_evidence": "ssb.no/en/api verbatim 'Like the rest of ssb.no, the APIs use the license CC BY 4.0.' + ssb.no/en/api/pxwebapiv2 verbatim 'The API use the license Creative Commons Attribution 4.0 International (CC BY 4.0)' + ssb.no/diverse/lisens (Norwegian) verbatim 'Vi benytter lisensen Creative Commons Navngivelse 4.0 Internasjonal (CC BY 4.0)' + attribution fragments (fetched 2026-12-17); /config repeats the licence URL; tmp/probe-statoffices-03114/"
+  },
+  {
+   "face": "no_ssb_tables",
+   "domain": "economy",
+   "provider": "no_ssb",
+   "jurisdiction": "NO",
+   "summary": "Statistics Norway's Statbank Norway — table catalogue: search, recency, paging",
+   "license": "cc-by-4.0",
+   "license_note": "SSB open-data licence CC BY 4.0 (attribution: Statistisk sentralbyrå / SSB + licence link + change statement)",
+   "license_evidence": "同 no_ssb_code_lists 行（ssb.no/en/api + pxwebapiv2 指南 + lisens 页逐字，2026-12-17）；tmp/probe-statoffices-03114/"
+  },
+  {
+   "face": "no_ssb_tables_data",
+   "domain": "economy",
+   "provider": "no_ssb",
+   "jurisdiction": "NO",
+   "summary": "Statistics Norway's Statbank Norway — one extract of a table, as labelled rows",
+   "license": "cc-by-4.0",
+   "license_note": "SSB open-data licence CC BY 4.0 (attribution: Statistisk sentralbyrå / SSB + licence link + change statement)",
+   "license_evidence": "同 no_ssb_code_lists 行（ssb.no/en/api + pxwebapiv2 指南 + lisens 页逐字，2026-12-17）；tmp/probe-statoffices-03114/"
+  },
+  {
+   "face": "no_ssb_tables_metadata",
+   "domain": "economy",
+   "provider": "no_ssb",
+   "jurisdiction": "NO",
+   "summary": "Statistics Norway's Statbank Norway — one table's variables and value codes",
+   "license": "cc-by-4.0",
+   "license_note": "SSB open-data licence CC BY 4.0 (attribution: Statistisk sentralbyrå / SSB + licence link + change statement)",
+   "license_evidence": "同 no_ssb_code_lists 行（ssb.no/en/api + pxwebapiv2 指南 + lisens 页逐字，2026-12-17）；tmp/probe-statoffices-03114/"
   },
   {
    "face": "oecd_sdmx_dataflows",
@@ -1573,6 +1834,46 @@
    "license": "free-with-attribution",
    "license_note": "OGL v3 — the ONS website terms carry the Open Government Licence for most content (attribution required); individual datasets may carry their own conditions, none observed in catalogue metadata",
    "license_evidence": "www.ons.gov.uk/help/termsandconditions verbatim fetched 2026-12-08 (tmp/probe-economy-0398/): 'Most content on this website is available under the Open Government Licence (OGL)'"
+  },
+  {
+   "face": "se_scb_code_lists",
+   "domain": "economy",
+   "provider": "se_scb",
+   "jurisdiction": "SE",
+   "summary": "Statistics Sweden's Statistical Database — one aggregation or value-set codelist",
+   "license": "cc-by-4.0",
+   "license_note": "SCB statistics are CC BY 4.0 (source statement: 'Source: Statistics Sweden'; processed statistics may lose the SCB source statement; other-agency statistics carry special rules where stated)",
+   "license_evidence": "scb.se/en/About-us/about-the-website-and-terms-of-use/ verbatim 'Statistics Sweden uses the standardised license Creative Commons Attribution 4.0 International (CC-BY 4.0). … you must always state Statistics Sweden as the source (“Source: Statistics Sweden”). Special rules may apply to statistics … that another government agency is responsible for.' + 'If you process the statistics … may no longer be stated as the source' (fetched 2026-12-17)；口径冲突注记：API /config 的 license 字段指向 CC0 链接，而条款页逐字 CC-BY 4.0——取发布方条款页（更严者）；tmp/probe-statoffices-03114/"
+  },
+  {
+   "face": "se_scb_tables",
+   "domain": "economy",
+   "provider": "se_scb",
+   "jurisdiction": "SE",
+   "summary": "Statistics Sweden's Statistical Database — table catalogue: search, recency, paging",
+   "license": "cc-by-4.0",
+   "license_note": "SCB statistics are CC BY 4.0 (source statement: 'Source: Statistics Sweden'; processed statistics may lose the SCB source statement; other-agency statistics carry special rules where stated)",
+   "license_evidence": "同 se_scb_code_lists 行（scb.se 条款页逐字，2026-12-17；/config CC0 链接冲突已注记）；tmp/probe-statoffices-03114/"
+  },
+  {
+   "face": "se_scb_tables_data",
+   "domain": "economy",
+   "provider": "se_scb",
+   "jurisdiction": "SE",
+   "summary": "Statistics Sweden's Statistical Database — one extract of a table, as labelled rows",
+   "license": "cc-by-4.0",
+   "license_note": "SCB statistics are CC BY 4.0 (source statement: 'Source: Statistics Sweden'; processed statistics may lose the SCB source statement; other-agency statistics carry special rules where stated)",
+   "license_evidence": "同 se_scb_code_lists 行（scb.se 条款页逐字，2026-12-17；/config CC0 链接冲突已注记）；tmp/probe-statoffices-03114/"
+  },
+  {
+   "face": "se_scb_tables_metadata",
+   "domain": "economy",
+   "provider": "se_scb",
+   "jurisdiction": "SE",
+   "summary": "Statistics Sweden's Statistical Database — one table's variables and value codes",
+   "license": "cc-by-4.0",
+   "license_note": "SCB statistics are CC BY 4.0 (source statement: 'Source: Statistics Sweden'; processed statistics may lose the SCB source statement; other-agency statistics carry special rules where stated)",
+   "license_evidence": "同 se_scb_code_lists 行（scb.se 条款页逐字，2026-12-17；/config CC0 链接冲突已注记）；tmp/probe-statoffices-03114/"
   },
   {
    "face": "statcan_tables",
@@ -1604,6 +1905,26 @@
    "provider": "unsd_sdg",
    "jurisdiction": "GLOBAL",
    "summary": "UNSD SDG series observations — series granularity only"
+  },
+  {
+   "face": "us_treasury_data",
+   "domain": "economy",
+   "provider": "us_treasury",
+   "jurisdiction": "US",
+   "summary": "U.S. Treasury Fiscal Data — one table: filters, columns, sort, paging",
+   "license": "public-domain",
+   "license_note": "U.S. Treasury Bureau of the Fiscal Service: the data is offered free, without restriction, for non-commercial or commercial purposes — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words)",
+   "license_evidence": "Fiscal Data API documentation, License and Authorization (fiscaldata.treasury.gov/api-documentation/, read through a real browser 2026-12-17 — the page is client-rendered) verbatim: ‘The U.S. Department of the Treasury, Bureau of the Fiscal Service is committed to providing open data as part of its mission to promote the financial integrity and operational efficiency of the federal government. The data is offered free, without restriction, and available to copy, adapt, redistribute, or otherwise use for non-commercial or commercial purposes.’ + ‘Our API is open, meaning that it does not require a user account or registration for a token.’; tmp/probe-centralbanks-03116/"
+  },
+  {
+   "face": "us_treasury_tables",
+   "domain": "economy",
+   "provider": "us_treasury",
+   "jurisdiction": "US",
+   "summary": "U.S. Treasury Fiscal Data — the endpoint catalogue (frozen)",
+   "license": "public-domain",
+   "license_note": "U.S. Treasury Bureau of the Fiscal Service: the data is offered free, without restriction, for non-commercial or commercial purposes — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words)",
+   "license_evidence": "Fiscal Data API documentation, License and Authorization (fiscaldata.treasury.gov/api-documentation/, read through a real browser 2026-12-17 — the page is client-rendered) verbatim: ‘The U.S. Department of the Treasury, Bureau of the Fiscal Service is committed to providing open data as part of its mission to promote the financial integrity and operational efficiency of the federal government. The data is offered free, without restriction, and available to copy, adapt, redistribute, or otherwise use for non-commercial or commercial purposes.’ + ‘Our API is open, meaning that it does not require a user account or registration for a token.’; tmp/probe-centralbanks-03116/"
   },
   {
    "face": "wb_countries",
@@ -1822,6 +2143,15 @@
    "provider": "uk_fhrs",
    "jurisdiction": "GB",
    "summary": "UK food-hygiene establishment search (FSA FHRS/FHIS; keyless x-api-version 2)"
+  },
+  {
+   "face": "us_ncei_daily_summaries",
+   "domain": "esg",
+   "provider": "us_ncei",
+   "jurisdiction": "US",
+   "summary": "NOAA NCEI GHCN daily-summaries rows by station and date window (keyless)",
+   "license_note": "no key — no licence statement for the data service was found: the NCEI /access/ home page carries none, /access/policies is a 404 page, and the NOAA disclaimer its footer names covers external links only; the NCEI privacy page's public-domain sentence is scoped to NCEI data presented through Google Maps / Google Earth (KML/KMZ) and is not claimed for this lane",
+   "license_evidence": "read first-hand 2026-12-21, all archived under tmp/probe-us-03118/arch/: ncei_home.html (no licence wording), ncei_terms.html (= /access/policies, 'Page or Resource Not Found (404 Error)'), p3_policy_9.bin (the NCEI privacy page) verbatim: 'NCEI data presented using Google Maps/Google Earth are in the public domain and made available in open standard KML/KMZ format.', browser_www_noaa_gov_disclaimer.txt (www.noaa.gov/disclaimer — a CloudFront 403 to scripted clients, read through a real browser): 'Disclaimer for external Web links', no data-reuse wording"
   },
   {
    "face": "us_nws_alert_counts",
@@ -2156,6 +2486,16 @@
    "provider": "au_accc",
    "jurisdiction": "AU",
    "summary": "ACCC enforcement actions stream (Compliance & enforcement topic — 125 pages × 25 cards)"
+  },
+  {
+   "face": "au_asic_documents",
+   "domain": "legal",
+   "provider": "au_asic",
+   "jurisdiction": "AU",
+   "summary": "ASIC documents index — media releases, reports, guides, instruments with document numbers (9,925 items; keyless)",
+   "license": "cc-by-4.0",
+   "license_note": "CC BY 4.0 for the document classes ASIC names (regulatory guides, information sheets, reports, consultation papers, media releases and other Newsroom information, legislative instruments, pro forma documents, forms without the logo, annual reports, short selling data) — acknowledgement '© Australian Securities & Investments Commission: Reproduced with permission.'; speech and article rows are not named classes and carry licence permission-required (left out unless --include-unlicensed)",
+   "license_evidence": "asic.gov.au/about-asic/dealing-with-asic/copyright-and-linking-to-our-websites/ verbatim (fetched 2026-12-18: 'publishers and other people may reproduce verbatim, content from 10 classes of documents … under a Creative Commons (CC) BY Attribution 4.0 International licence' + 'You must obtain permission from ASIC before you reproduce any other online or offline content'); asic.gov.au/robots.txt = User-agent: * + Sitemap only; download.asic.gov.au robots 404 = no rules; tmp/probe-ukau-03117/"
   },
   {
    "face": "au_frl_titles",
@@ -2769,6 +3109,20 @@
    "summary": "FERC eLibrary document search (4.7M docs 1980→ — dockets, orders, comments)"
   },
   {
+   "face": "us_govinfo_hearing",
+   "domain": "legal",
+   "provider": "us_govinfo",
+   "jurisdiction": "US",
+   "summary": "One Congressional hearing: MODS metadata + who spoke how often (govinfo.gov; keyless)"
+  },
+  {
+   "face": "us_govinfo_hearings_index",
+   "domain": "legal",
+   "provider": "us_govinfo",
+   "jurisdiction": "US",
+   "summary": "One year's Congressional hearing packages (govinfo.gov sitemap; keyless)"
+  },
+  {
    "face": "us_occ_ea_search",
    "domain": "legal",
    "provider": "us_occ",
@@ -2797,11 +3151,92 @@
    "summary": "Brazil public-procurement contracts (PNCP, keyless)"
   },
   {
+   "face": "ca_opencanada_ckan",
+   "domain": "procurement",
+   "provider": "ca_opencanada",
+   "jurisdiction": "CA",
+   "summary": "Canada's open-data procurement catalogue (PSPC / CanadaBuys dataset families; keyless)",
+   "license": "free-with-attribution",
+   "license_note": "Open Government Licence - Canada — declared in-band by every CKAN package (license_id ca-ogl-lgo, license_title 'Open Government Licence - Canada'); reuse with attribution",
+   "license_evidence": "https://open.canada.ca/en/open-government-licence-canada — the page names itself 'Open Government Licence - Canada' and reads 'a non-exclusive licence to use the Information, including for commercial purposes' / 'You are free to: Copy, modify, publish, translate, adapt, distribute or otherwise use the Information' (fetched 2026-12-16, HTTP 200, text archived as ca_ogl_licence_page.txt); in band every package of the package_search answer carries license_id ca-ogl-lgo, license_title 'Open Government Licence - Canada' and this license_url (archived ckan2_package_search_67245318.json: six packages, all ca-ogl-lgo); robots.txt read in full before any call (73 Drupal-internal Disallows, Crawl-delay: 20, no rule touches /data/api/)"
+  },
+  {
    "face": "co_secop_contracts",
    "domain": "procurement",
    "provider": "co_secop",
    "jurisdiction": "CO",
    "summary": "Colombia SECOP II electronic contracts (keyless)"
+  },
+  {
+   "face": "fi_hilma_notices",
+   "domain": "procurement",
+   "provider": "fi_hilma",
+   "jurisdiction": "FI",
+   "summary": "Hilma, Finland's public procurement notices (keyless search proxy)"
+  },
+  {
+   "face": "fr_boamp_counts",
+   "domain": "procurement",
+   "provider": "fr_boamp",
+   "jurisdiction": "FR",
+   "summary": "BOAMP notice counts per value — departement, nature, buyer, winner... (keyless)",
+   "license": "free-with-attribution",
+   "license_note": "Licence Ouverte (Etalab LO) — declared by the publisher on data.gouv.fr for the dataset 'API BOAMP' (id 587ccbcd88ee382c669b81a4, organization 'Premier ministre', licence fr-lo); reuse with attribution; evidence gap stated: the API's own catalogue metadata carries license = null",
+   "license_evidence": "https://www.data.gouv.fr/datasets/api-boamp — the publisher's record 'API BOAMP' (id 587ccbcd88ee382c669b81a4, organization 'Premier ministre', license fr-lo, access_type open; page fetched 2026-12-16: HTTP 200, 'Licence Ouverte / Etalab' in the text), whose resource points at this very host's /api/ and whose sibling resource is the DILA 'Presentation API BOAMP' PDF (archived datagouv_search_boamp.json); robots.txt of the host disallows /api/ for * (archived robots_boamp-datadila.opendatasoft.com.body) — admissible under the human-use API exception law: documented REST API + no web traversal + a licence, all three archived in tmp/probe-procurement-03111/"
+  },
+  {
+   "face": "fr_boamp_ods",
+   "domain": "procurement",
+   "provider": "fr_boamp",
+   "jurisdiction": "FR",
+   "summary": "BOAMP, France's procurement notices — search, filters, paging (keyless)",
+   "license": "free-with-attribution",
+   "license_note": "Licence Ouverte (Etalab LO) — declared by the publisher on data.gouv.fr for the dataset 'API BOAMP' (id 587ccbcd88ee382c669b81a4, organization 'Premier ministre', licence fr-lo); reuse with attribution; evidence gap stated: the API's own catalogue metadata carries license = null",
+   "license_evidence": "https://www.data.gouv.fr/datasets/api-boamp — the publisher's record 'API BOAMP' (id 587ccbcd88ee382c669b81a4, organization 'Premier ministre', license fr-lo, access_type open; page fetched 2026-12-16: HTTP 200, 'Licence Ouverte / Etalab' in the text), whose resource points at this very host's /api/ and whose sibling resource is the DILA 'Presentation API BOAMP' PDF (archived datagouv_search_boamp.json); robots.txt of the host disallows /api/ for * (archived robots_boamp-datadila.opendatasoft.com.body) — admissible under the human-use API exception law: documented REST API + no web traversal + a licence, all three archived in tmp/probe-procurement-03111/"
+  },
+  {
+   "face": "gb_cf_notice",
+   "domain": "procurement",
+   "provider": "gb_cf",
+   "jurisdiction": "GB",
+   "summary": "One Contracts Finder notice — buyer, value, CPV, winners with Companies House numbers (UK; keyless)",
+   "license": "free-with-attribution",
+   "license_note": "OGL v3.0 — UK Contracts Finder (Cabinet Office): 'All content is available under the Open Government Licence v3.0 except where otherwise stated. © Crown copyright' — free reuse with the source stated",
+   "license_evidence": "site footer verbatim + Home/TermsAndConditions verbatim ('Most content on Contracts Finder and Find a Tender is subject to Crown copyright protection and is published under the Open Government Licence (OGL)'), read 2026-12-18; the OCDS releases envelope itself carries license http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/; robots.txt is a 404 HTML page (no rules); tmp/probe-ukau-03117/"
+  },
+  {
+   "face": "gb_cf_notices",
+   "domain": "procurement",
+   "provider": "gb_cf",
+   "jurisdiction": "GB",
+   "summary": "UK Contracts Finder — keyword search across titles, buyers and suppliers (keyless)",
+   "license": "free-with-attribution",
+   "license_note": "OGL v3.0 — UK Contracts Finder (Cabinet Office): 'All content is available under the Open Government Licence v3.0 except where otherwise stated. © Crown copyright' — free reuse with the source stated",
+   "license_evidence": "site footer verbatim + Home/TermsAndConditions verbatim ('Most content on Contracts Finder and Find a Tender is subject to Crown copyright protection and is published under the Open Government Licence (OGL)'), read 2026-12-18; the OCDS releases envelope itself carries license http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/; robots.txt is a 404 HTML page (no rules); tmp/probe-ukau-03117/"
+  },
+  {
+   "face": "gb_cf_ocds_releases",
+   "domain": "procurement",
+   "provider": "gb_cf",
+   "jurisdiction": "GB",
+   "summary": "UK Contracts Finder OCDS releases by publication window (keyless)",
+   "license": "free-with-attribution",
+   "license_note": "OGL v3.0 — UK Contracts Finder (Cabinet Office): 'All content is available under the Open Government Licence v3.0 except where otherwise stated. © Crown copyright' — free reuse with the source stated",
+   "license_evidence": "site footer verbatim + Home/TermsAndConditions verbatim ('Most content on Contracts Finder and Find a Tender is subject to Crown copyright protection and is published under the Open Government Licence (OGL)'), read 2026-12-18; the OCDS releases envelope itself carries license http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/; robots.txt is a 404 HTML page (no rules); tmp/probe-ukau-03117/"
+  },
+  {
+   "face": "no_doffin_notice",
+   "domain": "procurement",
+   "provider": "no_doffin",
+   "jurisdiction": "NO",
+   "summary": "One DOFFIN notice — winners, tenders received, TED id (Norway; keyless)"
+  },
+  {
+   "face": "no_doffin_search",
+   "domain": "procurement",
+   "provider": "no_doffin",
+   "jurisdiction": "NO",
+   "summary": "DOFFIN, Norway's procurement notices — search, facets, paging (keyless)"
   },
   {
    "face": "ny_abo_contracts",
@@ -3395,6 +3830,46 @@
    "provider": "us_fmcsa",
    "jurisdiction": "US",
    "summary": "US FMCSA carrier census (data.transportation.gov Socrata az4n-8mr2; keyless)"
+  },
+  {
+   "face": "us_nhtsa_makes",
+   "domain": "transportation",
+   "provider": "us_nhtsa",
+   "jurisdiction": "US",
+   "summary": "The NHTSA makes register — whole (12,491) or keyed to a vehicle type (keyless)",
+   "license": "public-domain",
+   "license_note": "NHTSA (U.S. Department of Transportation): the information on its site is public information and may be distributed or copied — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words); the same page disclaims the accuracy, completeness and adequacy of the contents",
+   "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin — the page is linked from NHTSA's Web Policies & Notices; www.nhtsa.gov/terms itself answers a 404 page) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.' + RESTRICTION OF LIABILITY: 'NHTSA/DOT makes no claims, promises or guarantees about the accuracy, completeness, or adequacy of the contents of this web site'"
+  },
+  {
+   "face": "us_nhtsa_manufacturer_details",
+   "domain": "transportation",
+   "provider": "us_nhtsa",
+   "jurisdiction": "US",
+   "summary": "NHTSA manufacturer search (contains-match: TOYOTA answers 15 incl. the JV; keyless)",
+   "license": "public-domain",
+   "license_note": "NHTSA (U.S. Department of Transportation): the information on its site is public information and may be distributed or copied — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words); the same page disclaims the accuracy, completeness and adequacy of the contents",
+   "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin — the page is linked from NHTSA's Web Policies & Notices; www.nhtsa.gov/terms itself answers a 404 page) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.' + RESTRICTION OF LIABILITY: 'NHTSA/DOT makes no claims, promises or guarantees about the accuracy, completeness, or adequacy of the contents of this web site'"
+  },
+  {
+   "face": "us_nhtsa_models",
+   "domain": "transportation",
+   "provider": "us_nhtsa",
+   "jurisdiction": "US",
+   "summary": "The models of the NHTSA makes matching a name (contains-match; Honda answers 362 rows; keyless)",
+   "license": "public-domain",
+   "license_note": "NHTSA (U.S. Department of Transportation): the information on its site is public information and may be distributed or copied — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words); the same page disclaims the accuracy, completeness and adequacy of the contents",
+   "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin — the page is linked from NHTSA's Web Policies & Notices; www.nhtsa.gov/terms itself answers a 404 page) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.' + RESTRICTION OF LIABILITY: 'NHTSA/DOT makes no claims, promises or guarantees about the accuracy, completeness, or adequacy of the contents of this web site'"
+  },
+  {
+   "face": "us_nhtsa_vin_decode",
+   "domain": "transportation",
+   "provider": "us_nhtsa",
+   "jurisdiction": "US",
+   "summary": "One VIN's 154-variable identity/spec card (NHTSA vPIC decoder; keyless)",
+   "license": "public-domain",
+   "license_note": "NHTSA (U.S. Department of Transportation): the information on its site is public information and may be distributed or copied — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words); the same page disclaims the accuracy, completeness and adequacy of the contents",
+   "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin — the page is linked from NHTSA's Web Policies & Notices; www.nhtsa.gov/terms itself answers a 404 page) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.' + RESTRICTION OF LIABILITY: 'NHTSA/DOT makes no claims, promises or guarantees about the accuracy, completeness, or adequacy of the contents of this web site'"
   }
  ]
 }

@@ -122,6 +122,14 @@ def _slug_arg(slug):
     return s
 
 
+def _check_window(offset, limit):
+    """the slice walls, judged BEFORE any wire call — the isin filter's own fail-fast rule applied to
+    offset/limit. Before 0.3.113 an invalid limit fetched the whole sitemap first and was refused
+    only at the slice (the ISSUER page is ~1 MB per call)."""
+    _int_arg(offset, "offset", 0, 10_000_000)
+    _int_arg(limit, "limit", 1, 10_000)
+
+
 def _slice(rows, offset, limit):
     off = _int_arg(offset, "offset", 0, 10_000_000)
     lim = _int_arg(limit, "limit", 1, 10_000)
@@ -190,6 +198,7 @@ def indices_raw(*, offset=0, limit=20, cache=None, no_cache=False):
     (loc shape /market-overview/luxse-index/{id}; no slug on this family).
     Rows carry url/lastmod/changefreq verbatim; the index *values* live on
     the pages themselves (quote data — out, the red line)."""
+    _check_window(offset, limit)
     rows, meta = _sitemap_rows("sm_indices", {}, _PAT_INDICE,
                                cache=cache, no_cache=no_cache, what="INDICE")
     page, off, lim = _slice(rows, offset, limit)
@@ -203,6 +212,7 @@ def issuers_raw(*, offset=0, limit=20, cache=None, no_cache=False):
     pages, ~957 KB, on probe day; loc shape /issuer/{slug}/{id}). The slug is
     the upstream camelCase squeeze (GoldmaSachIntBk / BNPParibasIssu) — the
     pair (slug, issuer_id) is the key into lu_luxse_issuer_detail."""
+    _check_window(offset, limit)
     rows, meta = _sitemap_rows("sm_issuers", {}, _PAT_ISSUER,
                                cache=cache, no_cache=no_cache, what="ISSUER")
     page, off, lim = _slice(rows, offset, limit)
@@ -216,6 +226,7 @@ def programmes_raw(*, offset=0, limit=20, cache=None, no_cache=False):
     day (loc shape /programme/{slug}/{id}; slugs like Programme-Romania).
     Programmes group the bond securities (isRelatedTo on the security's
     ld+json card)."""
+    _check_window(offset, limit)
     rows, meta = _sitemap_rows("sm_programmes", {}, _PAT_PROGRAMME,
                                cache=cache, no_cache=no_cache, what="PROGRAMME")
     page, off, lim = _slice(rows, offset, limit)
@@ -236,6 +247,7 @@ def securities_raw(*, page=1, isin=None, offset=0, limit=20, cache=None,
     single ISIN at most once)."""
     pg = _int_arg(page, "page", 1, _SEC_PAGES_CAP)
     want = _isin_arg(isin) if isin else None     # fail fast, before any wire call
+    _check_window(offset, limit)
     rows, meta = _sitemap_rows("sm_securities", {"page": str(pg - 1)}, _PAT_SECURITY,
                                cache=cache, no_cache=no_cache,
                                what=f"SECURITY page {pg}")

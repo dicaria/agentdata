@@ -10,13 +10,18 @@ New entries require adversarial review (the same closed-set discipline as the No
 
 
 class SdkError(Exception):
-    def __init__(self, code, provider=None, status=None, detail=None, retry_after=None):
+    def __init__(self, code, provider=None, status=None, detail=None, retry_after=None, upstream=None):
         super().__init__(detail or code)
         self.code = code
         self.provider = provider
         self.status = status
         self.detail = detail or code
         self.retry_after = retry_after
+        # 0.3.114: the upstream's own parsed 4xx body when it was a JSON object — a provider
+        # classifies on it (PxWebApi answers 400 with {title: "Too many cells selected"}; the
+        # Danish StatBank answers 400 with {errorTypeCode: "EXTRACT-NOTFOUND"}), because the same
+        # HTTP status carries several verdicts. Provider-side only: it never enters to_dict().
+        self.upstream = upstream
 
     # —— exit-code families (contract: upstream/availability family 1, usage family 2) ——
     EXIT1 = {

@@ -7441,6 +7441,172 @@ class CompanyFaces:
     # —— 0.3.95 E32: ATS hiring footprint (book-761 class ⑤; board token = the company's own
     #    slug, no central directory — the caller names it; 404 = a miss, never a block) ——
 
+    # —— 0.3.112 E46 job-postings faces (booklet 787 + 788; the dictionary slots live in the
+    # cli.py registration order; the laws live in the engine modules' docstrings) ——
+
+    def se_jobtech_jobsearch(self, q=None, *, employer=None, occupation_name=None, municipality=None,
+                             region=None, published_after=None, published_before=None, limit=20,
+                             offset=0, full=False, execution=None, no_cache=None):
+        """company se_jobtech_jobsearch: Sweden's national job-ad search (Arbetsförmedlingen via
+        JobTech; keyless; the spec on the API host itself declares the data CC0). --employer is
+        the official 'find a company's vacancies' filter; the structured requirements
+        (needs/requirements/conditions) ride --full. The apply deep link is the only contact
+        surface — named contact persons stay out per the PII red line."""
+        self._co_only("se_jobtech_jobsearch")
+        r = company.se_jobtech.search_raw(
+            q, employer=employer, occupation_name=occupation_name, municipality=municipality,
+            region=region, published_after=published_after, published_before=published_before,
+            limit=limit, offset=offset, full=full, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        total = res.get("total")
+        total_s = f"{total:,}" if isinstance(total, int) else "count not echoed"
+        bits = []
+        if res["params"].get("q"):
+            bits.append(f"search '{res['params']['q']}'")
+        if res["params"].get("employer"):
+            bits.append(f"employer {res['params']['employer']}")
+        scope = f" ({'; '.join(bits)})" if bits else ""
+        if rows:
+            top = rows[0]
+            reason = (f"JobTech job search{scope}: {total_s} current ads nationally, offset "
+                      f"{res['offset']} returned {len(rows)} — e.g. {top.get('id')} '{top.get('headline')}' at "
+                      f"{top.get('employer') or '—'} ({top.get('occupation') or {} if isinstance(top.get('occupation'), dict) else '—'}"
+                      f"{', deadline ' + str(top.get('application_deadline'))[:10] if top.get('application_deadline') else ''})"
+                      + ("; rows carry the structured description — the apply deep link is the only contact "
+                         "surface (named contact persons stay out per the PII red line)" if full else
+                         "; rows carry the identity projection — --full adds needs/requirements/conditions"))
+        else:
+            reason = f"JobTech job search{scope}: 0 ads — no posting matches at this offset (a legitimate answer; total {total_s})"
+        ev = [{"quote": f"{x.get('headline') or '—'} — {x.get('employer') or '—'}"
+                        + (f" · {x['occupation'].get('label')}" if isinstance(x.get('occupation'), dict) and x['occupation'].get('label') else ""),
+               "url": x.get("webpage_url") or "https://jobtechdev.se/en/docs/apis/jobsearch"} for x in rows[:3]]
+        return self._flat_env(tool="se_jobtech_jobsearch",
+                              input={"q": q, "employer": employer, "occupation_name": occupation_name,
+                                     "municipality": municipality, "region": region,
+                                     "published_after": published_after, "published_before": published_before,
+                                     "limit": limit, "offset": offset, "full": full},
+                              reason=reason, result=res, evidence=ev, provider_id="se_jobtech",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def se_jobtech_ad(self, id, *, execution=None, no_cache=None):
+        """company se_jobtech_ad: one Swedish job ad's card — the lean row plus the structured
+        description (needs/requirements/conditions/company_information), the apply deep link and
+        the removal state. id comes from a se_jobtech_jobsearch row; an unknown id answers
+        not-found."""
+        self._co_only("se_jobtech_ad")
+        r = company.se_jobtech.ad_raw(id, cache=self._c._cache,
+                                      no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        card = res["card"]
+        reason = (f"JobTech ad {res['id']} — {card.get('headline') or '—'} at {card.get('employer') or '—'}"
+                  + (f": {card.get('vacancies')} vacancy(ies), deadline {str(card.get('application_deadline'))[:10]}"
+                     if card.get("application_deadline") else "")
+                  + (f", {card.get('occupation', {}).get('label')}" if isinstance(card.get('occupation'), dict) else "")
+                  + ("; REMOVED from the board" if card.get("removed") else
+                     "; the structured requirements ride the description — the apply deep link is the only contact surface"))
+        return self._flat_env(tool="se_jobtech_ad", input={"id": id}, reason=reason, result=res,
+                              evidence=[{"quote": f"{res['id']} — {card.get('headline') or '—'} → {card.get('employer') or '—'}",
+                                         "url": card.get("webpage_url") or "https://arbetsforhorsring.example/invalid"}],
+                              provider_id="se_jobtech", metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": r["params"]})
+
+    def ie_jobsireland_jobs(self, page=1, *, execution=None, no_cache=None):
+        """company ie_jobsireland_jobs: Ireland's public vacancy store, one server-fixed 100-row
+        page per call (pageSize is ignored upstream; the wire's q slot is dead — q=nurse and
+        q=zzzzqqqq answer the same total). Rows carry the employer (name + company id), the
+        location and the application statistics."""
+        self._co_only("ie_jobsireland_jobs")
+        r = company.ie_jobsireland.search_raw(page, cache=self._c._cache,
+                                              no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        reason = (f"JobsIreland vacancies page {res['page']} of {res['pages']}: {res['total']:,} live nationally "
+                  f"(100 rows per page, server-fixed; no search text — the wire's q slot is dead upstream)"
+                  + (f" — e.g. {rows[0].get('position_title')} at {rows[0].get('company_name') or '—'}"
+                     f" ({(rows[0].get('location') or {}).get('county') or '—'})" if rows else " (an empty page past the end)"))
+        ev = [{"quote": f"{x.get('position_title') or '—'} — {x.get('company_name') or '—'} · "
+                        f"{(x.get('location') or {}).get('county') or '—'}",
+               "url": "https://jobsireland.ie/"} for x in rows[:3]]
+        return self._flat_env(tool="ie_jobsireland_jobs", input={"page": page}, reason=reason, result=res,
+                              evidence=ev, provider_id="ie_jobsireland", metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": r["params"]})
+
+    def ie_jobsireland_job(self, id, *, execution=None, no_cache=None):
+        """company ie_jobsireland_job: one vacancy's card — the JD text, the application channel
+        (type/URL/auth flag), the expiration and the remuneration packages live here, not in the
+        list row. id comes from an ie_jobsireland_jobs row; an unknown id answers not-found."""
+        self._co_only("ie_jobsireland_job")
+        r = company.ie_jobsireland.job_raw(id, cache=self._c._cache,
+                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        card = res["card"]
+        jd = card.get("job_description")
+        reason = (f"JobsIreland vacancy {res['id']} — {card.get('position_title') or '—'} at {card.get('company_name') or '—'}"
+                  + (f": JD {len(jd)} chars, apply channel {card['application'].get('type') or '—'}"
+                     f" (authentication required)" if card['application'].get('requires_authentication') else
+                     f": JD {len(jd)} chars, apply channel {card['application'].get('type') or '—'}")
+                  + (f", expires {card.get('expiration')}" if card.get("expiration") else ""))
+        return self._flat_env(tool="ie_jobsireland_job", input={"id": id}, reason=reason, result=res,
+                              evidence=[{"quote": f"{res['id']} — {card.get('position_title') or '—'} → {card.get('company_name') or '—'}",
+                                         "url": "https://jobsireland.ie/"}],
+                              provider_id="ie_jobsireland", metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": r["params"]})
+
+    def no_nav_arbeidsplassen_jobs(self, q=None, *, from_=0, execution=None, no_cache=None):
+        """company no_nav_arbeidsplassen_jobs: Norway's public job board (NAV) — free-text search
+        over the national board, one server-fixed 25-ad page per call, paged by --from (0-based
+        ad index; the wire ignores page/offset/side). Rides the site's own RSC lane (an embedded
+        site surface, not a documented JSON API — the terms page names the formal API form). The
+        terms grant use, forwarding and analysis, free of charge; the ads' contact data stays out
+        (the personal-data condition)."""
+        self._co_only("no_nav_arbeidsplassen_jobs")
+        r = company.no_nav.search_raw(q, from_=from_, cache=self._c._cache,
+                                      no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        scope = f" (search '{res['params']['q']}'; from {res['from']})" if res["params"]["q"] else f" (from {res['from']})"
+        reason = (f"NAV Arbeidsplassen{scope}: {res['total_ads']} ads / {res['total_positions']} positions nationally, "
+                  f"one server-fixed 25-ad page returned {len(rows)} — rides the site's own RSC lane (an embedded "
+                  f"site surface, not a documented JSON API); the terms grant use, forwarding and analysis, free of charge")
+        ev = [{"quote": f"{x.get('job_title') or x.get('title') or '—'} — {x.get('employer') or '—'}"
+                        + (f" · {x['location_list'][0].get('municipal')}" if x.get("location_list") and x['location_list'][0].get('municipal') else ""),
+               "url": "https://arbeidsplassen.nav.no/stillinger"} for x in rows[:3]]
+        return self._flat_env(tool="no_nav_arbeidsplassen_jobs", input={"q": q, "from": from_},
+                              reason=reason, result=res, evidence=ev, provider_id="no_nav",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def sg_mycareersfuture_jobs(self, search=None, *, page=0, limit=10, full=False,
+                                execution=None, no_cache=None):
+        """company sg_mycareersfuture_jobs: Singapore's official job board — free-text search with
+        the salary band, the posted company's UEN (the Acra registration number, the join key
+        onto the SG register) and the SSOC occupation code per row. The answer carries total
+        alongside countWithoutFilters; paging is 0-based page x limit (the disjunction is
+        measured). --full adds the JD text and the requirement blocks."""
+        self._co_only("sg_mycareersfuture_jobs")
+        r = company.sg_mycareersfuture.search_raw(
+            search, page=page, limit=limit, full=full, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        scope = f" (search '{res['params']['search']}')" if res["params"].get("search") else ""
+        reason = (f"MyCareersFuture{scope}: {res['total']:,} postings match / {res['total_without_filters']:,} unfiltered, "
+                  f"page {res['page']} returned {len(rows)} (0-based page x limit)"
+                  + (f" — e.g. {rows[0].get('title')} at {(rows[0].get('posted_company') or {}).get('name') or '—'}"
+                     f" (UEN {(rows[0].get('posted_company') or {}).get('uen') or '—'})" if rows else " (no posting matches)")
+                  + ("; rows carry the JD text and requirement blocks" if full else
+                     "; rows carry the identity projection — --full adds the JD text and requirement blocks"))
+        ev = [{"quote": f"{x.get('title') or '—'} — {(x.get('posted_company') or {}).get('name') or '—'}"
+                        + (f" · salary {x['salary'].get('minimum')}–{x['salary'].get('maximum')} "
+                           f"{x['salary'].get('salary_type') or ''}" if x.get('salary') and x['salary'].get('minimum') else ""),
+               "url": f"https://www.mycareersfuture.gov.sg/job/{x.get('uuid')}" if x.get("uuid")
+               else "https://www.mycareersfuture.gov.sg/"} for x in rows[:3]]
+        return self._flat_env(tool="sg_mycareersfuture_jobs",
+                              input={"search": search, "page": page, "limit": limit, "full": full},
+                              reason=reason, result=res, evidence=ev, provider_id="sg_mycareersfuture",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
     def greenhouse_jobs(self, *, board, content=False, execution=None, no_cache=None):
         """company greenhouse_jobs: a company's public Greenhouse job board — the WHOLE board
         in one call (ONE-SHOT-NO-PAGING: stripe = 752 rows in a single response; no page

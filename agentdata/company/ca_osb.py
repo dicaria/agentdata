@@ -43,8 +43,9 @@ Postures this face keeps:
     register information — recorded exactly as published.
 
 Channel: honest agentdata UA, direct, zero extra headers → 200 on the catalog and
-the file (t1, 2026-11-05). Rate: polite 0.5 rps / burst 2 — one provider bucket
-over TWO hosts (the catalog on open.canada.ca, the file on ised-isde.canada.ca —
+the file (t1, 2026-11-05). Rate: robots Crawl-delay 20 -> 0.05 rps / burst 1 (the robots file
+read in full 2026-12-16, batch E45; the 0.5 rps pinned in 0.3.43 predates that reading) — one
+provider bucket over TWO hosts (the catalog on open.canada.ca, the file on ised-isde.canada.ca —
 the absolute resource URL rides transport extension 10; the ic.gc.ca URLs in the
 package are the 2016-2021 archives this face never fetches). TTL: 24h on the
 catalog and on the file (quarterly rollover = a new cache key, the resource URL
@@ -58,10 +59,17 @@ import xml.etree.ElementTree as ET
 
 from ..errors import SdkError
 
+# THE CRAWL-DELAY LAW (robots read in full 2026-12-16, batch E45): open.canada.ca's `*` group carries
+# `Crawl-delay: 20` -> one request every 20 seconds. The 0.5 rps pinned in 0.3.43 predates that reading.
+# hostRate shares the pacing with the procurement face ca_opencanada_ckan on the same host (two
+# provider buckets would otherwise add up to two requests per 20 seconds).
+_HOST_PACING = {"rps": 0.05, "burst": 1}
+
 provider = {
     "id": "ca_osb",
     "baseUrl": "https://open.canada.ca",
-    "rate": {"rps": 0.5, "burst": 2},
+    "rate": dict(_HOST_PACING),
+    "hostRate": dict(_HOST_PACING),
     "ops": {
         "catalog": {"path": "/data/api/action/package_show"},  # params: id (the fixed package uuid)
         # transport extension 10 carries the absolute resource URL raw (no quoting, no base

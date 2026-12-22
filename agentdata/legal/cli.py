@@ -91,6 +91,39 @@ def register(v, g):
     f_aacc.add_argument("--limit", type=int, default=20,
                         help="Rows to return (local slice wall 1-100, default 20; a full page is 25 cards)")
 
+    # —— 0.3.117 E51 ASIC documents index face (dictionary slot: au_accc_actions < au_asic_documents < au_frl_titles; the THIRD AU face) ——
+    f_asic = v.add_parser("au_asic_documents", parents=[g()],
+                          help="ASIC documents index — media releases, reports, guides, instruments with document numbers (9,925 items; keyless)",
+                          description="Australian Securities and Investments Commission documents index "
+                                      "(download.asic.gov.au, keyless — the static file behind the site's "
+                                      "search): media releases, reports, consultation papers, regulatory "
+                                      "guides, information sheets, forms, legislative instruments and news "
+                                      "items (9,925 items on 2026-12-18), one row per document with its "
+                                      "number (26-299MR, RG 271, CP 343 …), function tags (regulation / "
+                                      "enforcement), subjects, audience, published/updated dates and link. "
+                                      "Every filter is LOCAL over the one index: q over title + description "
+                                      "+ document number, type, function, a published-date window, a "
+                                      "document-number prefix. CC BY 4.0 for the classes ASIC names "
+                                      "(attribution '© Australian Securities & Investments Commission: "
+                                      "Reproduced with permission.'); the two it does not name — speech, "
+                                      "article — are left out unless --include-unlicensed is given, and "
+                                      "each row carries its licence")
+    f_asic.add_argument("--q", default=None, help="Local substring over title, description and document number")
+    f_asic.add_argument("--type", dest="doc_type", nargs="+", default=None,
+                        choices=["media release", "news item", "report", "consultation paper", "regulatory guide",
+                                 "information sheet", "instrument", "form", "speech", "article"],
+                        help="Document type(s) (the index's metaType)")
+    f_asic.add_argument("--function", nargs="+", default=None, choices=["regulation", "enforcement"],
+                        help="Function tag(s) (the index's metaFunction)")
+    f_asic.add_argument("--published-from", dest="published_from", default=None,
+                        help="Published on or after YYYY-MM-DD (rows without a date fall outside any window)")
+    f_asic.add_argument("--published-to", dest="published_to", default=None, help="Published on or before YYYY-MM-DD")
+    f_asic.add_argument("--number", default=None, help="Document-number prefix, case-insensitive (e.g. 26-29, RG 2)")
+    f_asic.add_argument("--include-unlicensed", dest="include_unlicensed", action="store_true",
+                        help="Also return speech and article rows — types ASIC's copyright page does not name (permission required to reproduce)")
+    f_asic.add_argument("--limit", type=int, default=20, help="Rows to return (local slice, default 20, cap 500)")
+    f_asic.add_argument("--offset", type=int, default=0, help="Row offset (local slice)")
+
     # —— 0.3.60 AU FRL titles face (dictionary slot: au_frl between at_ris and br_bacen; legal's first AU face) ——
     f_aufrl = v.add_parser("au_frl_titles", parents=[g()],
                            help="Australian Federal Register of Legislation titles (OPC OData v1, keyless — 13,754 Acts)",
@@ -1571,6 +1604,33 @@ def register(v, g):
     f_fr.add_argument("--limit", type=int, default=20,
                       help="Rows per page 1-1000 (upstream param: resultsPerPage, probed ceiling)")
 
+    # —— 0.3.113 E47: govinfo Congressional hearings (the meeting/speech corpus axis SDK face).
+    # The help carries measured numbers only: the booklet's "1995-2026, 250-1,359 a year" was its
+    # own unexamined start (1994 answers 80 packages) and is not repeated here. ——
+    f_gvi_card = v.add_parser("us_govinfo_hearing", parents=[g()],
+                              help="One Congressional hearing: MODS metadata + who spoke how often (govinfo.gov; keyless)",
+                              description="One hearing's card from govinfo.gov: the publisher's structured metadata "
+                                          "(MODS — title, congress, chamber, the date held, the committee and "
+                                          "subcommittee, the bills, the serial), the witnesses named in the MODS record, "
+                                          "and the transcript's speaking turns by speaker, each resolved as witness / "
+                                          "committee member / neither (the MODS committee list is the roster, not the "
+                                          "attendance). Lean rows carry everything except the transcript text and the "
+                                          "roster; --full adds them. The face states nothing about reuse rights — no "
+                                          "publisher licence statement was read")
+    f_gvi_card.add_argument("--id", required=True, help="Package id (a hearings_index row, e.g. CHRG-118hhrg54582)")
+    f_gvi_card.add_argument("--full", action="store_true", help="Add the transcript text and the committee roster (heavy)")
+    f_gvi_idx = v.add_parser("us_govinfo_hearings_index", parents=[g()],
+                             help="One year's Congressional hearing packages (govinfo.gov sitemap; keyless)",
+                             description="One year's Congressional hearing packages from govinfo.gov's "
+                                         "collection-year sitemap (keyless). Package IDs encode congress + chamber "
+                                         "(h=House, s=Senate, j=Joint) and are the --id of us_govinfo_hearing. "
+                                         "Measured on 2026-12-16: 2010 1,359 packages, 2024 933, 1995 253, 1994 80, "
+                                         "1993 108, 1991 5 — the years before 1993 are sparse, so the face "
+                                         "hard-codes no start year: a year without a sitemap answers not-found. "
+                                         "The api.govinfo.gov gateway needs a key; the sitemap lane does not")
+    f_gvi_idx.add_argument("--year", required=True,
+                           help="Year as YYYY (which years exist is the upstream's to say: 1994 answers 80 packages, 1992 a 404)")
+
     # —— 0.3.61 OCC enforcement-actions database face (dictionary slot: us_ferc_elibrary < us_occ_ea_search < us_occ_enforcements; registration order == FLAT order) ——
     f_eas = v.add_parser("us_occ_ea_search", parents=[g()],
                          help="OCC enforcement-actions DATABASE search (full history 1989→, 14 structured fields)",
@@ -1638,6 +1698,8 @@ def register(v, g):
     f_wb.add_argument("--name", default=None, help="Firm name (substring, case-insensitive, over SUPP_NAME)")
     f_wb.add_argument("--country", default=None, help="Country, substring over COUNTRY_NAME or exact LAND1 code (China and CN both hit)")
     f_wb.add_argument("--type", default=None, choices=["F", "I", "U", "C"], help="Supplier type (SUPP_TYPE_CODE: F firm / I individual / U unspecified / C conglomerate)")
+
+
     f_wb.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, ≤100 local payload wall; total_matched echoes the full count)")
 
 FLAT = {
@@ -1653,6 +1715,11 @@ FLAT = {
     # 0.3.63 batch E5 — AU ACCC enforcement-actions face (slot: at_ris_statutes < au_accc_actions < au_frl_titles)
     "au_accc_actions": lambda a: {"topic": a.topic, "q": a.q, "page": a.page,
                                   "action_type": a.action_type, "limit": a.limit},
+    # 0.3.117 E51 — ASIC documents index face (slot: au_accc_actions < au_asic_documents < au_frl_titles)
+    "au_asic_documents": lambda a: {"q": a.q, "doc_type": a.doc_type, "function": a.function,
+                                    "published_from": a.published_from, "published_to": a.published_to,
+                                    "number": a.number, "include_unlicensed": a.include_unlicensed,
+                                    "limit": a.limit, "offset": a.offset},
     # 0.3.60 batch E2 — API-faces depth wave (AU/BR/CA/DE/DK/IT/PL/US; zero new countries, four new legal jurisdictions)
     "au_frl_titles": lambda a: {"collection": a.collection, "term": a.term, "top": a.top},
     # 0.3.38 BR BACEN special-regimes face (dictionary slot: br_bacen between afdb and ca_sema)
@@ -1845,6 +1912,8 @@ FLAT = {
                                    "date_from": a.date_from, "date_to": a.date_to,
                                    "page": a.page, "limit": a.limit},
     # 0.3.61 OCC enforcement-actions database face (dictionary slot: us_ferc_elibrary < us_occ_ea_search < us_occ_enforcements)
+    "us_govinfo_hearing": lambda a: {"id": a.id, "full": a.full},
+    "us_govinfo_hearings_index": lambda a: {"year": a.year},
     "us_occ_ea_search": lambda a: {"q": a.q, "start_dte_min": a.start_dte_min,
                                    "start_dte_max": a.start_dte_max, "active_only": a.active_only,
                                    "terminated_only": a.terminated_only, "ind_only": a.ind_only,
@@ -1866,6 +1935,8 @@ COUNTRY = {
     "at_ris_statutes": "AT",
     # 0.3.63 AU ACCC enforcement actions (slot: at_ris_statutes < au_accc_actions < au_frl_titles)
     "au_accc_actions": "AU",
+    # 0.3.117 E51 ASIC documents index (slot: au_accc_actions < au_asic_documents < au_frl_titles)
+    "au_asic_documents": "AU",
     # 0.3.60 AU Federal Register of Legislation (slot: at_ris_statutes < au_frl_titles < br_bacen_complaints)
     "au_frl_titles": "AU",
     "br_bacen_complaints": "BR",
@@ -1972,6 +2043,8 @@ COUNTRY = {
     "us_cftc_opinions": "US",
     "us_cftc_redlist": "US",
     "us_ferc_elibrary": "US",
+    "us_govinfo_hearing": "US",
+    "us_govinfo_hearings_index": "US",
     "us_occ_ea_search": "US",
     "us_occ_enforcements": "US",
     "wb_debarred_firms": "GLOBAL",

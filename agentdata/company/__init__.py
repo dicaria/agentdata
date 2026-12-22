@@ -12,6 +12,8 @@ from . import (at_wiener, au_asx, br_bacen, br_bndes, ca_cse, ca_osb, ca_tmx, cf
                no_brreg, no_ssr, nyc_dcwp, nz_nzx, nzco, open_payments, ror, ru_cbr_credit, se_fi, se_mfn, sg_datagovsg, sg_sgx, ted, tr_bddk,
                tr_kap, tr_spk_borsa, tw_mops, tw_tpex_openapi, tw_twse, tw_twse_openapi,
                tx_tdlr, uk_fca, usaspending, vies, wa_doh)
+from . import ie_jobsireland, no_nav, se_jobtech, sg_mycareersfuture  # noqa: F401 — 0.3.112 E46 job-postings faces (a dedicated line: the master tuple is alphabetical and
+# these four land inside already-written ranges; the slot law lives in the comment, not the tuple)
 # 0.3.43 rider: jp_fsa was missing from this eager-import list (0.3.42) — the attribute only
 # resolved in processes where a test had imported the submodule directly; a fresh interpreter
 # hit AttributeError on company.jp_fsa. Fix-forward, disclosed in the 0.3.43 changelog entry.

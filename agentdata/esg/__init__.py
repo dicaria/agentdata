@@ -3,7 +3,7 @@
 One domain per package: provider adapters laid flat (one source per file) + faces/cli.
 """
 from . import climatetrace, copernicus_cdse, de_dwd, eiti, epa_frs, eutl, gb_carbon_intensity, \
-    gb_environment_agency, gbif, met_no, mx_sgm, uk_fhrs, us_nws  # noqa: F401
+    gb_environment_agency, gbif, met_no, mx_sgm, uk_fhrs, us_ncei, us_nws  # noqa: F401
 # 0.3.105 E39: de_dwd (copernicus_cdse < de_dwd < eiti), gbif (gb_environment_agency < gbif < met_no),
 # us_nws (tail) in alphabetical slots — booklet 783 esg fill.
 # 0.3.104 E38: gb_carbon_intensity added in alphabetical slot (eutl < gb_carbon_intensity < gb_environment_agency).

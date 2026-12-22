@@ -36,6 +36,7 @@ is capability/error/cache vectors + real transport verification).
   first case MX CNBV sanctions). Inert to every op that does not declare it; a cache replay
   carries no headers (the provider reads absence as "totals unknown on this replay").
 """
+import http.client
 import json
 import math
 import os
@@ -545,6 +546,11 @@ def _upstream_error_head(r) -> str | None:
                 text = "; ".join(parts)
     elif isinstance(j, str) and j.strip():
         text = j.strip()
+    if text is None and isinstance(j, dict) and isinstance(j.get("title"), str) and j["title"].strip():
+        # RFC 9457/7807 problem details whose only text is `title` (first met by PxWebApi v2,
+        # 0.3.114 E48: {"type": "Parameter error", "title": "Non-existent value", "status": 400}) —
+        # a last resort, so the shapes above (which carry the fuller reason) keep precedence
+        text = j["title"].strip()
     if not text:
         text = (r.get("body_head") or "").strip() or None
     if not text:
@@ -672,7 +678,11 @@ def call_provider(provider, op: str, params=None, cache=None, no_cache: bool = F
                     else:
                         r = _send(url, opdef.get("transport", "urllib"), opdef.get("timeout", 20.0),
                                   body, **send_kw)
-            except (subprocess.TimeoutExpired, urllib.error.URLError, OSError) as e:
+            except (subprocess.TimeoutExpired, urllib.error.URLError, OSError, http.client.HTTPException) as e:
+                # http.client.HTTPException (IncompleteRead / BadStatusLine — a truncated or broken
+                # answer) rides the same retry-then-envelope path as a reset: before 0.3.113 it escaped
+                # call_provider raw (met live 2026-12-16: a LuxSE sitemap read stopped at 749,849
+                # bytes with more expected, and the IncompleteRead escaped the SDK's error contract)
                 last_was_limited, last_err = False, e
                 if i < attempts:
                     time.sleep(_backoff_wait(i))
@@ -731,6 +741,7 @@ def call_provider(provider, op: str, params=None, cache=None, no_cache: bool = F
             if r["status"] not in RETRYABLE:
                 head = _upstream_error_head(r)
                 raise SdkError("upstream_unavailable", provider=provider["id"], status=r["status"],
+                               upstream=r["json"] if isinstance(r.get("json"), dict) else None,
                                detail=(f"Upstream {r['status']} — upstream says: {head}"
                                        if head else f"Upstream {r['status']}"))
             last_was_limited = r["status"] in (429, 503)

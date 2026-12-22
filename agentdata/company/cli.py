@@ -1560,6 +1560,27 @@ def register(v, g):
     f_ieshort.add_argument("--isin", default=None,
                            help="ISIN exact filter (client-side)")
     # —— 0.3.35 IN SEBI registers batch (dictionary slot: in_sebi_* between gg_gfsc and je_jfsc) ——
+    # —— 0.3.112 E46 job-postings faces (booklets 787 + 788; dictionary slots; the wire laws live in
+    # the engine modules) ——
+    f_iejob = v.add_parser("ie_jobsireland_job", parents=[g()],
+                           help="One JobsIreland vacancy's card — JD text, application channel, expiration (IE)",
+                           description="One vacancy of JobsIreland, Ireland's public job board (keyless): the card "
+                                       "carries what the list row does not — the JD text, the application channel "
+                                       "(type / URL / authentication flag), the expiration and the remuneration "
+                                       "packages. id comes from an ie_jobsireland_jobs row; an unknown id answers "
+                                       "not-found. Contact-person surfaces never return (the PII red line)")
+    f_iejob.add_argument("--id", required=True, help="Vacancy id, 32 hex characters (a list row's id)")
+
+    f_iejobs = v.add_parser("ie_jobsireland_jobs", parents=[g()],
+                            help="Ireland's public vacancy store — one fixed 100-row page per call (keyless)",
+                            description="JobsIreland, the national vacancy store run by the Department of Social "
+                                        "Protection (keyless): one server-fixed 100-row page per call — pageSize is "
+                                        "IGNORED upstream and the wire's q slot is dead (q=nurse and q=zzzzqqqq "
+                                        "answer the same total, measured 2026-12-16). Rows carry the employer (name "
+                                        "+ company id), the location and the application statistics; the JD text "
+                                        "lives on the ie_jobsireland_job card")
+    f_iejobs.add_argument("--page", type=int, default=1, help="Page number, 1-based (100 rows per page, server-fixed)")
+
     f_in1 = v.add_parser("in_sebi_default_brokers", parents=[g()],
                          help="SEBI defaulters & expelled stock brokers (the whole negative register, one page)",
                          description="sebi.gov.in/sebiweb BrokerAction: ONE 1.2MB page, 445 cards, no "
@@ -2075,6 +2096,19 @@ def register(v, g):
                      help="9-digit org number (upstream path param; spaces ok)")
     # —— 0.3.80 E23 NO SSR short positions (dictionary slot: no_brreg_roller < no_ssr_short_positions <
     # nyc_dcwp_licenses — 'b'<'s'<'y'; OpenAPI v2 with the schema-drift nest and the 24-month window) ——
+    f_nonav = v.add_parser("no_nav_arbeidsplassen_jobs", parents=[g()],
+                           help="Norway's public job board (NAV) — RSC-lane search, one fixed 25-ad page (keyless)",
+                           description="NAV Arbeidsplassen, Norway's national job board (keyless): free-text search "
+                                       "with the totalAds/totalPositions echo. Rides the site's own RSC lane (an "
+                                       "embedded site surface, not a documented JSON API — the terms page names the "
+                                       "formal API form); the terms grant use, forwarding and analysis, free of "
+                                       "charge. THE FROM LAW: paging rides --from (0-based ad index) — the wire "
+                                       "ignores page/offset/side (measured live 2026-12-16); the page size is a "
+                                       "server-fixed 25. The ads' contact data stays out (the personal-data condition)")
+    f_nonav.add_argument("--q", default=None, help="Free-text search (upstream query param: q)")
+    f_nonav.add_argument("--from", dest="from_", type=int, default=0,
+                         help="0-based ad index to start at (upstream param: from; page size fixed 25 — page/offset are ignored upstream)")
+
     f_noshort = v.add_parser("no_ssr_short_positions", parents=[g()],
                              help="Norwegian short sale register (OpenAPI v2; holders 10,521 positions x 127 names or aggregate 3,463 rows)",
                              description="ssr.finanstilsynet.no: THE SPEC-PATH LAW (the OpenAPI "
@@ -2281,6 +2315,37 @@ def register(v, g):
     # —— 0.3.77 E20 MFN.se disclosure wire (dictionary slot: ru_cbr_credit < se_mfn_* < sg_datagovsg —
     # the canonical paths negotiate to the JSON Feed under the SDK's Accept; author isins/leis/tickers
     # ride per entry; no machine-feed URL is ever touched — the robots ban is on URL suffixes) ——
+    f_sead = v.add_parser("se_jobtech_ad", parents=[g()],
+                          help="One Swedish job ad's card — structured requirements, apply deep link (SE; keyless)",
+                          description="One ad of Sweden's national job-ad search (Arbetsförmedlingen via JobTech, "
+                                      "keyless; the data is CC0 by the API's own spec): the card carries the lean row "
+                                      "plus the structured description (needs / requirements / conditions / company "
+                                      "information), the apply deep link and the removal state. id comes from a "
+                                      "se_jobtech_jobsearch row; an unknown id answers not-found. Named contact "
+                                      "persons never return (the PII red line)")
+    f_sead.add_argument("--id", required=True, help="Ad id (a search row's numeric id, e.g. 31854131)")
+
+    f_sejs = v.add_parser("se_jobtech_jobsearch", parents=[g()],
+                          help="Sweden's national job-ad search (JobTech) — employer filter, CC0 data (keyless)",
+                          description="Sweden's national job-ad search (Arbetsförmedlingen via JobTech, keyless): "
+                                      "free-text search plus the official --employer filter (find a company's "
+                                      "vacancies), the occupation concept id, municipality/region and the "
+                                      "published-date window. The OpenAPI spec rides the API host itself and "
+                                      "declares the data CC0 and the parameter bounds (limit <= 100, offset <= "
+                                      "2000 — both walled locally). The apply deep link is the only contact "
+                                      "surface; named contact persons never return (the PII red line). --full "
+                                      "adds the structured requirements")
+    f_sejs.add_argument("--q", default=None, help="Free-text search (upstream param: q)")
+    f_sejs.add_argument("--employer", default=None, help="Employer name filter (upstream param: employer — the official 'find a company's vacancies' surface)")
+    f_sejs.add_argument("--occupation-name", dest="occupation_name", default=None, help="Occupation concept id (upstream param: occupation-name, e.g. fg7B_yov_smw)")
+    f_sejs.add_argument("--municipality", default=None, help="Municipality filter (upstream param: municipality)")
+    f_sejs.add_argument("--region", default=None, help="Region filter (upstream param: region)")
+    f_sejs.add_argument("--published-after", dest="published_after", default=None, help="Published on or after YYYY-MM-DD (upstream param: published-after)")
+    f_sejs.add_argument("--published-before", dest="published_before", default=None, help="Published on or before YYYY-MM-DD (upstream param: published-before)")
+    f_sejs.add_argument("--limit", type=int, default=20, help="Rows per call (default 20, cap 100 = the spec's own maximum)")
+    f_sejs.add_argument("--offset", type=int, default=0, help="Offset (default 0, cap 2000 = the spec's own maximum)")
+    f_sejs.add_argument("--full", action="store_true", help="Add the structured description (needs/requirements/conditions/company_information)")
+
     f_mfna = v.add_parser("se_mfn_article", parents=[g()],
                           help="MFN disclosure full card — single-item JSON feed (UTC date + issuer isins/leis/tickers + body)",
                           description="One disclosure's full card: content.publish_date (UTC, "
@@ -2362,6 +2427,19 @@ def register(v, g):
     # —— 0.3.82 E25 SGX exchange-data family (dictionary slot: sg_sgx_* between sg_datagovsg_* and
     # ted_notices_search — 'datagovsg'<'sgx'<'ted'; ONE provider sg-sgx on api.sgx.com, six faces;
     # SG deepening, zero new jurisdictions) ——
+    f_sgmy = v.add_parser("sg_mycareersfuture_jobs", parents=[g()],
+                          help="Singapore's official job board — search, salary band, employer UEN (keyless)",
+                          description="MyCareersFuture, Singapore's official job board (keyless; ~84k postings): "
+                                      "free-text search; every row carries the posted company's UEN (the Acra "
+                                      "registration number — the join key onto the SG register), the SSOC "
+                                      "occupation code and the salary band. The answer echoes total alongside "
+                                      "countWithoutFilters; paging is 0-BASED page x limit (the disjunction is "
+                                      "measured live). --full adds the JD text and the requirement blocks")
+    f_sgmy.add_argument("--search", default=None, help="Free-text search (upstream param: search)")
+    f_sgmy.add_argument("--page", type=int, default=0, help="Page number, 0-BASED (upstream param: page)")
+    f_sgmy.add_argument("--limit", type=int, default=10, help="Rows per call (default 10, cap 100 politeness)")
+    f_sgmy.add_argument("--full", action="store_true", help="Add the JD text and the requirement blocks (working hours, shift pattern, schemes)")
+
     f_sgxci = v.add_parser("sg_sgx_circulars", parents=[g()],
                            help="SGX circular document index (circulars/v1.0; pagesize cap 250; keyless)",
                            description="The circular document index: 25,363 documents (subject/"
@@ -3284,6 +3362,8 @@ FLAT = {
                                          "stock_code": a.stock_code},
     "ie_cbi_short_positions": lambda a: {"scope": a.scope, "offset": a.offset, "limit": a.limit,
                                          "holder": a.holder, "isin": a.isin},
+    "ie_jobsireland_job": lambda a: {"id": a.id},
+    "ie_jobsireland_jobs": lambda a: {"page": a.page},
     "in_sebi_default_brokers": lambda a: {},
     "in_sebi_intermediaries": lambda a: {"category": a.category, "search": a.search,
                                          "regno": a.regno},
@@ -3348,6 +3428,7 @@ FLAT = {
     "no_brreg_enheter": lambda a: {"navn": a.navn, "organisasjonsnummer": a.organisasjonsnummer,
                           "page": a.page, "size": a.size},
     "no_brreg_roller": lambda a: {"organisasjonsnummer": a.organisasjonsnummer},
+    "no_nav_arbeidsplassen_jobs": lambda a: {"q": a.q, "from_": a.from_},
     "no_ssr_short_positions": lambda a: {"form": a.form, "offset": a.offset, "limit": a.limit,
                                          "holder": a.holder, "isin": a.isin},
     # 0.3.49 US city-license trio (dictionary slot: nyc_dcwp between no_brreg_roller and nzco — 'o'<'y'<'z')
@@ -3378,6 +3459,8 @@ FLAT = {
     # SE joins the jurisdiction set — three faces in dictionary order: article < issuer_feed < wire)
     "se_fi_short_positions": lambda a: {"offset": a.offset, "limit": a.limit, "issuer": a.issuer,
                                         "lei": a.lei},
+    "se_jobtech_ad": lambda a: {"id": a.id},
+    "se_jobtech_jobsearch": lambda a: {"q": a.q, "employer": a.employer, "occupation_name": a.occupation_name, "municipality": a.municipality, "region": a.region, "published_after": a.published_after, "published_before": a.published_before, "limit": a.limit, "offset": a.offset, "full": a.full},
     "se_mfn_article": lambda a: {"path": a.path},
     "se_mfn_issuer_feed": lambda a: {"slug": a.slug, "offset": a.offset},
     "se_mfn_wire": lambda a: {"market": a.market},
@@ -3388,6 +3471,7 @@ FLAT = {
     # 0.3.82 E25 SGX six (dictionary slot: sg_datagovsg_datasets < sg_sgx_circulars < sg_sgx_companies
     # < sg_sgx_corporate_actions < sg_sgx_financial_reports < sg_sgx_market_metadata < sg_sgx_securities
     # < ted_notices_search — 'cir'<'com'<'cor'<'fin'<'mar'<'sec')
+    "sg_mycareersfuture_jobs": lambda a: {"search": a.search, "page": a.page, "limit": a.limit, "full": a.full},
     "sg_sgx_circulars": lambda a: {"page": a.page, "company": a.company, "limit": a.limit},
     "sg_sgx_companies": lambda a: {"company": a.company, "offset": a.offset, "limit": a.limit},
     "sg_sgx_corporate_actions": lambda a: {"page": a.page, "company": a.company,
@@ -3609,6 +3693,8 @@ COUNTRY = {
     "hk_hkexnews_search": "HK",
     "hk_sfc_short_positions": "HK",
     "ie_cbi_short_positions": "IE",
+    "ie_jobsireland_job": "IE",
+    "ie_jobsireland_jobs": "IE",
     "in_sebi_default_brokers": "IN",
     "in_sebi_intermediaries": "IN",
     "it_borsa_quote": "IT",
@@ -3656,6 +3742,7 @@ COUNTRY = {
     "nl_afm_substantial_holdings": "NL",
     "no_brreg_enheter": "NO",
     "no_brreg_roller": "NO",
+    "no_nav_arbeidsplassen_jobs": "NO",
     "no_ssr_short_positions": "NO",
     "nyc_dcwp_licenses": "US",
     "nz_nzx_announcements": "NZ",
@@ -3671,12 +3758,15 @@ COUNTRY = {
     # the source is Modular Finance's Swedish platform — SE joins the jurisdiction set 36→37,
     # the wire face covers SE/DK/FI/NO issuers but stamps the SOURCE's jurisdiction)
     "se_fi_short_positions": "SE",
+    "se_jobtech_ad": "SE",
+    "se_jobtech_jobsearch": "SE",
     "se_mfn_article": "SE",
     "se_mfn_issuer_feed": "SE",
     "se_mfn_wire": "SE",
     "sg_datagovsg_dataset_download": "SG",
     "sg_datagovsg_datasets": "SG",
     # 0.3.82 E25 SGX exchange-data family (SG deepening — zero new jurisdictions)
+    "sg_mycareersfuture_jobs": "SG",
     "sg_sgx_circulars": "SG",
     "sg_sgx_companies": "SG",
     "sg_sgx_corporate_actions": "SG",

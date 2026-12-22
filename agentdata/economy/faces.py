@@ -19,7 +19,785 @@ class EconomyFaces:
         if self.name != "economy":
             raise SdkError("usage_error", detail=f"{tool} is an economy-domain capability (unavailable on the {self.name} domain)")
 
+    # —— 0.3.112 E46: Job Bank monthly bulk (the labour-market face; the no-employer-column law) ——
+
+    def ca_jobbank_postings_bulk(self, month=None, *, language="en", limit=20, offset=0,
+                                 execution=None, no_cache=None):
+        """economy ca_jobbank_postings_bulk: one month of Canada's national Job Bank as the
+        open-data bulk file (65 columns, verbatim) — the labour-market face: occupation x region
+        x wage for everything advertised nationally. THE NO-EMPLOYER-COLUMN LAW: the file
+        anonymizes the employer (a snapshot id stands in), so this face cannot search by company;
+        the whole 62 MB file is fetched once and cached for 24 h under its month/language key."""
+        self._economy_only("ca_jobbank_postings_bulk")
+        r = economy.ca_jobbank.postings_raw(
+            month, language=language, limit=limit, offset=offset, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        scope = f" ({res['month']}" if res.get("month") else " (newest month"
+        reason = (f"Job Bank monthly archive{scope}, {res['language']}): {res['rows_total']:,} postings advertised nationally — "
+                  f"offset {res['offset']} returned {len(rows)}; the file anonymizes the employer (a snapshot id stands in), "
+                  f"so this is the labour-market face (occupation x region x wage), not a company face"
+                  + (f" — e.g. {rows[0].get('job_title') or '—'} in {rows[0].get('province') or '—'}"
+                     f" ({rows[0].get('noc21_name') or '—'})" if rows else ""))
+        ev = [{"quote": f"{x.get('job_title') or '—'} — {x.get('province') or '—'} · {x.get('noc21_name') or '—'}"
+                        + (f" · {x.get('salary_minimum')}–{x.get('salary_maximum')} {x.get('salary_per') or ''}"
+                           if x.get("salary_minimum") else ""), "url": "https://open.canada.ca/data/dataset/ea639e28-c0fc-48bf-b5dd-b8899bd43072"}
+              for x in rows[:3]]
+        return self._flat_env(tool="ca_jobbank_postings_bulk",
+                              input={"month": month, "language": language, "limit": limit, "offset": offset},
+                              reason=reason, result=res, evidence=ev, provider_id="ca_jobbank",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    # —— 0.3.114 E48: PxWebApi v2 pair — Statbank Norway (no_ssb_*) and the SCB Statistical
+    # Database (se_scb_*); the mechanics and the laws live in economy/_pxwebapi.py ——
+
+    def _px_nc(self, no_cache):
+        return self._c.no_cache if no_cache is None else bool(no_cache)
+
+    @staticmethod
+    def _px_show(v, width=44):
+        """a value for a sentence: a number bare, a string quoted"""
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return str(v)
+        return repr(str(v)[:width])
+
+    def _px_tables(self, tool, mod, office, *, query, past_days, include_discontinued, page_number,
+                   page_size, lang, no_cache):
+        r = mod.tables_raw(query=query, past_days=past_days, include_discontinued=include_discontinued,
+                           page_number=page_number, page_size=page_size, lang=lang,
+                           cache=self._c._cache, no_cache=self._px_nc(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows, pg = res["rows"], res["page"]
+        base = mod.provider["baseUrl"].rstrip("/")
+        scope = (f"the search '{query}'" if query else "the whole catalogue")
+        if past_days:
+            scope += f", updated within the last {past_days} days"
+        if include_discontinued:
+            scope += ", discontinued tables included"
+        top = rows[0] if rows else None
+        disc = sum(1 for x in rows if x.get("discontinued"))
+        reason = (f"{office} table catalogue, language {lang} — {scope}: {pg['total_elements']} tables "
+                  f"match, page {pg['page_number']} of {pg['total_pages']} returned {len(rows)}"
+                  + (f"; e.g. {top['id']} — {str(top['label'])[:110]} ({top['first_period']}–"
+                     f"{top['last_period']}, {str(top['time_unit']).lower()})" if top
+                     else " — nothing on this page (the catalogue is listed per language: the English "
+                          "list is a subset, so --lang may find more)")
+                  + (f"; {disc} of them discontinued" if disc else ""))
+        ev = [{"quote": f"{x['id']} = {str(x['label'])[:120]} ({x['first_period']}–{x['last_period']})",
+               "url": f"{base}/tables/{x['id']}/metadata?lang={lang}"}
+              for x in rows[:5]]
+        return self._flat_env(tool=tool,
+                              input={"query": query, "past_days": past_days,
+                                     "include_discontinued": bool(include_discontinued),
+                                     "page_number": page_number, "page_size": page_size, "lang": lang},
+                              reason=reason, result=res, evidence=ev, provider_id=mod.provider["id"],
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def _px_metadata(self, tool, mod, office, *, id, find, values_limit, lang, no_cache):
+        r = mod.tables_metadata_raw(id, find=find, values_limit=values_limit, lang=lang,
+                                    cache=self._c._cache, no_cache=self._px_nc(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        dims = res["dimensions"]
+        base = mod.provider["baseUrl"].rstrip("/")
+        must = [d["code"] for d in dims if d["elimination"] is False]
+        free = [d["code"] for d in dims if d["elimination"] is not False]
+        lists = [(d["code"], c["id"]) for d in dims for c in d.get("codelists") or []]
+        reason = (f"{office} table {res['id']} — {str(res['label'])[:120]}: {len(dims)} variables, "
+                  f"{res['cell_count']:,} cells in the whole table, updated {str(res['updated'])[:10]}"
+                  + (f"; codes matching '{find}': " + ", ".join(f"{d['code']} {d['matches']}" for d in dims)
+                     if find else "")
+                  + f"; must be selected: {', '.join(must)}"
+                  + (f"; may be left out (aggregated away upstream): {', '.join(free)}" if free else "")
+                  + "; codes: " + ", ".join(f"{d['code']} {d['value_count']}" for d in dims[:8])
+                  + (f"; codelists offer other groupings: " + ", ".join(f"{v}={c}" for v, c in lists[:6])
+                     + (" …" if len(lists) > 6 else "") if lists else ""))
+        ev = [{"quote": f"{d['code']} ({str(d['label'])}, {d['value_count']} codes): "
+                        + "; ".join(f"{v['code']} = {str(v['label'])[:40]}" for v in d["values"][:3]),
+               "url": f"{base}/tables/{res['id']}/metadata?lang={lang}"} for d in dims[:5]]
+        return self._flat_env(tool=tool,
+                              input={"id": res["id"], "find": find, "values_limit": values_limit, "lang": lang},
+                              reason=reason, result=res, evidence=ev, provider_id=mod.provider["id"],
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def _px_data(self, tool, mod, office, *, id, value_codes, codelists, heading, stub, codes, limit,
+                 offset, lang, no_cache):
+        r = mod.tables_data_raw(id, value_codes=value_codes, codelists=codelists, heading=heading,
+                                stub=stub, codes=codes, limit=limit, offset=offset, lang=lang,
+                                cache=self._c._cache, no_cache=self._px_nc(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows, shp = res["rows"], res["shape"]
+        base = mod.provider["baseUrl"].rstrip("/")
+        shape = " x ".join(f"{v}[{shp['size'][i]}]" for i, v in enumerate(shp["id"]))
+        top = rows[0] if rows else None
+        eg = ("; e.g. " + ", ".join(f"{k}={self._px_show(v)}" for k, v in top.items() if k != "status")
+              + (f" (status {top['status']})" if top.get("status") else "")) if top else ""
+        reason = (f"{office} table {res['id']} — {str(res['label'])[:110]}: an extract of "
+                  f"{res['count']:,} observations ({shape}), offset {res['offset']} returned "
+                  f"{res['rows_returned']}{eg}"
+                  + (f"; withheld or not-applicable figures carry their marker instead of a number: "
+                     + ", ".join(f"{v['value']} x {v['count']}" for v in [dict(value=k, count=n)
+                                                                         for k, n in res["status_markers"].items()])
+                     if res.get("status_markers") else "")
+                  + ("" if res["rows_returned"] < res["count"] - res["offset"] else "")
+                  + (f"; {res['count'] - res['offset'] - res['rows_returned']:,} more rows in this extract "
+                     f"(walk --offset)" if res["offset"] + res["rows_returned"] < res["count"] else ""))
+        ev = [{"quote": " · ".join(f"{k}={v}" for k, v in x.items() if k != "status")
+                     + (f" · {x['status']}" if x.get("status") else ""),
+               "url": f"{base}/tables/{res['id']}/metadata?lang={lang}"} for x in rows[:3]]
+        return self._flat_env(tool=tool,
+                              input={"id": res["id"], "value_codes": value_codes, "codelists": codelists,
+                                     "heading": heading, "stub": stub, "codes": bool(codes),
+                                     "limit": limit, "offset": offset, "lang": lang},
+                              reason=reason, result=res, evidence=ev, provider_id=mod.provider["id"],
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def _px_code_lists(self, tool, mod, office, *, id, lang, no_cache):
+        r = mod.code_lists_raw(id, lang=lang, cache=self._c._cache, no_cache=self._px_nc(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        base = mod.provider["baseUrl"].rstrip("/")
+        vals = res["values"]
+        reason = (f"{office} codelist {res['id']} — {res['label']} ({res['type']}, {res['count']} values)"
+                  + (f"; e.g. {vals[0]['code']} = {vals[0]['label']}"
+                     + (f" gathers {len(vals[0]['value_map'])} codes" if len(vals[0].get("value_map") or []) > 1 else "")
+                     if vals else "")
+                  + (f"; national-letter ids are percent-encoded on the path" if any(ord(ch) > 127 for ch in str(res["id"])) else ""))
+        ev = [{"quote": f"{v['code']} = {v['label']}" + (f" ({len(v['value_map'])} codes)" if len(v.get("value_map") or []) > 1 else ""),
+               "url": f"{base}/codeLists/{res['id']}?lang={lang}"} for v in vals[:5]]
+        return self._flat_env(tool=tool, input={"id": res["id"], "lang": lang}, reason=reason, result=res,
+                              evidence=ev, provider_id=mod.provider["id"], metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": r["params"]})
+
+    def no_ssb_code_lists(self, *, id=None, lang="en", execution=None, no_cache=None):
+        """economy no_ssb_code_lists: one codelist of Statbank Norway (PxWebApi v2
+        /codeLists/{id}) — an aggregation (counties over municipalities, five-year age groups)
+        or a value set; use its id with --codelist VAR=LIST_ID on no_ssb_tables_data."""
+        self._economy_only("no_ssb_code_lists")
+        return self._px_code_lists("no_ssb_code_lists", economy.no_ssb, "SSB (Statistics Norway)",
+                                   id=id, lang=lang, no_cache=no_cache)
+
+    def no_ssb_tables(self, *, query=None, past_days=None, include_discontinued=False, page_number=1,
+                      page_size=20, lang="en", execution=None, no_cache=None):
+        """economy no_ssb_tables: the Statbank Norway catalogue (PxWebApi v2 /tables) — the
+        upstream's own search, a recency window and paging. THE ENGLISH-SUBSET LAW: the catalogue
+        is listed per language, so a search that finds nothing in English may hit in Norwegian."""
+        self._economy_only("no_ssb_tables")
+        return self._px_tables("no_ssb_tables", economy.no_ssb, "SSB (Statistics Norway)", query=query,
+                               past_days=past_days, include_discontinued=include_discontinued,
+                               page_number=page_number, page_size=page_size, lang=lang, no_cache=no_cache)
+
+    def no_ssb_tables_data(self, *, id=None, value_codes=None, codelists=None, heading=None, stub=None,
+                           codes=False, limit=500, offset=0, lang="en", execution=None, no_cache=None):
+        """economy no_ssb_tables_data: one extract of a Statbank Norway table (PxWebApi v2
+        /tables/{id}/data), as labelled rows — every dimension a column, the figure as the
+        upstream sends it, a marker where a figure is withheld. THE MANDATORY-VARIABLE LAW, THE
+        EXPRESSION LAW and THE CELL-CEILING LAW are stated in economy/_pxwebapi.py."""
+        self._economy_only("no_ssb_tables_data")
+        return self._px_data("no_ssb_tables_data", economy.no_ssb, "SSB (Statistics Norway)", id=id,
+                             value_codes=value_codes, codelists=codelists, heading=heading, stub=stub,
+                             codes=codes, limit=limit, offset=offset, lang=lang, no_cache=no_cache)
+
+    def no_ssb_tables_metadata(self, *, id=None, find=None, values_limit=100, lang="en", execution=None,
+                               no_cache=None):
+        """economy no_ssb_tables_metadata: one Statbank Norway table's variables and value codes
+        (PxWebApi v2 /tables/{id}/metadata) — which variables must be selected, which may be left
+        out, and the codelists that offer other groupings. --find locates codes by text."""
+        self._economy_only("no_ssb_tables_metadata")
+        return self._px_metadata("no_ssb_tables_metadata", economy.no_ssb, "SSB (Statistics Norway)",
+                                 id=id, find=find, values_limit=values_limit, lang=lang, no_cache=no_cache)
+
+    def se_scb_code_lists(self, *, id=None, lang="en", execution=None, no_cache=None):
+        """economy se_scb_code_lists: one codelist of the SCB Statistical Database (PxWebApi v2
+        /codeLists/{id}) — an aggregation or a value set; use its id with --codelist
+        VAR=LIST_ID on se_scb_tables_data."""
+        self._economy_only("se_scb_code_lists")
+        return self._px_code_lists("se_scb_code_lists", economy.se_scb, "SCB (Statistics Sweden)",
+                                   id=id, lang=lang, no_cache=no_cache)
+
+    def se_scb_tables(self, *, query=None, past_days=None, include_discontinued=False, page_number=1,
+                      page_size=20, lang="en", execution=None, no_cache=None):
+        """economy se_scb_tables: the SCB Statistical Database catalogue (PxWebApi v2 /tables) —
+        the upstream's own search, a recency window and paging. THE ENGLISH-SUBSET LAW: 2,846
+        tables were listed in English against 4,320 in Swedish on 2026-12-17 — a search that finds
+        nothing in English may hit in Swedish."""
+        self._economy_only("se_scb_tables")
+        return self._px_tables("se_scb_tables", economy.se_scb, "SCB (Statistics Sweden)", query=query,
+                               past_days=past_days, include_discontinued=include_discontinued,
+                               page_number=page_number, page_size=page_size, lang=lang, no_cache=no_cache)
+
+    def se_scb_tables_data(self, *, id=None, value_codes=None, codelists=None, heading=None, stub=None,
+                           codes=False, limit=500, offset=0, lang="en", execution=None, no_cache=None):
+        """economy se_scb_tables_data: one extract of an SCB table (PxWebApi v2 /tables/{id}/data),
+        as labelled rows — every dimension a column, the figure as the upstream sends it. THE
+        MANDATORY-VARIABLE LAW, THE EXPRESSION LAW and THE CELL-CEILING LAW are stated in
+        economy/_pxwebapi.py."""
+        self._economy_only("se_scb_tables_data")
+        return self._px_data("se_scb_tables_data", economy.se_scb, "SCB (Statistics Sweden)", id=id,
+                             value_codes=value_codes, codelists=codelists, heading=heading, stub=stub,
+                             codes=codes, limit=limit, offset=offset, lang=lang, no_cache=no_cache)
+
+    def se_scb_tables_metadata(self, *, id=None, find=None, values_limit=100, lang="en", execution=None,
+                               no_cache=None):
+        """economy se_scb_tables_metadata: one SCB table's variables and value codes (PxWebApi v2
+        /tables/{id}/metadata) — which variables must be selected, which may be left out, and the
+        codelists that offer other groupings. --find locates codes by text."""
+        self._economy_only("se_scb_tables_metadata")
+        return self._px_metadata("se_scb_tables_metadata", economy.se_scb, "SCB (Statistics Sweden)",
+                                 id=id, find=find, values_limit=values_limit, lang=lang, no_cache=no_cache)
+
     # ---------- World Bank WDI (global, keyless) ----------
+
+    # —— 0.3.115 E49: the Danish and Irish statistical offices — Danmarks Statistik's StatBank
+    # API v1 (dk_dst_*) and the CSO PxStat JSON-RPC + PxAPIv1 lane (ie_cso_*); each provider is
+    # self-contained (the laws live in the two modules) ——
+
+    def dk_dst_subjects(self, *, lang="en", subject=None, recursive=False, include_tables=False,
+                        omit_inactive=False, execution=None, no_cache=None):
+        """economy dk_dst_subjects: the Danmarks Statistik subject tree (StatBank API v1 POST
+        /subjects) — top level, a subtree (--subject, repeatable), or the whole wood
+        (--recursive). Without --subject the answer is the ten top subjects with their children
+        NOT expanded (the upstream's own shape)."""
+        self._economy_only("dk_dst_subjects")
+        r = economy.dk_dst.subjects_raw(
+            lang=lang, subject=subject, recursive=recursive, include_tables=include_tables,
+            omit_inactive=omit_inactive, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        scope = (f"the whole tree, recursive" if res["recursive"] else
+                 f"subject {', '.join(res['subject_ids'])}" if res["subject_ids"] else
+                 f"the {res['top_count']} top subjects (children not expanded)")
+        reason = (f"Danmarks Statistik subject tree, language {res['lang']} — {scope}: "
+                  f"{len(rows)} subject nodes"
+                  + (f", tables embedded on request" if res["include_tables"] else "")
+                  + ("; e.g. " + ", ".join(f"{x['id']} {str(x['description'])[:40]}"
+                     for x in rows[:4]) if rows else ""))
+        ev = [{"quote": f"{x['id']} {x['description']}",
+               "url": "https://api.statbank.dk/v1/subjects"} for x in rows[:3]]
+        return self._flat_env(tool="dk_dst_subjects",
+                              input={"lang": res["lang"], "subject": res["subject_ids"],
+                                     "recursive": res["recursive"], "include_tables": res["include_tables"],
+                                     "omit_inactive": res["omit_inactive"]},
+                              reason=reason, result=res, evidence=ev, provider_id="dk_dst",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def dk_dst_tables(self, *, lang="en", subject=None, past_days=None, include_inactive=False,
+                      execution=None, no_cache=None):
+        """economy dk_dst_tables: the Danmarks Statistik table catalogue (StatBank API v1 POST
+        /tables) — a --subject filter, a --past-days recency window, --include-inactive. The
+        catalogue's period bounds are spelled per --lang (en 2008Q1, da 2008K1); the data face
+        takes the metadata codes, never these display forms."""
+        self._economy_only("dk_dst_tables")
+        r = economy.dk_dst.tables_raw(
+            lang=lang, subject=subject, past_days=past_days, include_inactive=include_inactive,
+            cache=self._c._cache, no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        scope = (f"subject {', '.join(res['subject_ids'])}" if res["subject_ids"] else "the whole catalogue")
+        if res["past_days"]:
+            scope += f", updated within the last {res['past_days']} days"
+        if res["include_inactive"]:
+            scope += ", inactive tables included"
+        top = rows[0] if rows else None
+        reason = (f"Danmarks Statistik table catalogue, language {res['lang']} — {scope}: "
+                  f"{res['count']} tables"
+                  + (f"; e.g. {top['id']} — {str(top['text'])[:110]} ({top['first_period']}–"
+                     f"{top['last_period']}, {str(top['unit'])})" if top else "")
+                  + "; a table id rides the tableinfo / data faces — there is no per-table GET "
+                    "(the {id} segment on /tables is ignored and the whole list comes back)")
+        ev = [{"quote": f"{x['id']} = {str(x['text'])[:120]} ({x['first_period']}–{x['last_period']}, "
+                        f"{x['unit']})", "url": "https://api.statbank.dk/v1/tables"} for x in rows[:5]]
+        return self._flat_env(tool="dk_dst_tables",
+                              input={"lang": res["lang"], "subject": res["subject_ids"],
+                                     "past_days": res["past_days"],
+                                     "include_inactive": res["include_inactive"]},
+                              reason=reason, result=res, evidence=ev, provider_id="dk_dst",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def dk_dst_tableinfo(self, table=None, *, lang="en", values_limit=100, execution=None,
+                         no_cache=None):
+        """economy dk_dst_tableinfo: one Danmarks Statistik table's variables, elimination flags
+        and value codes (StatBank API v1 POST /tableinfo; GET--with-params answers 400 — the
+        tableinfo endpoint is POST-only). Which variables may be left out (aggregated away
+        upstream), which must be selected (time), and the suppressedDataValue literal a withheld
+        figure arrives as. --table is positional."""
+        self._economy_only("dk_dst_tableinfo")
+        r = economy.dk_dst.tableinfo_raw(
+            table, lang=lang, values_limit=values_limit, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        tab = res["table"]
+        dims = tab["dimensions"]
+        must = [d["code"] for d in dims if d["elimination"] is False]
+        free = [d["code"] for d in dims if d["elimination"] is not False]
+        reason = (f"Danmarks Statistik table {tab['id']} — {str(tab['text'])[:120]}: "
+                  f"{len(dims)} variables, updated {str(tab['updated'])[:10]}"
+                  + f"; must be selected: {', '.join(must)}"
+                  + (f"; may be left out (aggregated away upstream): {', '.join(free)}" if free else "")
+                  + (f"; a withheld figure arrives as the literal {tab['suppressed_value']!r} "
+                     f"(THE SUPPRESSED-AS-LITERAL LAW — indistinguishable from a true "
+                     f"{tab['suppressed_value']!r} at the data face)" if tab.get("suppressed_value") else "")
+                  + "; codes: " + ", ".join(f"{d['code']} {d['value_count']}" for d in dims))
+        ev = [{"quote": f"{d['code']} ({str(d['text'])}, {d['value_count']} codes): "
+                        + "; ".join(f"{v['code']} = {str(v['label'])[:40]}" for v in d["values"][:3]),
+               "url": "https://api.statbank.dk/v1/tableinfo"} for d in dims[:5]]
+        return self._flat_env(tool="dk_dst_tableinfo",
+                              input={"table": tab["id"], "lang": res["lang"],
+                                     "values_limit": res["values_limit"]},
+                              reason=reason, result=res, evidence=ev, provider_id="dk_dst",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def dk_dst_data(self, table=None, *, value_codes=None, format="jsonstat", lang="en",
+                    limit=500, offset=0, execution=None, no_cache=None):
+        """economy dk_dst_data: one Danmarks Statistik extract as labelled rows (StatBank API v1
+        POST /data; the flat values form — THE FLAT-VALUES LAW: the PxWebApi nested selection is
+        silently ignored here). --value-codes VAR=v1,v2 repeatable; expressions *, (1), (-n+3),
+        '>=A<=B', '*K1', sum(a;b) ride verbatim. THE CELL-CEILING LAW: 1,000,000 cells for
+        non-streaming formats — format=bulk is the streaming escape. --format jsonstat|csv|bulk
+        (plain 'json' is NOT a StatBank format); --limit/--offset are a LOCAL slice; count is
+        the whole."""
+        self._economy_only("dk_dst_data")
+        r = economy.dk_dst.data_raw(
+            table, value_codes=value_codes, fmt=format, lang=lang, limit=limit, offset=offset,
+            cache=self._c._cache, no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        top = rows[0] if rows else None
+        reason = (f"Danmarks Statistik extract from {res['table']} "
+                  + (f"— {str(res['label'])[:100]}: " if res.get("label") else ": ")
+                  + f"{res['count']:,} observations over {len(res['columns'])} columns "
+                    f"({', '.join(res['columns'][:6])}"
+                  + ("…)" if len(res['columns']) > 6 else ")")
+                  + f", offset {res['offset']} returned {res['rows_returned']}"
+                  + ("; e.g. " + ", ".join(f"{k}={self._px_show(v)}" for k, v in top.items()) if top else "")
+                  + (f"; {res['count'] - res['offset'] - res['rows_returned']:,} more rows in this "
+                     f"extract (walk --offset)" if res["offset"] + res["rows_returned"] < res["count"] else ""))
+        ev = [{"quote": " · ".join(f"{k}={v}" for k, v in x.items()),
+               "url": "https://api.statbank.dk/v1/data"} for x in rows[:3]]
+        return self._flat_env(tool="dk_dst_data",
+                              input={"table": res["table"], "value_codes": value_codes,
+                                     "format": res["format"], "lang": r["params"]["lang"],
+                                     "limit": res["limit"], "offset": res["offset"]},
+                              reason=reason, result=res, evidence=ev, provider_id="dk_dst",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def ie_cso_subjects(self, *, theme=None, execution=None, no_cache=None):
+        """economy ie_cso_subjects: the CSO PxStat subject list (JSON-RPC
+        Subject_API.Read) — 107 subjects with their theme and product count. THE
+        NAVIGATION-FILTER-IGNORED LAW: the upstream ignores its ThmCode parameter (byte-identical
+        answers measured), so the face sends no filter; --theme is a LOCAL keyword scan over the
+        theme names of the fetched list."""
+        self._economy_only("ie_cso_subjects")
+        r = economy.ie_cso.subjects_raw(
+            cache=self._c._cache, no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        flt = str(theme).strip() if theme else None
+        if flt:
+            needle = flt.lower()
+            rows = [x for x in rows if needle in str(x.get("theme") or "").lower()
+                    or needle in str(x.get("subject") or "").lower()]
+            res["rows"], res["theme_filter"], res["count_unfiltered"] = rows, flt, res["count"]
+            res["count"] = len(rows)
+        themes = sorted({str(x.get("theme")) for x in rows if x.get("theme")})
+        reason = (f"CSO PxStat subjects: {res['count']}"
+                  + (f" of {res['count_unfiltered']} (local theme scan '{flt}')" if flt else "")
+                  + f" across {len(themes)} themes — the navigation-filter-ignored law: the "
+                  f"upstream's own ThmCode parameter is not applied (byte-identical answers "
+                  f"measured), so the list arrives whole and the theme rides per row"
+                  + ("; e.g. " + ", ".join(f"{x['code']} {str(x['subject'])[:36]} ({x['theme']})"
+                     for x in rows[:3]) if rows else ""))
+        ev = [{"quote": f"{x['code']} {x['subject']} — {x['theme']} ({x['product_count']} products)",
+               "url": "https://ws.cso.ie/public/api.jsonrpc"} for x in rows[:3]]
+        return self._flat_env(tool="ie_cso_subjects", input={"theme": flt},
+                              reason=reason, result=res, evidence=ev, provider_id="ie_cso",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def ie_cso_collections(self, since=None, *, execution=None, no_cache=None):
+        """economy ie_cso_collections: every CSO cube UPDATED since a date (RESTful ReadCollection
+        {datefrom}/{lang}) — the release-tracking lane. --since YYYY-MM-DD required (a malformed
+        date answers HTTP 500 upstream; the SDK walls it locally). Rows are the slim projection:
+        matrix, label, updated, roles — the upstream item carries the full dimension dump the
+        face drops."""
+        self._economy_only("ie_cso_collections")
+        r = economy.ie_cso.collections_raw(
+            since, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        reason = (f"CSO PxStat cubes updated since {res['since']}: {res['count']} — the "
+                  f"release-tracking lane (the undated collection is the 13,329-cube / 24.8 MB "
+                  f"monolith; a date keeps it sized)"
+                  + ("; e.g. " + ", ".join(f"{x['matrix']} {str(x['label'])[:44]} ({str(x['updated'])[:10]})"
+                     for x in rows[:3]) if rows else " — nothing changed in this window"))
+        ev = [{"quote": f"{x['matrix']} {str(x['label'])[:110]} — updated {str(x['updated'])[:10]}",
+               "url": f"https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadCollection/{res['since']}/en"}
+              for x in rows[:3]]
+        return self._flat_env(tool="ie_cso_collections", input={"since": res["since"]},
+                              reason=reason, result=res, evidence=ev, provider_id="ie_cso",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def ie_cso_tables(self, subject=None, product=None, *, execution=None, no_cache=None):
+        """economy ie_cso_tables: the live CSO tables of one product (PxAPIv1 GET
+        /en/{subject}/{product}) — the documented lane that emulates Statistics Sweden's
+        navigation: subjects -> products -> tables."""
+        self._economy_only("ie_cso_tables")
+        r = economy.ie_cso.tables_raw(
+            subject, product, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        reason = (f"CSO PxStat tables for subject {res['subject']} / product {res['product']}: "
+                  f"{res['count']} live tables"
+                  + ("; e.g. " + ", ".join(f"{x['id']} {str(x['text'])[:56]}" for x in rows[:3]) if rows else
+                     " — an unknown subject/product answers 404 'NotFound' (8 bytes); find ids on "
+                     "ie_cso_subjects"))
+        ev = [{"quote": f"{x['id']} = {str(x['text'])[:120]}",
+               "url": f"https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.PxAPIv1/en/{res['subject']}/{res['product']}"}
+              for x in rows[:3]]
+        return self._flat_env(tool="ie_cso_tables",
+                              input={"subject": res["subject"], "product": res["product"]},
+                              reason=reason, result=res, evidence=ev, provider_id="ie_cso",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def ie_cso_metadata(self, matrix=None, *, values_limit=100, execution=None, no_cache=None):
+        """economy ie_cso_metadata: one CSO table's JSON-stat 2.0 metadata (RESTful
+        ReadMetadata/{matrix}/{lang}) — dimensions with role/value codes, the note footnotes, the
+        extension minus the contact person (THE CONTACT-STRIPPING LAW: extension.contact carries
+        a name, email and phone — never projected). --matrix is positional; the table id IS the
+        matrix code."""
+        self._economy_only("ie_cso_metadata")
+        r = economy.ie_cso.metadata_raw(
+            matrix, values_limit=values_limit, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        tab = res["table"]
+        dims = tab["dimensions"]
+        reason = (f"CSO PxStat table {tab['matrix']} — {str(tab['label'])[:120]}: {len(dims)} "
+                  f"dimensions, size {' x '.join(str(s) for s in tab['size'] or [])}, updated "
+                  f"{str(tab['updated'])[:10]}"
+                  + "; roles: " + ", ".join(f"{d['code']}={d['role']}" for d in dims if d["role"])
+                  + "; codes: " + ", ".join(f"{d['code']} {d['value_count']}" for d in dims)
+                  + "; contact person stripped (THE CONTACT-STRIPPING LAW)")
+        ev = [{"quote": f"{d['code']} ({str(d['label'])}, {d['value_count']} codes): "
+                        + "; ".join(f"{v['code']} = {str(v['label'])[:40]}" for v in d["values"][:3]),
+               "url": f"https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadMetadata/{tab['matrix']}/en"}
+              for d in dims[:5]]
+        return self._flat_env(tool="ie_cso_metadata",
+                              input={"matrix": tab["matrix"], "values_limit": res["values_limit"]},
+                              reason=reason, result=res, evidence=ev, provider_id="ie_cso",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def ie_cso_data(self, subject=None, product=None, table=None, *, query=None,
+                    format="json-stat2", limit=500, offset=0, execution=None, no_cache=None):
+        """economy ie_cso_data: one CSO extract as labelled rows (PxAPIv1 POST — the GET ?query=
+        and POST body answer byte-identical, so the face POSTs and the URL-length wall never
+        forms). --query VAR=v1,v2 repeatable: named dimensions filter, unnamed ones ride whole.
+        THE SILENT-EMPTY LAW: an unknown value code answers HTTP 200 with an EMPTY extract — the
+        face raises not-found saying so, never reports empty as data. --format json-stat2 (2.0,
+        array indexes) | json-stat (the 1.x wrapper, object indexes) | csv; the tokens are
+        CASE-SENSITIVE and 'jsonstat'/'json-stat-2' are invalid (400 'Validation failed');
+        --limit/--offset are a LOCAL slice; count is the whole."""
+        self._economy_only("ie_cso_data")
+        r = economy.ie_cso.data_raw(
+            subject, product, table, query=query, fmt=format, limit=limit, offset=offset,
+            cache=self._c._cache, no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        top = rows[0] if rows else None
+        reason = (f"CSO PxStat extract from {res['table']} "
+                  + (f"— {str(res['label'])[:100]}: " if res.get("label") else ": ")
+                  + f"{res['count']:,} observations"
+                  + (f" (size {' x '.join(str(s) for s in res['shape'])})" if res.get("shape") else "")
+                  + f", offset {res['offset']} returned {res['rows_returned']}"
+                  + ("; e.g. " + ", ".join(f"{k}={self._px_show(v)}" for k, v in top.items()) if top else "")
+                  + (f"; {res['count'] - res['offset'] - res['rows_returned']:,} more rows in this "
+                     f"extract (walk --offset)" if res["offset"] + res["rows_returned"] < res["count"] else ""))
+        ev = [{"quote": " · ".join(f"{k}={v}" for k, v in x.items()),
+               "url": f"https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.PxAPIv1/en/{r['params']['subject']}/{r['params']['product']}/{res['table']}"}
+              for x in rows[:3]]
+        return self._flat_env(tool="ie_cso_data",
+                              input={"subject": r["params"]["subject"], "product": r["params"]["product"],
+                                     "table": res["table"], "query": query, "format": res["format"],
+                                     "limit": res["limit"], "offset": res["offset"]},
+                              reason=reason, result=res, evidence=ev, provider_id="ie_cso",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    # —— 0.3.116 E50: central banks, the U.S. Treasury and Statbel — ecb_* (three more faces on the
+    # ECB Data API provider), no_norges_bank_* (SDMX 2.1 REST), us_treasury_* (Fiscal Data),
+    # be_statbel_datasets (DCAT); each provider is self-contained ——
+
+    def _e50_local_page(self, res, search, keys, limit, offset):
+        """a local keyword scan over a fetched catalogue + a local slice; count is the whole"""
+        needle = str(search).strip().lower() if search else None
+        rows = [x for x in res["rows"]
+                if not needle or needle in " ".join(str(x.get(k) or "") for k in keys).lower()]
+        off = max(0, int(offset or 0))
+        lim = max(1, min(int(limit or 50), 20000))
+        res.update(rows=rows[off:off + lim], count=len(rows), offset=off, limit=lim, search=needle)
+        return res
+
+    def be_statbel_datasets(self, *, search=None, format=None, theme=None, limit=50, offset=0,
+                            execution=None, no_cache=None):
+        """economy be_statbel_datasets: Statistics Belgium's open-data catalogue as DCAT (the TTL
+        file the open-data page links, parsed) — every dataset with its titles, period, keywords,
+        licence and download links. --search / --format / --theme are LOCAL filters. The files
+        themselves (xlsx / zip) are documents for the harvest line; this face names them."""
+        self._economy_only("be_statbel_datasets")
+        r = economy.be_statbel.datasets_raw(search=search, fmt=format, theme=theme, limit=limit,
+                                             offset=offset, cache=self._c._cache, no_cache=self._px_nc(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        cat = res["catalogue"]
+        scope = "".join((f", search '{res['params']['search']}'" if res["params"]["search"] else "")
+                        + (f", format {res['params']['format']}" if res["params"]["format"] else "")
+                        + (f", theme {res['params']['theme']}" if res["params"]["theme"] else ""))
+        reason = (f"Statbel open-data catalogue (DCAT, {cat['datasets']} datasets / "
+                  f"{cat['distributions']} distributions{scope}): {res['count']:,} datasets match, "
+                  f"offset {res['offset']} returned {len(rows)}; every dataset is CC BY 4.0"
+                  + ("; e.g. " + "; ".join(f"{x['title'][:60]} ({', '.join(x['formats'])})" for x in rows[:2])
+                     if rows else " — nothing matches these filters"))
+        ev = [{"quote": f"{x['title']} — {', '.join(x['formats'])} · period "
+                       f"{(x['periods'][0]['start'] or '?')[:4]}–{(x['periods'][-1]['end'] or '?')[:4]}",
+               "url": (x["distributions"][0]["url"] if x["distributions"] else x["uri"])}
+              for x in rows[:3]]
+        return self._flat_env(tool="be_statbel_datasets",
+                              input={"search": search, "format": format, "theme": theme,
+                                      "limit": res["limit"], "offset": res["offset"]},
+                              reason=reason, result=res, evidence=ev, provider_id="be_statbel",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def ecb_dataflows(self, *, search=None, limit=50, offset=0, execution=None, no_cache=None):
+        """economy ecb_dataflows: the ECB Data API dataflow catalogue (/dataflow/ECB, SDMX-ML XML
+        parsed) — every flow with its name and the DataStructure it uses. --search is a LOCAL
+        keyword scan over id and name."""
+        self._economy_only("ecb_dataflows")
+        r = economy.ecb.dataflows_raw(cache=self._c._cache, no_cache=self._px_nc(no_cache))
+        res = self._e50_local_page({k: x for k, x in r.items() if k != "_meta"}, search,
+                                   ("id", "name", "dsd"), limit, offset)
+        rows = res["rows"]
+        reason = (f"ECB Data API dataflow catalogue: {res['count']} flows"
+                  + (f" matching '{res['search']}'" if res["search"] else "")
+                  + f", offset {res['offset']} returned {len(rows)}; the catalogue is XML only"
+                    " (format=sdmx-json is ignored, a JSON Accept answers 406)"
+                  + ("; e.g. " + ", ".join(f"{x['id']} = {x['name']} ({x['dsd']})" for x in rows[:3])
+                     if rows else " — nothing matches"))
+        ev = [{"quote": f"{x['id']} = {x['name']} — structure {x['dsd']}",
+               "url": "https://data-api.ecb.europa.eu/service/dataflow/ECB/"} for x in rows[:3]]
+        return self._flat_env(tool="ecb_dataflows",
+                              input={"search": res["search"], "limit": res["limit"], "offset": res["offset"]},
+                              reason=reason, result=res, evidence=ev, provider_id="ecb",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def ecb_dataflow(self, flow, *, codes=None, values_limit=100, execution=None, no_cache=None):
+        """economy ecb_dataflow: one ECB dataflow's structure (Dataflow + DataStructure, XML) — the
+        dimensions in key order with the codelist each draws on, the time dimension, the
+        attributes. --codes DIM[,DIM] fetches those codelists' codes one call at a time (the
+        descendants form of this query is 22-23 MB on EST / YC / CISS). --flow is positional."""
+        self._economy_only("ecb_dataflow")
+        r = economy.ecb.dataflow_raw(flow, codes=codes, values_limit=values_limit,
+                                     cache=self._c._cache, no_cache=self._px_nc(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        st = res["structure"]
+        dims = st["dimensions"]
+        reason = (f"ECB dataflow {st['id']} — {st['name']} (structure {st['dsd']['id']} "
+                  f"{st['dsd']['version']}): key order {st['key_order']}; "
+                  + ", ".join(f"{d['id']}({d['codelist']})" for d in dims)
+                  + f"; time {st['time_dimension']}, measure {st['measure']}"
+                  + (f"; codes fetched for {', '.join(res['codes_fetched'])}: "
+                     + "; ".join(f"{d['id']} {d['value_count']} values" for d in dims if d["id"] in res["codes_fetched"])
+                     if res["codes_fetched"] else
+                     "; --codes DIM fetches a dimension's codes (one codelist per call)")
+                  + f"; build the key in that order for ecb_data")
+        ev = [{"quote": f"{d['id']} (position {d['position']}) draws on {d['codelist']}"
+                    + (": " + "; ".join(f"{v['code']} = {v['label']}" for v in d["values"][:3]) if d["values"] else ""),
+               "url": f"https://data-api.ecb.europa.eu/service/dataflow/ECB/{st['id']}/latest?references=children"}
+              for d in dims[:5]]
+        return self._flat_env(tool="ecb_dataflow",
+                              input={"flow": st["id"], "codes": codes, "values_limit": res["values_limit"]},
+                              reason=reason, result=res, evidence=ev, provider_id="ecb",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def ecb_data(self, flow, key, *, start=None, end=None, first_n=None, last_n=None,
+                 limit=500, offset=0, execution=None, no_cache=None):
+        """economy ecb_data: observations of any ECB dataflow as rows (csvdata) — --flow and --key
+        positional; a key segment may be * or empty = every value. THE FLOW-ONLY WALL: a key is
+        required (EXR without one ran 121 s and timed out). THE EMPTY-200 LAW: a query that
+        matches nothing is an honest empty result upstream — 200 with a zero-byte body."""
+        self._economy_only("ecb_data")
+        r = economy.ecb.data_raw(flow, key, start=start, end=end, first_n=first_n, last_n=last_n,
+                                 limit=limit, offset=offset, cache=self._c._cache, no_cache=self._px_nc(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        top = rows[0] if rows else None
+        reason = (f"ECB {res['flow']} series {res['key']}: {res['count']:,} observations"
+                  + (f" (startPeriod {r['params']['startPeriod']})" if r["params"].get("startPeriod") else "")
+                  + (f" (endPeriod {r['params']['endPeriod']})" if r["params"].get("endPeriod") else "")
+                  + f", offset {res['offset']} returned {res['rows_returned']}"
+                  + ("; e.g. " + ", ".join(f"{k}={self._px_show(v, 24)}" for k, v in top.items()
+                                          if k in ("TIME_PERIOD", "OBS_VALUE", "OBS_STATUS") or k == "TITLE")
+                     if top else " — an empty result is HTTP 200 with a zero-byte body on this API "
+                                "(nothing matched the key / window)")
+                  + (f"; {res['count'] - res['offset'] - res['rows_returned']:,} more rows in this "
+                     f"answer (walk --offset)" if res["offset"] + res["rows_returned"] < res["count"] else ""))
+        ev = [{"quote": f"{x.get('TIME_PERIOD')} = {x.get('OBS_VALUE')}"
+                    + (f" ({x['OBS_STATUS']})" if x.get("OBS_STATUS") else "")
+                    + (f" · {x['TITLE'][:60]}" if x.get("TITLE") else ""),
+               "url": f"https://data-api.ecb.europa.eu/service/data/{res['flow']}/{res['key']}"}
+              for x in rows[:3]]
+        return self._flat_env(tool="ecb_data",
+                              input={"flow": res["flow"], "key": res["key"], "start": start, "end": end,
+                                      "first_n": first_n, "last_n": last_n, "limit": res["limit"],
+                                      "offset": res["offset"]},
+                              reason=reason, result=res, evidence=ev, provider_id="ecb",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def no_norges_bank_dataflows(self, *, search=None, limit=50, offset=0, execution=None, no_cache=None):
+        """economy no_norges_bank_dataflows: Norges Bank's dataflow catalogue (/dataflow/ALL,
+        SDMX-JSON) — every flow with its names and the DataStructure it uses. --search is a LOCAL
+        keyword scan."""
+        self._economy_only("no_norges_bank_dataflows")
+        r = economy.no_norges_bank.dataflows_raw(cache=self._c._cache, no_cache=self._px_nc(no_cache))
+        res = self._e50_local_page({k: x for k, x in r.items() if k != "_meta"}, search,
+                                   ("id", "name", "name_no"), limit, offset)
+        rows = res["rows"]
+        reason = (f"Norges Bank dataflow catalogue: {res['count']} flows"
+                  + (f" matching '{res['search']}'" if res["search"] else "")
+                  + f", offset {res['offset']} returned {len(rows)}; format=sdmx-json is the "
+                    "lane (the Accept header is ignored on this API)"
+                  + ("; e.g. " + ", ".join(f"{x['id']} = {x['name']} ({(x['dsd'] or {}).get('id')})" for x in rows[:3])
+                     if rows else " — nothing matches"))
+        ev = [{"quote": f"{x['id']} = {x['name']} / {x['name_no']}",
+               "url": f"https://data.norges-bank.no/api/dataflow/NB/{x['id']}/{x['version']}?format=sdmx-json"}
+              for x in rows[:3]]
+        return self._flat_env(tool="no_norges_bank_dataflows",
+                              input={"search": res["search"], "limit": res["limit"], "offset": res["offset"]},
+                              reason=reason, result=res, evidence=ev, provider_id="no_norges_bank",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def no_norges_bank_dataflow(self, flow, *, codes=None, values_limit=100, execution=None, no_cache=None):
+        """economy no_norges_bank_dataflow: one Norges Bank dataflow's structure (the version comes
+        from the catalogue row) — dimensions in key order with the codelist each draws on, the
+        attributes. --codes DIM[,DIM] fetches those codelists (references=descendants returns them
+        as empty stubs). --flow is positional."""
+        self._economy_only("no_norges_bank_dataflow")
+        r = economy.no_norges_bank.dataflow_raw(flow, codes=codes, values_limit=values_limit,
+                                                cache=self._c._cache, no_cache=self._px_nc(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        st = res["structure"]
+        dims = st["dimensions"]
+        fl = st["flow"]
+        reason = (f"Norges Bank dataflow {fl['id']} — {fl['name']} / {fl['name_no']} (structure "
+                  f"{(fl['dsd'] or {}).get('id')}, version {fl['version']}): key order "
+                  f"{st['key_order']}; "
+                  + ", ".join(f"{d['id']}({d['codelist']})" for d in dims)
+                  + (f"; codes fetched for {', '.join(res['codes_fetched'])}: "
+                     + "; ".join(f"{d['id']} {d['value_count']} values" for d in dims if d["id"] in res["codes_fetched"])
+                     if res["codes_fetched"] else
+                     "; --codes DIM fetches a dimension's codes (one codelist per call)")
+                  + f"; build the key in that order for no_norges_bank_data")
+        ev = [{"quote": f"{d['id']} (position {d['position']}) draws on {d['codelist']}"
+                    + (": " + "; ".join(f"{v['code']} = {v['label']}" for v in d["values"][:3]) if d["values"] else ""),
+               "url": f"https://data.norges-bank.no/api/codelist/NB/{d['codelist']}?format=sdmx-json"}
+              for d in dims[:5]]
+        return self._flat_env(tool="no_norges_bank_dataflow",
+                              input={"flow": fl["id"], "codes": codes, "values_limit": res["values_limit"]},
+                              reason=reason, result=res, evidence=ev, provider_id="no_norges_bank",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def no_norges_bank_data(self, flow, key=None, *, start=None, end=None, first_n=None, last_n=None,
+                            limit=500, offset=0, execution=None, no_cache=None):
+        """economy no_norges_bank_data: observations of a Norges Bank dataflow as rows (csvdata) —
+        --flow positional, --key optional (a segment * or empty = every value; without a key the
+        whole flow is asked — legal and fast here, unlike the ECB API). THE EMPTY-404 LAW: an
+        empty result answers 404; the face tells it from an unknown flow through the catalogue."""
+        self._economy_only("no_norges_bank_data")
+        r = economy.no_norges_bank.data_raw(flow, key=key, start=start, end=end, first_n=first_n,
+                                            last_n=last_n, limit=limit, offset=offset,
+                                            cache=self._c._cache, no_cache=self._px_nc(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        top = rows[0] if rows else None
+        reason = (f"Norges Bank {res['flow']} series {res['key'] or '(every series)'}: "
+                  f"{res['count']:,} observations"
+                  + "".join(f" ({k} {v})" for k, v in r["params"].items()
+                            if k in ("startPeriod", "endPeriod", "lastNObservations", "firstNObservations"))
+                  + f", offset {res['offset']} returned {res['rows_returned']}"
+                  + ("; e.g. " + ", ".join(f"{k}={self._px_show(v, 24)}" for k, v in top.items()
+                                          if k in ("TIME_PERIOD", "OBS_VALUE") or k in tuple(res["columns"][:2]))
+                     if top else " — no observation carried a value")
+                  + (f"; {res['count'] - res['offset'] - res['rows_returned']:,} more rows in this "
+                     f"answer (walk --offset)" if res["offset"] + res["rows_returned"] < res["count"] else ""))
+        ev = [{"quote": " · ".join(f"{k}={v}" for k, v in x.items() if k in tuple(res["columns"][:3]) + ("TIME_PERIOD", "OBS_VALUE")),
+               "url": f"https://data.norges-bank.no/api/data/{res['flow']}/{res['key'] or ''}?format=csvdata"}
+              for x in rows[:3]]
+        return self._flat_env(tool="no_norges_bank_data",
+                              input={"flow": res["flow"], "key": res["key"], "start": start, "end": end,
+                                      "first_n": first_n, "last_n": last_n, "limit": res["limit"],
+                                      "offset": res["offset"]},
+                              reason=reason, result=res, evidence=ev, provider_id="no_norges_bank",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def us_treasury_tables(self, *, search=None, dataset=None, limit=50, offset=0,
+                           execution=None, no_cache=None):
+        """economy us_treasury_tables: the U.S. Treasury Fiscal Data endpoint catalogue — 184
+        endpoints in 53 datasets, FROZEN from the publisher's own List of Endpoints (no wire
+        call). --search / --dataset are local filters; the endpoint column is what
+        us_treasury_data --table takes (a unique tail such as debt_to_penny is enough)."""
+        self._economy_only("us_treasury_tables")
+        r = economy.us_treasury.tables_raw(search=search, dataset=dataset, limit=limit, offset=offset)
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        cat = res["catalogue"]
+        reason = (f"U.S. Treasury Fiscal Data endpoint catalogue (frozen {cat['frozen']} from the "
+                  f"publisher's table): {cat['endpoints']} endpoints in {cat['datasets']} datasets; "
+                  f"{res['count']} match, offset {res['offset']} returned {len(rows)}"
+                  + ("; e.g. " + "; ".join(f"{x['endpoint']} = {x['table_name'][:44]}" for x in rows[:2])
+                     if rows else " — nothing matches")
+                  + "; every endpoint is versioned in its path and the API answers any invalid "
+                    "request with the same 404")
+        ev = [{"quote": f"{x['endpoint']} — {x['table_name']}",
+               "url": f"https://api.fiscaldata.treasury.gov/services/api/fiscal_service{x['endpoint']}"}
+              for x in rows[:3]]
+        return self._flat_env(tool="us_treasury_tables",
+                              input={"search": search, "dataset": dataset, "limit": res["limit"],
+                                      "offset": res["offset"]},
+                              reason=reason, result=res, evidence=ev, provider_id="us_treasury",
+                              # the frozen-snapshot lane: no fetch rode the call (the elexon_bmrs_datasets precedent)
+                              metas=[], query={"source": "frozen-snapshot", "frozen": cat["frozen"],
+                                               "upstream": r["params"]})
+
+    def us_treasury_data(self, table, *, filters=None, fields=None, sort=None, page_size=100,
+                         page_number=1, execution=None, no_cache=None):
+        """economy us_treasury_data: one U.S. Treasury Fiscal Data table — --filter
+        field:operator:value (repeatable, AND), --fields, --sort, paging. THE ONE-WALL LAW: every
+        invalid request upstream answers the same 404, so the table, the page bounds and the
+        filter grammar are walled before the wire. THE STRING-VALUE LAW: every value arrives as
+        a string and travels with its column labels and data types. --table is positional."""
+        self._economy_only("us_treasury_data")
+        r = economy.us_treasury.data_raw(table, filters=filters, fields=fields, sort=sort,
+                                         page_size=page_size, page_number=page_number,
+                                         cache=self._c._cache, no_cache=self._px_nc(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        rows = res["rows"]
+        top = rows[0] if rows else None
+        reason = (f"U.S. Treasury Fiscal Data {res['endpoint']}: page {res['page_number']} of "
+                  f"{res['total_pages']} — {res['count']} of {(res['total_count'] or 0):,} rows"
+                  + (f" (next: --page-number {res['next_page']})" if res["next_page"] else "")
+                  + ("; e.g. " + ", ".join(f"{k}={self._px_show(v, 26)}" for k, v in list(top.items())[:3])
+                     if top else " — no row matches (a filter that matches nothing answers 200 "
+                                "with total-count 0, not an error)")
+                  + f"; columns: {', '.join(list(res['columns'])[:8])}"
+                  + (" …" if len(res["columns"]) > 8 else ""))
+        ev = [{"quote": " · ".join(f"{k}={v}" for k, v in list(x.items())[:3]),
+               "url": "https://api.fiscaldata.treasury.gov/services/api/fiscal_service" + res["endpoint"]}
+              for x in rows[:3]]
+        return self._flat_env(tool="us_treasury_data",
+                              input={"table": res["endpoint"], "filters": filters, "fields": fields,
+                                      "sort": sort, "page_size": res["page_size"],
+                                      "page_number": res["page_number"]},
+                              reason=reason, result=res, evidence=ev, provider_id="us_treasury",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
 
     def wb_wdi_values(self, *, country=None, indicator=None, date=None, per_page=100,
                       execution=None, no_cache=None):

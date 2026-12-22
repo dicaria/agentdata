@@ -347,6 +347,60 @@ def register(v, g):
     f_fm.add_argument("--order", default=None,
                       help="Sort column [ASC|DESC] (upstream param: $order; rejects NULLS — e.g. dot_number DESC)")
 
+    # —— 0.3.118 E52: NHTSA vPIC four faces (dictionary slots: us_fmcsa_* < us_nhtsa_*; registration order == FLAT order) ——
+    fh_makes = v.add_parser("us_nhtsa_makes", parents=[g()],
+                            help="The NHTSA makes register — whole (12,491) or keyed to a vehicle type (keyless)",
+                            description="The NHTSA makes register: the whole register (12,491 makes) or, with "
+                                        "--vehicle-type, the makes of that type (195 for car) keyed to the type id; "
+                                        "an unknown vehicle type answers an empty register (a legitimate answer). "
+                                        "THE TWO-SHAPE LAW: the two lanes answer different key spellings "
+                                        "(Make_ID vs MakeId) and the face normalizes both onto make_id / make_name. "
+                                        "Public domain — NHTSA's Terms of Use: 'Information presented on this web "
+                                        "site is considered public information and may be distributed or copied.'")
+    fh_makes.add_argument("--vehicle-type", dest="vehicle_type", default=None,
+                          help="Vehicle type (GetMakesForVehicleType vocabulary, e.g. car); omit for the whole register")
+
+    fh_mfr = v.add_parser("us_nhtsa_manufacturer_details", parents=[g()],
+                          help="NHTSA manufacturer search (contains-match: TOYOTA answers 15 incl. the JV; keyless)",
+                          description="The NHTSA manufacturer search (GetManufacturerDetails/{name}): a "
+                                      "CONTAINS-MATCH over the registration names — TOYOTA answers 15 rows "
+                                      "including 'MAZDA TOYOTA MANUFACTURING, USA, INC.'. Rows carry the "
+                                      "official registration data verbatim: address, the registered contact "
+                                      "channels, the principal officer of record (a public register, as "
+                                      "us_fmcsa carries its company officers), DBAs, manufacturer types and "
+                                      "vehicle families; the person who filed the record is not projected. "
+                                      "Public domain — NHTSA's Terms of Use: 'Information presented on this web "
+                                      "site is considered public information and may be distributed or copied.'")
+    fh_mfr.add_argument("--name", required=True, help="Manufacturer name fragment (contains-match; e.g. Toyota, Mazda Toyota")
+
+    fh_models = v.add_parser("us_nhtsa_models", parents=[g()],
+                             help="The models of the NHTSA makes matching a name (contains-match; Honda answers 362 rows; keyless)",
+                             description="The models of the makes matching a name in the NHTSA register "
+                                         "(GetModelsForMake/{make}): a case-insensitive CONTAINS-MATCH — Honda "
+                                         "answers 362 model rows across two registered makes (Honda 361 + "
+                                         "Sundiro Honda Motorcycle 1), Toyota answers 58; make_names lists the "
+                                         "makes actually matched. Public domain — NHTSA's Terms of Use: "
+                                         "'Information presented on this web site is considered public "
+                                         "information and may be distributed or copied.'")
+    fh_models.add_argument("--make", required=True, help="Make name, case-insensitive (e.g. Toyota, honda)")
+
+    fh_vin = v.add_parser("us_nhtsa_vin_decode", parents=[g()],
+                          help="One VIN's 154-variable identity/spec card (NHTSA vPIC decoder; keyless)",
+                          description="The NHTSA vPIC decoder card for one VIN: 154 variables as strings "
+                                      "(make/model/year, body class, fuel, plant, ADAS flags …), empties "
+                                      "normalized to null; --extended fills three NCSA classification names "
+                                      "(NCSABodyType / NCSAMake / NCSAModel). THE DECODE-NEVER-FAILS LAW: the "
+                                      "upstream answers 200 for garbage too — the verdict rides error_text "
+                                      "(a clean decode reads '0 - VIN decoded clean …') and is surfaced "
+                                      "verbatim; decoded_clean tells the two apart. A null means NHTSA has no "
+                                      "data on that variable, never that the vehicle lacks the feature (the "
+                                      "upstream's own NOTE rides as note). Public domain — NHTSA's Terms of Use: "
+                                      "'Information presented on this web site is considered public information "
+                                      "and may be distributed or copied.'")
+    fh_vin.add_argument("--vin", required=True, help="VIN, 11-17 characters, never I/O/Q (walled locally)")
+    fh_vin.add_argument("--extended", action="store_true",
+                        help="Ride the extended lane (DecodeVinValuesExtended — fills NCSABodyType / NCSAMake / NCSAModel)")
+
 FLAT = {
     # 0.3.54 CA TC CCAR (dictionary head)
     "ca_ccar_aircraft": lambda a: {"adet_id": a.adet_id},
@@ -390,6 +444,11 @@ FLAT = {
     # 0.3.51 US FMCSA carrier census (migrated from company 0.3.54)
     "us_fmcsa_carriers": lambda a: {"where": a.where, "limit": a.limit, "offset": a.offset,
                                     "order": a.order},
+    # 0.3.118 E52: NHTSA vPIC four faces (slots: us_fmcsa_carriers < us_nhtsa_makes < us_nhtsa_manufacturer_details < us_nhtsa_models < us_nhtsa_vin_decode)
+    "us_nhtsa_makes": lambda a: {"vehicle_type": a.vehicle_type},
+    "us_nhtsa_manufacturer_details": lambda a: {"name": a.name},
+    "us_nhtsa_models": lambda a: {"make": a.make},
+    "us_nhtsa_vin_decode": lambda a: {"vin": a.vin, "extended": a.extended},
 }
 
 
@@ -422,4 +481,8 @@ COUNTRY = {
     "us_dot_catalog": "US",
     "us_dot_resource_rows": "US",
     "us_fmcsa_carriers": "US",
+    "us_nhtsa_makes": "US",
+    "us_nhtsa_manufacturer_details": "US",
+    "us_nhtsa_models": "US",
+    "us_nhtsa_vin_decode": "US",
 }

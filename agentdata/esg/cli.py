@@ -400,6 +400,30 @@ def register(v, g):
                           "silently ignored upstream, census 2026-12-07; totalPages echoes for arithmetic)")
     f13.add_argument("--pagesize", type=int, default=20,
                      help="Rows per page (upstream param: pagesize; 1-200 politeness cap — upstream tolerates 1000, default 20)")
+
+    # —— 0.3.118 E52: the NCEI daily-summaries face (dictionary slot: uk_fhrs_* < us_ncei_* < us_nws_*; registration order == FLAT order) ——
+    f_ncei = v.add_parser("us_ncei_daily_summaries", parents=[g()],
+                          help="NOAA NCEI GHCN daily-summaries rows by station and date window (keyless)",
+                          description="NOAA NCEI daily-summaries (GHCN-D) rows — one row per station-day "
+                                      "with the requested elements as strings (TMAX / TMIN / PRCP …). "
+                                      "THE UNITS LAW: --units takes standard | metric; WITHOUT it the "
+                                      "answer carries the raw GHCN tenths strings ('  178'). THE "
+                                      "SILENT-DATATYPE-DROP LAW: an unknown element is dropped silently "
+                                      "— the answer's own columns are echoed. THE 200-EMPTY LAW: an "
+                                      "unknown station answers an empty array — a legitimate answer "
+                                      "(there is no station-lookup face). The whole window arrives in one "
+                                      "body; --limit/--offset are local slices over it. No licence key: no "
+                                      "statement for the data service was found on the publisher's pages")
+    f_ncei.add_argument("--stations", required=True, help="GHCN station id(s), comma-joined (e.g. USW00023174)")
+    f_ncei.add_argument("--start-date", dest="start_date", required=True, help="Window start, YYYY-MM-DD (calendar)")
+    f_ncei.add_argument("--end-date", dest="end_date", required=True, help="Window end, YYYY-MM-DD")
+    f_ncei.add_argument("--data-types", dest="data_types", default=None,
+                        help="Elements, comma-joined (e.g. TMAX,TMIN,PRCP); omit for every element the station carries")
+    f_ncei.add_argument("--units", default=None, choices=["standard", "metric"],
+                        help="standard = Fahrenheit/inches, metric = Celsius/millimetres; omit for the raw GHCN tenths")
+    f_ncei.add_argument("--limit", type=int, default=200, help="Rows to return (local slice, default 200, cap 500)")
+    f_ncei.add_argument("--offset", type=int, default=0, help="Row offset (local slice)")
+
     # —— 0.3.105 E39 US NWS (tail; jurisdiction US) — THE FIRST FACE UNDER THE HUMAN-USE-API EXCEPTION LAW
     #    (the user's booklet-770 ruling): api.weather.gov robots.txt is `User-agent: *` / `Disallow: /`;
     #    the three-piece trail — robots verbatim + the documented REST contract (OpenAPI 3.1 at
@@ -541,6 +565,10 @@ FLAT = {
                                          "rating_key": a.rating_key,
                                          "local_authority_id": a.local_authority_id,
                                          "page": a.page, "pagesize": a.pagesize},
+    # 0.3.118 E52: the NCEI daily-summaries face (slot: uk_fhrs_establishments < us_ncei_daily_summaries < us_nws_alert_counts)
+    "us_ncei_daily_summaries": lambda a: {"stations": a.stations, "start_date": a.start_date,
+                                           "end_date": a.end_date, "data_types": a.data_types,
+                                           "units": a.units, "limit": a.limit, "offset": a.offset},
     "us_nws_alert_counts": lambda a: {},
     "us_nws_alerts": lambda a: {"status": a.status, "area": a.area, "region": a.region, "zone": a.zone,
                                 "event": a.event, "severity": a.severity, "urgency": a.urgency,
@@ -583,6 +611,7 @@ COUNTRY = {
     "mx_sgm_concesiones": "MX",
     # 0.3.53 UK FHRS food-hygiene live search (tail slot after the 0.3.54 transportation migration)
     "uk_fhrs_establishments": "GB",
+    "us_ncei_daily_summaries": "US",
     "us_nws_alert_counts": "US",
     "us_nws_alerts": "US",
     "us_nws_forecast": "US",

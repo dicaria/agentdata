@@ -982,3 +982,48 @@ class EsgFaces:
         )
 
     # ---------- 0.2.0 flat face commands (legal: source-qualified names + upstream param names verbatim + our defaults) ----------
+
+    # —— 0.3.118 E52: the NCEI daily-summaries face (the E51 shortlist survivors) ——
+
+    def us_ncei_daily_summaries(self, stations=None, start_date=None, end_date=None, *, data_types=None,
+                                units=None, limit=200, offset=0, execution=None, no_cache=None):
+        """esg us_ncei_daily_summaries: NOAA NCEI's GHCN daily-summaries rows — one row per
+        station-day with the requested elements as strings (TMAX / TMIN / PRCP …). THE UNITS LAW:
+        units takes standard | metric, and without it the answer carries the raw GHCN tenths
+        strings (right-aligned to five characters upstream, stripped here). THE
+        SILENT-DATATYPE-DROP LAW: an unknown element is dropped silently — the answer's columns
+        are echoed. THE 200-EMPTY LAW: an unknown station answers an empty array — a legitimate
+        answer (there is no station-lookup face). THE ARRAY-BODY LAW: the whole window arrives in
+        one body; limit / offset are local slices over it and total is the upstream row count."""
+        self._esg_only("us_ncei_daily_summaries")
+        r = esg.us_ncei.daily_summaries_raw(stations, start_date, end_date, data_types=data_types,
+                                            units=units, limit=limit, offset=offset,
+                                            cache=self._c._cache,
+                                            no_cache=no_cache if no_cache is not None else self._c.no_cache)
+        res = {k: v for k, v in r.items() if k != "_meta"}
+        rows = res["rows"]
+        stations = ", ".join(res["params"]["stations"])
+        scope = f", elements {','.join(res['params']['data_types'])}" if res["params"].get("data_types") else ""
+        units_txt = f"units {res['units_applied']}" if res["units_applied"] != "raw" else "raw GHCN tenths (no units given)"
+        head = (f"NCEI daily summaries for {stations}{scope} "
+                f"({res['params']['start_date']}–{res['params']['end_date']}, {units_txt})")
+        if rows:
+            s = rows[0]
+            reason = (head + f": {res['total']} rows upstream, {res['count']} returned from offset "
+                      f"{res['offset']} — e.g. {s.get('date') or '—'} {s.get('station') or '—'} "
+                      f"{', '.join(f'{k}={v}' for k, v in s.items() if k not in ('date', 'station') and v is not None)}")
+        elif res["total"]:
+            reason = (head + f": {res['total']} rows upstream, none returned — offset {res['offset']} is past "
+                      f"the last row (the slices are local)")
+        else:
+            reason = (head + ": 0 rows — an unknown station answers an empty array (a legitimate answer; "
+                      "there is no station-lookup face — check the GHCN station id against a GHCN station list)")
+        ev = [{"quote": f"{x.get('date') or '—'} {x.get('station') or '—'} " + " ".join(
+                      f"{k}={v}" for k, v in x.items() if k not in ("date", "station") and v is not None),
+               "url": "https://www.ncei.noaa.gov/access/services/data/v1"} for x in rows[:3]]
+        return self._flat_env(tool="us_ncei_daily_summaries",
+                              input={"stations": stations, "start_date": start_date, "end_date": end_date,
+                                     "data_types": data_types, "units": units, "limit": limit, "offset": offset},
+                              reason=reason, result=res, evidence=ev, provider_id="us_ncei",
+                              metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": r["params"]})

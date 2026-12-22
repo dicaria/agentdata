@@ -35,6 +35,65 @@ def _flag(value):
 
 
 class LegalFaces:
+    def us_govinfo_hearings_index(self, year, *, execution=None, no_cache=None):
+        """legal us_govinfo_hearings_index: one year's Congressional hearing packages from
+        govinfo.gov's collection-year sitemap (keyless). Package IDs encode congress + chamber
+        (h=House, s=Senate, j=Joint) and are the --id of us_govinfo_hearing. Which years exist is
+        the upstream's to say: the years before 1993 are sparse (1994 answers 80 packages, 1992 a
+        real 404), so no floor is hard-coded — an unknown year answers not-found."""
+        self._lg_only("us_govinfo_hearings_index")
+        r = legal.us_govinfo.hearings_index_raw(year, cache=self._c._cache,
+                                                no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        ch_str = "; ".join(f"{k} {v}" for k, v in sorted(res["chambers"].items(), key=lambda x: -x[1]))
+        cong = ", ".join(res["congress"])
+        ids = res["package_ids"]
+        if ids:
+            reason = (f"govinfo CHRG {res['year']}: {res['total']:,} hearing packages — {ch_str}"
+                      + (f" (Congress {cong})" if cong else "")
+                      + "; the sitemap lane is the keyless per-year catalogue (the api.govinfo.gov gateway needs a key)")
+        else:
+            reason = (f"govinfo CHRG {res['year']}: the sitemap lists no hearing packages — a legitimate "
+                      f"answer for a year without printed hearings")
+        ev = [{"quote": pid, "url": f"https://www.govinfo.gov/app/details/{pid}"} for pid in ids[:3]]
+        return self._flat_env(tool="us_govinfo_hearings_index", input={"year": year},
+                              reason=reason, result=res, evidence=ev, provider_id="us_govinfo",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
+    def us_govinfo_hearing(self, id, *, full=False, execution=None, no_cache=None):
+        """legal us_govinfo_hearing: one Congressional hearing's card — the publisher's structured
+        metadata (MODS: title, congress, chamber, the date held, the committee and subcommittee,
+        the bills, the serial) plus who spoke how often: the witnesses named in the MODS record
+        and the transcript's speaking turns by speaker, each resolved as witness / committee
+        member / neither. The committee list in the MODS is the roster, not the attendance. Lean
+        rows carry everything except the transcript text and the roster; --full adds them. The
+        face states nothing about reuse rights (no publisher licence statement was read)."""
+        self._lg_only("us_govinfo_hearing")
+        r = legal.us_govinfo.hearing_raw(id, full=full, cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        res = {k: x for k, x in r.items() if k != "_meta"}
+        card = res["card"]
+        committee = card.get("committee") or {}
+        body = committee.get("subcommittee") or committee.get("name") or "—"
+        top = (card.get("speakers") or [None])[0]
+        role_word = {"committee_member": "a committee member", "witness": "a witness"}.get(
+            top and top.get("role"), "on neither MODS list") if top else None
+        witnesses = card.get("witnesses") or []
+        reason = (f"govinfo hearing {res['id']} — {card.get('title') or '—'} ({card.get('chamber') or '—'}, "
+                  f"Congress {card.get('congress') or '—'}); held {card.get('date_held') or '—'} by the {body}"
+                  + (f"; {len(witnesses)} witnesses named in the MODS record: "
+                     + "; ".join(w["name"] for w in witnesses[:5]) if witnesses else "; no witness named in the MODS record")
+                  + (f"; {card['speaking_turns']} speaking turns by {len(card['speakers'])} speakers — most "
+                     f"{top['label']} ({top['turns']}, {role_word})" if top else "; no speaking turn recognised")
+                  + ("; --full adds the transcript text and the committee roster" if not full
+                     else "; the card carries the transcript text and the committee roster"))
+        details = (card.get("urls") or {}).get("details") or f"https://www.govinfo.gov/app/details/{res['id']}"
+        ev = [{"quote": f"{w['name']} — {w.get('title') or '—'}", "url": details} for w in witnesses[:3]]
+        ev.append({"quote": f"{res['id']} — {(card.get('title') or '—')[:100]}", "url": details})
+        return self._flat_env(tool="us_govinfo_hearing", input={"id": id, "full": full},
+                              reason=reason, result=res, evidence=ev, provider_id="us_govinfo",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": r["params"]})
+
     def _lg_only(self, tool: str):
         if self.name != "legal":
             raise SdkError("usage_error", detail=f"{tool} is a legal-domain capability (not available on the {self.name} domain)")
@@ -3789,4 +3848,52 @@ class LegalFaces:
                        "url": x["url_html"]} for x in rows[:5]],
             provider_id="se_riksdagen", metas=[r["_meta"]],
             query={"source": "raw", "upstream": result.get("upstream", {})},
+        )
+
+    # —— 0.3.117 E51: the ASIC documents index (booklet 791's queue) ——
+
+    def au_asic_documents(self, q=None, *, doc_type=None, function=None, published_from=None,
+                          published_to=None, number=None, include_unlicensed=False, limit=20, offset=0,
+                          execution=None, no_cache=None):
+        """legal au_asic_documents: the Australian Securities and Investments Commission's
+        documents index — media releases, reports, regulatory guides, consultation papers,
+        information sheets, forms, legislative instruments and news items (one static index,
+        9,925 items on 2026-12-18), with every document number (26-299MR, RG 271, CP 343 …),
+        its function tags (regulation / enforcement) and its link. All filters are LOCAL:
+        q over title + description + document number, doc_type, function, a published-date
+        window, a document-number prefix. CC BY 4.0 for the classes ASIC names — attribution
+        '© Australian Securities & Investments Commission: Reproduced with permission.'; the
+        two types ASIC does not name (speech, article) are left out unless include_unlicensed is
+        set, and every row carries its licence."""
+        self._lg_only("au_asic_documents")
+        r = legal.au_asic.documents_raw(q, doc_type=doc_type, function=function,
+                                        published_from=published_from, published_to=published_to,
+                                        number=number, include_unlicensed=include_unlicensed,
+                                        limit=limit, offset=offset, cache=self._c._cache,
+                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: v for k, v in r.items() if k != "_meta"}
+        rows = result["rows"]
+        p = result["params"]
+        scope = ", ".join([x for x in (", ".join(p.get("type") or []), ", ".join(p.get("function") or [])) if x])
+        head = ("ASIC documents" + (f" matching {p['q']!r}" if p.get("q") else "")
+                + (f" ({scope})" if scope else ""))
+        if rows:
+            nums = "; ".join(f"{x.get('document_number') or '—'} {x.get('published_date') or ''}".strip()
+                            for x in rows[:3])
+            reason = (f"{head}: {result['total']:,} of the index's {result['index']['items']:,} rows, "
+                      f"{result['count']} returned from offset {result['offset']} — e.g. {nums}")
+        else:
+            reason = (f"{head}: 0 rows — the filters are local over one index of "
+                      f"{result['index']['items']:,}; drop one, or see the by_type counts in result.index")
+        return self._flat_env(
+            tool="au_asic_documents",
+            input={"q": q, "doc_type": doc_type, "function": function,
+                   "published_from": published_from, "published_to": published_to, "number": number,
+                   "include_unlicensed": include_unlicensed, "limit": limit, "offset": offset},
+            reason=reason, result=result,
+            evidence=[{"quote": f"{x.get('document_number') or '—'} · {x.get('published_date') or '—'} · "
+                               f"{x.get('type')} · {(x.get('name') or '')[:90]}",
+                       "url": x.get("url")} for x in rows[:5]],
+            provider_id="au_asic", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": p},
         )
