@@ -900,3 +900,144 @@ class TransportationFaces:
                                         for x in rows[:3]],
                               provider_id="us_nhtsa", metas=[r["_meta"]],
                               query={"source": "raw", "upstream": res["params"]})
+
+
+    def us_nhtsa_vin_decode_long(self, vin=None, *, extended=False, execution=None, no_cache=None):
+        """transportation us_nhtsa_vin_decode_long: the long-form decode — the card face's decode
+        expressed as one row per variable ({variable, variable_id, value, value_id}). THE
+        LONG-FORM LAW: 141 rows on the clean, the flagged and the garbage VIN alike, and every
+        variable_id joins us_nhtsa_variables. THE SUGGESTED-VIN LAW: a garbage VIN carries the
+        decoder's own correction in the Suggested VIN row. --extended = 145 rows (adds the four
+        NCSA rows — THE THREE-FIELD LAW, row-wise)."""
+        self._transportation_only("us_nhtsa_vin_decode_long")
+        r = transportation.us_nhtsa.decode_long_raw(vin, extended=bool(extended), cache=self._c._cache,
+                                                    no_cache=no_cache if no_cache is not None else self._c.no_cache)
+        res = {k: v for k, v in r.items() if k != "_meta"}
+        lane = "DecodeVinExtended" if extended else "DecodeVin"
+        verdict = "clean" if res["decoded_clean"] else f"the DECODER FLAGS IT — {res.get('error_text')}"
+        reason = (f"vPIC long-form decode {res['vin']}: {verdict}; {res['row_count']} variable rows"
+                  + (" (the extended lane adds the four NCSA rows)" if extended else "")
+                  + (f"; suggested correction {res['suggested_vin']!r}" if res.get("suggested_vin") else "")
+                  + "; variable_id joins us_nhtsa_variables, value_id joins us_nhtsa_variable_values")
+        ev = [{"quote": f"{res['row_count']} rows — verdict row: {str(res.get('error_text'))[:120]}",
+               "url": f"https://vpic.nhtsa.dot.gov/api/vehicles/{lane}/{res['vin']}?format=json"}]
+        return self._flat_env(tool="us_nhtsa_vin_decode_long", input={"vin": res["vin"], "extended": bool(extended)},
+                              reason=reason, result=res, evidence=ev[:1], provider_id="us_nhtsa",
+                              metas=[r["_meta"]], query={"source": "raw", "upstream": res["params"]})
+
+    def us_nhtsa_wmi_decode(self, wmi=None, *, execution=None, no_cache=None):
+        """transportation us_nhtsa_wmi_decode: one World Manufacturer Identifier card — the VIN's
+        first three characters (CommonName, Make, ManufacturerName, ParentCompanyName,
+        VehicleType, URL, dates). THE ZERO-IS-200 LAW: an unknown WMI answers found=False."""
+        self._transportation_only("us_nhtsa_wmi_decode")
+        r = transportation.us_nhtsa.wmi_decode_raw(wmi, cache=self._c._cache,
+                                                   no_cache=no_cache if no_cache is not None else self._c.no_cache)
+        res = {k: v for k, v in r.items() if k != "_meta"}
+        if res["found"]:
+            card = res["card"]
+            reason = (f"WMI {res['id']}: {card.get('manufacturer_name') or '—'} ({card.get('common_name') or '—'}), "
+                      f"make {card.get('make') or '—'}, vehicle type {card.get('vehicle_type') or '—'}"
+                      + (f"; parent {card.get('parent_company_name')}" if card.get("parent_company_name") else ""))
+            quote = f"{res['id']} — {card.get('manufacturer_name')} ({card.get('common_name')}), {card.get('vehicle_type')}"
+        else:
+            reason = f"WMI {res['id']}: no card — an unknown WMI answers an empty register (a legitimate answer)"
+            quote = f"{res['id']} — Count 0"
+        return self._flat_env(tool="us_nhtsa_wmi_decode", input={"wmi": res["id"]},
+                              reason=reason, result=res,
+                              evidence=[{"quote": quote,
+                                         "url": f"https://vpic.nhtsa.dot.gov/api/vehicles/DecodeWMI/{res['id']}?format=json"}],
+                              provider_id="us_nhtsa", metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": res["params"]})
+
+    def us_nhtsa_wmis_for_manufacturer(self, name=None, *, execution=None, no_cache=None):
+        """transportation us_nhtsa_wmis_for_manufacturer: every WMI a manufacturer holds — one row
+        per WMI code (TOYOTA answers 34; the registration id repeats, one row per WMI). THE
+        CONTAINS-MATCH LAW applies."""
+        self._transportation_only("us_nhtsa_wmis_for_manufacturer")
+        r = transportation.us_nhtsa.wmis_for_manufacturer_raw(name, cache=self._c._cache,
+                                                              no_cache=no_cache if no_cache is not None else self._c.no_cache)
+        res = {k: v for k, v in r.items() if k != "_meta"}
+        rows = res["rows"]
+        reason = (f"NHTSA WMIs matching {res['params']['name']!r}: {res['total']} — e.g. "
+                  f"{rows[0].get('wmi') or '—'} ({rows[0].get('name') or '—'}, {rows[0].get('country') or '—'})"
+                  if rows else
+                  f"NHTSA WMIs matching {res['params']['name']!r}: 0 — an unknown fragment answers an empty register")
+        return self._flat_env(tool="us_nhtsa_wmis_for_manufacturer", input={"name": name},
+                              reason=reason, result=res,
+                              evidence=[{"quote": f"{x.get('wmi')} — {x.get('name')} ({x.get('country')}, {x.get('vehicle_type')})",
+                                         "url": f"https://vpic.nhtsa.dot.gov/api/vehicles/GetWMIsForManufacturer/{res['params']['name'] or ''}?format=json"}
+                                        for x in rows[:3]],
+                              provider_id="us_nhtsa", metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": res["params"]})
+
+    def us_nhtsa_makes_for_manufacturer(self, name=None, *, execution=None, no_cache=None):
+        """transportation us_nhtsa_makes_for_manufacturer: the manufacturer→makes join — every
+        make a manufacturer's registration feeds ({make_id, make_name, mfr_name}); TOYOTA
+        answers 21 rows across four makes (TOYOTA 14, LEXUS 5, MAZDA 1 through the joint venture,
+        SUBARU 1). THE CONTAINS-MATCH LAW."""
+        self._transportation_only("us_nhtsa_makes_for_manufacturer")
+        r = transportation.us_nhtsa.makes_for_manufacturer_raw(name, cache=self._c._cache,
+                                                               no_cache=no_cache if no_cache is not None else self._c.no_cache)
+        res = {k: v for k, v in r.items() if k != "_meta"}
+        rows = res["rows"]
+        makes = sorted({x.get("make_name") for x in rows if x.get("make_name")})
+        reason = (f"NHTSA makes fed by {res['params']['name']!r}: {res['total']} registration rows across "
+                  f"{len(makes)} make(s) ({'; '.join(makes[:4])}{'…' if len(makes) > 4 else ''})" if rows else
+                  f"NHTSA makes fed by {res['params']['name']!r}: 0 — an unknown fragment answers an empty register")
+        return self._flat_env(tool="us_nhtsa_makes_for_manufacturer", input={"name": name},
+                              reason=reason, result=res,
+                              evidence=[{"quote": f"{x.get('make_name')} (id {x.get('make_id')}) — {x.get('mfr_name')}",
+                                         "url": f"https://vpic.nhtsa.dot.gov/api/vehicles/GetMakeForManufacturer/{res['params']['name'] or ''}?format=json"}
+                                        for x in rows[:3]],
+                              provider_id="us_nhtsa", metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": res["params"]})
+
+    def us_nhtsa_variables(self, execution=None, no_cache=None):
+        """transportation us_nhtsa_variables: the decode card's variable dictionary — 145
+        variables with {id, name, data_type, group_name, description}. DataType is a closed
+        census (string 25 / lookup 81 / int 26 / decimal 13); GroupName is null on the six
+        verdict/meta rows; Description arrives as HTML and is stripped to text."""
+        self._transportation_only("us_nhtsa_variables")
+        r = transportation.us_nhtsa.variables_raw(cache=self._c._cache,
+                                                  no_cache=no_cache if no_cache is not None else self._c.no_cache)
+        res = {k: v for k, v in r.items() if k != "_meta"}
+        rows = res["rows"]
+        census = {}
+        for x in rows:
+            census[x.get("data_type")] = census.get(x.get("data_type"), 0) + 1
+        types = ", ".join(f"{k} {v}" for k, v in sorted(census.items(), key=lambda kv: str(kv[0])))
+        first = rows[0] if rows else {}
+        reason = (f"NHTSA decode-variable dictionary: {res['total']} variables ({types}) — e.g. "
+                  f"{first.get('name')!r} (id {first.get('id')}, {first.get('data_type')}, group "
+                  f"{first.get('group_name') or '—'})") if rows else "NHTSA decode-variable dictionary: 0 rows — re-probe"
+        return self._flat_env(tool="us_nhtsa_variables", input={},
+                              reason=reason, result=res,
+                              evidence=[{"quote": f"{x.get('id')} {x.get('name')} — {x.get('data_type')}, {x.get('group_name') or 'no group'}",
+                                         "url": "https://vpic.nhtsa.dot.gov/api/vehicles/GetVehicleVariableList?format=json"}
+                                        for x in rows[:3]],
+                              provider_id="us_nhtsa", metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": res["params"]})
+
+    def us_nhtsa_variable_values(self, variable=None, *, execution=None, no_cache=None):
+        """transportation us_nhtsa_variable_values: the valid values of one lookup-typed decode
+        variable — {id, element_name, name}; Body Class answers 71, Battery Type 9.
+        CASE-INSENSITIVE on the name; a string-typed or unknown name is an empty answer (81 of
+        the 145 dictionary variables are lookup). THE VALUE-ID JOIN: a decoded card's value_id
+        equals an id here."""
+        self._transportation_only("us_nhtsa_variable_values")
+        r = transportation.us_nhtsa.variable_values_raw(variable, cache=self._c._cache,
+                                                        no_cache=no_cache if no_cache is not None else self._c.no_cache)
+        res = {k: v for k, v in r.items() if k != "_meta"}
+        rows = res["rows"]
+        reason = (f"NHTSA values for variable {res['variable']!r}: {res['total']} — e.g. "
+                  f"id {rows[0].get('id')} {rows[0].get('name')!r}" if rows else
+                  f"NHTSA values for variable {res['variable']!r}: 0 — a string-typed or unknown name answers an "
+                  f"empty register (81 of the 145 dictionary variables are lookup; see us_nhtsa_variables)")
+        return self._flat_env(tool="us_nhtsa_variable_values", input={"variable": variable},
+                              reason=reason, result=res,
+                              evidence=[{"quote": f"{x.get('id')} — {x.get('name')}",
+                                         "url": "https://vpic.nhtsa.dot.gov/api/vehicles/GetVehicleVariableValuesList/"
+                                                + str(res["params"]["variable"] or "").replace(" ", "%20") + "?format=json"}
+                                        for x in rows[:3]],
+                              provider_id="us_nhtsa", metas=[r["_meta"]],
+                              query={"source": "raw", "upstream": res["params"]})

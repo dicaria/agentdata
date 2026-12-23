@@ -6,7 +6,7 @@ Contract: RFC-002 (AgentData PAT -> MCP/Hub integration) sections 3.4/3.5.
   Response: access_token / token_type=Bearer / expires_in=55 / subject.
 - The JWT is cached in-process until expires_in - 10 (55s -> 45s usable). A lock gives
   singleflight semantics: concurrent callers share one fetch and never see a half-written cache.
-- Requests: GET only, exact allowlist. The eight path regexes are the client-side copy of the
+- Requests: GET only, exact allowlist. The path regexes are the client-side copy of the
   OmniHub/mcpserver read policy (defense-in-depth: the SDK rejects early, the server stays the
   authority). Query strings are generated only from params; the path never carries '?'/ '#'.
 - Credential boundary: the PAT crosses exactly one boundary (the token endpoint). hub_request
@@ -28,16 +28,31 @@ from .errors import SdkError
 TOKEN_MARGIN_SECONDS = 10.0  # refresh margin: a cached JWT is dead at expires_in - 10
 
 # RFC-002 section 3.5 exact allowlist (byte-identical policy to OmniHub authorization and the
-# mcpserver runtime; Task 10 pins the fixture checksum that keeps the three copies in sync).
+# mcpserver runtime; the fixture checksum pins keep the copies in sync). RFC-004 adds the nine
+# training.* read paths (entitlement training_hub).
 PATH_ALLOWLIST = (
     re.compile(r"^/v1/company/companies(?::search|:screen)?$"),
-    re.compile(r"^/v1/company/companies/[0-9a-f]{32}$"),
+    # company 明细=uuid36(omnihub !222 起真实形态;healthcare 侧才是 hex32)——副本此前停在旧
+    # 形态,靠自洽的旧 fixture 掩盖了漂移,本次随 RFC-004 一并对齐上游机器真源
+    re.compile(
+        r"^/v1/company/companies/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    ),
     re.compile(r"^/v1/(cn|us)/(drug|device)/approvals(?:/[0-9a-f]{32})?$"),
     re.compile(r"^/v1/(cn|us)/risk/events(?:/[0-9a-f]{32})?$"),
     re.compile(r"^/v1/(cn|us)/hospital/institutions(?:/[0-9a-f]{32})?$"),
     re.compile(r"^/v1/(cn|us)/clinical-trials/studies(?:/[0-9a-f]{32})?$"),
     re.compile(r"^/v1/(cn|us)/pricing/rows(?:/[0-9a-f]{32})?$"),
     re.compile(r"^/v1/(cn|us)/aggregate/timelines$"),
+    # RFC-004 training domain: training-material read face (entitlement training_hub)
+    re.compile(r"^/v1/training/inventory$"),
+    re.compile(r"^/v1/training/items$"),
+    re.compile(r"^/v1/training/items/[a-z0-9][a-z0-9_-]{0,63}$"),
+    re.compile(r"^/v1/training/items/[a-z0-9][a-z0-9_-]{0,63}/sections$"),
+    re.compile(r"^/v1/training/items/[a-z0-9][a-z0-9_-]{0,63}/sections/[0-9]{1,6}/text$"),
+    re.compile(r"^/v1/training/search$"),
+    re.compile(r"^/v1/training/rubric$"),
+    re.compile(r"^/v1/training/redlines$"),
+    re.compile(r"^/v1/training/scenario-pack$"),
 )
 
 _ABSOLUTE_URL = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")  # any scheme: prefix (a path starts with '/')

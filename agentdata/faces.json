@@ -1,8 +1,8 @@
 {
- "sdk_version": "0.3.118",
+ "sdk_version": "0.3.119",
  "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider). License = the redistribution tier of the upstream data (free-with-attribution notes carry the required attribution line; a face without the key is not yet audited — see license-tier-audit booklet).",
  "counts": {
-  "faces": 507,
+  "faces": 513,
   "domains": 9,
   "by_domain": {
    "company": 203,
@@ -13,9 +13,9 @@
    "procurement": 16,
    "research": 26,
    "security": 17,
-   "transportation": 28
+   "transportation": 34
   },
-  "license": 100
+  "license": 106
  },
  "faces": [
   {
@@ -3842,6 +3842,16 @@
    "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin — the page is linked from NHTSA's Web Policies & Notices; www.nhtsa.gov/terms itself answers a 404 page) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.' + RESTRICTION OF LIABILITY: 'NHTSA/DOT makes no claims, promises or guarantees about the accuracy, completeness, or adequacy of the contents of this web site'"
   },
   {
+   "face": "us_nhtsa_makes_for_manufacturer",
+   "domain": "transportation",
+   "provider": "us_nhtsa",
+   "jurisdiction": "US",
+   "summary": "The manufacturer→makes join (contains-match: TOYOTA answers 21 rows across four makes; keyless)",
+   "license": "public-domain",
+   "license_note": "NHTSA (U.S. Department of Transportation): the information on its site is public information and may be distributed or copied — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words); the same page disclaims the accuracy, completeness and adequacy of the contents",
+   "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.'"
+  },
+  {
    "face": "us_nhtsa_manufacturer_details",
    "domain": "transportation",
    "provider": "us_nhtsa",
@@ -3862,6 +3872,26 @@
    "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin — the page is linked from NHTSA's Web Policies & Notices; www.nhtsa.gov/terms itself answers a 404 page) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.' + RESTRICTION OF LIABILITY: 'NHTSA/DOT makes no claims, promises or guarantees about the accuracy, completeness, or adequacy of the contents of this web site'"
   },
   {
+   "face": "us_nhtsa_variable_values",
+   "domain": "transportation",
+   "provider": "us_nhtsa",
+   "jurisdiction": "US",
+   "summary": "The valid values of one lookup-typed decode variable (Body Class answers 71; keyless)",
+   "license": "public-domain",
+   "license_note": "NHTSA (U.S. Department of Transportation): the information on its site is public information and may be distributed or copied — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words); the same page disclaims the accuracy, completeness and adequacy of the contents",
+   "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.'"
+  },
+  {
+   "face": "us_nhtsa_variables",
+   "domain": "transportation",
+   "provider": "us_nhtsa",
+   "jurisdiction": "US",
+   "summary": "The decode card's 145-variable dictionary (DataType / GroupName / Description; keyless)",
+   "license": "public-domain",
+   "license_note": "NHTSA (U.S. Department of Transportation): the information on its site is public information and may be distributed or copied — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words); the same page disclaims the accuracy, completeness and adequacy of the contents",
+   "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.'"
+  },
+  {
    "face": "us_nhtsa_vin_decode",
    "domain": "transportation",
    "provider": "us_nhtsa",
@@ -3870,6 +3900,36 @@
    "license": "public-domain",
    "license_note": "NHTSA (U.S. Department of Transportation): the information on its site is public information and may be distributed or copied — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words); the same page disclaims the accuracy, completeness and adequacy of the contents",
    "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin — the page is linked from NHTSA's Web Policies & Notices; www.nhtsa.gov/terms itself answers a 404 page) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.' + RESTRICTION OF LIABILITY: 'NHTSA/DOT makes no claims, promises or guarantees about the accuracy, completeness, or adequacy of the contents of this web site'"
+  },
+  {
+   "face": "us_nhtsa_vin_decode_long",
+   "domain": "transportation",
+   "provider": "us_nhtsa",
+   "jurisdiction": "US",
+   "summary": "The long-form decode: one VIN as 141 variable rows (145 with --extended; keyless)",
+   "license": "public-domain",
+   "license_note": "NHTSA (U.S. Department of Transportation): the information on its site is public information and may be distributed or copied — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words); the same page disclaims the accuracy, completeness and adequacy of the contents",
+   "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.'"
+  },
+  {
+   "face": "us_nhtsa_wmi_decode",
+   "domain": "transportation",
+   "provider": "us_nhtsa",
+   "jurisdiction": "US",
+   "summary": "One WMI's card — the VIN's first three characters (World Manufacturer Identifier; keyless)",
+   "license": "public-domain",
+   "license_note": "NHTSA (U.S. Department of Transportation): the information on its site is public information and may be distributed or copied — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words); the same page disclaims the accuracy, completeness and adequacy of the contents",
+   "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.'"
+  },
+  {
+   "face": "us_nhtsa_wmis_for_manufacturer",
+   "domain": "transportation",
+   "provider": "us_nhtsa",
+   "jurisdiction": "US",
+   "summary": "Every WMI a manufacturer holds (contains-match: TOYOTA answers 34 WMIs; keyless)",
+   "license": "public-domain",
+   "license_note": "NHTSA (U.S. Department of Transportation): the information on its site is public information and may be distributed or copied — a publisher grant with no attribution condition (the statement does not use the words public domain; the key is the tier, the note carries the words); the same page disclaims the accuracy, completeness and adequacy of the contents",
+   "license_evidence": "NHTSA Terms of Use, www.nhtsa.gov/node/32151 (HTTP 200, read 2026-12-21 and archived whole as tmp/probe-us-03118/arch/p3_nhtsa_terms_of_use.bin) verbatim, OWNERSHIP: 'Information presented on this web site is considered public information and may be distributed or copied.'"
   }
  ]
 }

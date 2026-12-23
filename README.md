@@ -4,14 +4,14 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/dicaria/agentdata/blob/main/LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![MCP](https://img.shields.io/badge/MCP-server-blue)](#install)
-[![Commands](https://img.shields.io/badge/507_commands-9_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
+[![Commands](https://img.shields.io/badge/513_commands-9_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
 
-**One MCP server over 507 public datasets — company registries, sanctions
+**One MCP server over 513 public datasets — company registries, sanctions
 lists, procurement awards, drug approvals — with no API keys and no accounts.**
 
 Government data holds the decisive facts about companies, but it is scattered
 across 282 public APIs, each with its own pagination, rate limits, and
-undocumented quirks. **agentdata puts 507 of those datasets behind one MCP
+undocumented quirks. **agentdata puts 513 of those datasets behind one MCP
 server**: a pure-standard-library Python package across 40 jurisdictions. Every
 upstream gotcha we hit live is already pinned — politeness, rate limiting, and
 caching are built in.
@@ -37,7 +37,7 @@ The server exposes ten tools: nine domain tools (`agentdata_company`,
 
 | Plane | Where it runs | Credentials | Cost |
 |---|---|---|---|
-| **Enrichment** (507 faces) | Locally — your machine calls the public government / open-data APIs directly; our cloud is never in the path | none | free |
+| **Enrichment** (513 faces) | Locally — your machine calls the public government / open-data APIs directly; our cloud is never in the path | none | free |
 | **Corpus** (hosted) | dicaria-hosted service — the data exists nowhere else as an API; we ETL it from bulk archives into a queryable corpus | dicaria-issued token | per service agreement |
 
 Enrichment is the bulk of the catalog: no configuration, no keys, no account.
@@ -53,12 +53,12 @@ instead of an agent:
 python -m pip install agentdata
 ```
 
-Pin the release: `pip install agentdata==0.3.118`. Install from a release
+Pin the release: `pip install agentdata==0.3.119`. Install from a release
 tarball, from git, or track the latest release:
 
 ```bash
-python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.118.tar.gz
-python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.118
+python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.119.tar.gz
+python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.119
 python -m pip install --force-reinstall https://github.com/dicaria/agentdata/releases/latest/download/agentdata-latest.tar.gz
 ```
 
@@ -162,7 +162,7 @@ You can — and then you get to rediscover what is already pinned here:
 - **Quirks are pre-solved, not rediscovered.** Every command encodes traps we
   hit against the live API: anti-forgery token dances, Socrata parameters that
   are silently ignored, registries that clamp your page size without an error.
-- **One envelope across all 507 commands.** Query echo, `reason`, `evidence`,
+- **One envelope across all 513 commands.** Query echo, `reason`, `evidence`,
   source metadata, `jurisdiction` — your code parses one shape.
 - **Upstream parameter names, verbatim.** What the official API docs call a
   parameter is what the SDK takes — no invented vocabulary to unlearn.
@@ -173,7 +173,7 @@ You can — and then you get to rediscover what is already pinned here:
 
 ## Coverage
 
-**507 datasets · 282 upstream providers · 40 jurisdictions:** US 93 · global 68 · UK 47 · EU 38 · Canada 33 · DE 19 · TW 15 · France 13 · Norway 13 · NL 12 · SE 12 · Brazil 10 · Ireland 10 · Australia 9 · JP 9 · SG 9 · Switzerland 8 · Finland 8 · HK 7 · Korea 7 · DK 6 · ES 6 · India 6 · LU 6 · Türkiye 6 · IT 5 · New Zealand 5 · AT 4 · Colombia 3 · MX 3 · Czechia 2 · EE 2 · Guernsey 2 · LV 2 · PL 2 · RU 2 · UA 2 · BE 1 · Jersey 1 · Kazakhstan 1.
+**513 datasets · 282 upstream providers · 40 jurisdictions:** US 99 · global 68 · UK 47 · EU 38 · Canada 33 · DE 19 · TW 15 · France 13 · Norway 13 · NL 12 · SE 12 · Brazil 10 · Ireland 10 · Australia 9 · JP 9 · SG 9 · Switzerland 8 · Finland 8 · HK 7 · Korea 7 · DK 6 · ES 6 · India 6 · LU 6 · Türkiye 6 · IT 5 · New Zealand 5 · AT 4 · Colombia 3 · MX 3 · Czechia 2 · EE 2 · Guernsey 2 · LV 2 · PL 2 · RU 2 · UA 2 · BE 1 · Jersey 1 · Kazakhstan 1.
 
 | Domain | Commands | Sources |
 |---|---|---|
@@ -185,7 +185,7 @@ You can — and then you get to rediscover what is already pinned here:
 | `procurement` | 16 | PNCP (BR), SECOP II (CO), UNGM, World Bank, New York Authorities / MTA / OGS (US), DOFFIN notices & notice cards (NO), Hilma notices (FI), BOAMP records & counts (FR), the Canada open-data procurement catalogue (CA), Contracts Finder keyword search, notice detail with the winners' Companies House numbers and OCDS releases (UK) |
 | `research` | 26 | OpenAlex (works/institutions/sources), NIH RePORTER, NSF, Crossref, UKRI GtR, iCite, bioRxiv/medRxiv, OpenCitations, Europe PMC (literature search with abstracts, full-text section maps, citing lists), ar5iv arXiv full-text section maps, DataCite DOIs, DOAJ articles, Hugging Face daily papers, Unpaywall OA copies, EconStor OAI-PMH working-paper walker + record/PDF pointers, Crossref retraction lane (double-link DOI verdict + notice search), Stack Exchange advanced question search (300/day/IP shared pool; CC BY-SA per row), Wikidata entity cards (CC0 structured data), PubChem PUG-View compound slices (CID-addressed, public-domain computed blocks), EBI UniProtKB protein records (two lanes, CC BY 4.0) |
 | `security` | 17 | CVE records (CVE.org AWG) + NVD search + CISA KEV + CISA ADP Vulnrichment (SSVC decisions, exploited stamps), OSV package queries, MITRE ATT&CK snapshots, ENISA EUVD, the GitHub Advisory Database (server-filtered, 60-req/h anonymous budget), and the national-CERT feed family — AT CERT.at, NL NCSC-NL index + advisories, SE CERT-SE, FR CERT-FR, EU CERT-EU, CA Cyber Centre archive, CH BACS warnings |
-| `transportation` | 28 | Canada TC civil aircraft register (CCAR) + DriveBC road events (Open511), EU Air Safety List, Paris MoU port-state control, THETIS-MRV (EU shipping), US FMCSA motor-carrier census + US DOT Socrata catalog/rows + NHTSA vPIC vehicle decoder/registers (VIN decode, makes, models, manufacturers), TfL Unified API (line routes / road status / stop search), Fintraffic Digitraffic road/marine/rail (gzip-mandatory, weather v1 sunset 2027-04-13), NL NDW open-data index + the emission-zone map (the second human-use-API exception-law face) + the Dexter bicycle-count GIS |
+| `transportation` | 34 | Canada TC civil aircraft register (CCAR) + DriveBC road events (Open511), EU Air Safety List, Paris MoU port-state control, THETIS-MRV (EU shipping), US FMCSA motor-carrier census + US DOT Socrata catalog/rows + NHTSA vPIC vehicle decoder and registers (VIN decode as a card or as rows, WMI cards, makes, models, manufacturer details, the variable dictionary and its values), TfL Unified API (line routes / road status / stop search), Fintraffic Digitraffic road/marine/rail (gzip-mandatory, weather v1 sunset 2027-04-13), NL NDW open-data index + the emission-zone map (the second human-use-API exception-law face) + the Dexter bicycle-count GIS |
 
 ## Full operation index
 
@@ -197,7 +197,7 @@ You can — and then you get to rediscover what is already pinned here:
 > token` and `agentdata capabilities` stay as setup/diagnostic utilities.
 
 One operation per upstream dataset, parameters kept under their upstream
-names — and 507 dataset operations in total. The block below is the complete
+names — and 513 dataset operations in total. The block below is the complete
 index, grouped by domain in `DOMAIN_ORDER` (the package's registration order,
 the 0.3.10 ordering ruling); each line maps 1:1 to an MCP tool call
 (`agentdata_<domain>` tool, `op` + `params`).
@@ -741,7 +741,7 @@ agentdata security nvd_cves --keyword ransomware --limit 5
 agentdata security osv_vulns --package lodash --ecosystem npm
 agentdata security se_certse_feed --q Exchange --full
 
-# transportation (28)
+# transportation (34)
 agentdata transportation ca_ccar_aircraft --id 538042
 agentdata transportation ca_ccar_search --owner "AIR CANADA" --limit 3
 agentdata transportation ca_drivebc_areas
@@ -767,9 +767,15 @@ agentdata transportation us_dot_catalog --q railroads --limit 5
 agentdata transportation us_dot_resource_rows --id az4n-8mr2 --where "dot_number='963305'"
 agentdata transportation us_fmcsa_carriers --where "dot_number='963305'" --limit 3
 agentdata transportation us_nhtsa_makes
+agentdata transportation us_nhtsa_makes_for_manufacturer --name TOYOTA
 agentdata transportation us_nhtsa_manufacturer_details --name TOYOTA
 agentdata transportation us_nhtsa_models --make Honda
+agentdata transportation us_nhtsa_variable_values --variable "Body Class"
+agentdata transportation us_nhtsa_variables
 agentdata transportation us_nhtsa_vin_decode --vin 1FTFW1ET5DFC10212
+agentdata transportation us_nhtsa_vin_decode_long --vin 1FTFW1ET5DFC10212
+agentdata transportation us_nhtsa_wmi_decode --wmi 1FT
+agentdata transportation us_nhtsa_wmis_for_manufacturer --name TOYOTA
 ```
 
 ## Caching
@@ -802,6 +808,22 @@ runs on the same machine — that is by design.
 
 Newest first. Every version below is on PyPI and tagged on GitHub Releases; entries describe
 what changed for users of the SDK.
+
+### 0.3.119 — the vPIC depth lanes: the long-form decode, WMI cards and the variable dictionary (transportation 28 → 34)
+
+Six faces on the NHTSA provider that 0.3.118 introduced, all keyless. `us_nhtsa_vin_decode_long`
+is the card face's decode expressed as rows — one row per variable with its stable variable id,
+so the decode joins onto `us_nhtsa_variables` (the 145-variable dictionary of the decode card,
+with each variable's type, group and description) and its categorical values join onto
+`us_nhtsa_variable_values` (the valid values of one lookup variable — Body Class answers 71);
+`--extended` answers 145 rows, adding the four NCSA rows. `us_nhtsa_wmi_decode` is the card for a
+World Manufacturer Identifier — the three-character prefix that anchors a VIN to its
+manufacturer — and `us_nhtsa_wmis_for_manufacturer` lists every WMI a manufacturer holds
+(TOYOTA: 34). `us_nhtsa_makes_for_manufacturer` is the manufacturer→makes join: TOYOTA answers 21
+rows across four makes — TOYOTA 14, LEXUS 5, MAZDA 1 through the joint venture, SUBARU 1. The
+decode laws of 0.3.118 hold row-wise (HTTP 200 is never read as a clean decode; a garbage VIN
+carries the decoder's own correction in its Suggested VIN row), an unknown WMI, make or variable
+name is an honest empty answer, and every face carries the same public-domain grant.
 
 ### 0.3.118 — NHTSA vPIC and NCEI daily summaries: the U.S. pair (transportation 24 → 28, esg 24 → 25)
 

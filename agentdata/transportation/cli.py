@@ -360,6 +360,15 @@ def register(v, g):
     fh_makes.add_argument("--vehicle-type", dest="vehicle_type", default=None,
                           help="Vehicle type (GetMakesForVehicleType vocabulary, e.g. car); omit for the whole register")
 
+    fh_mkmfr = v.add_parser("us_nhtsa_makes_for_manufacturer", parents=[g()],
+                            help="The manufacturer→makes join (contains-match: TOYOTA answers 21 rows across four makes; keyless)",
+                            description="The manufacturer→makes join (GetMakeForManufacturer/{name}): every make a "
+                                        "manufacturer's registration feeds — TOYOTA answers 21 rows across four makes "
+                                        "(TOYOTA 14, LEXUS 5, MAZDA 1 through the joint venture, SUBARU 1). "
+                                        "THE CONTAINS-MATCH LAW applies; an unknown "
+                                        "fragment is an honest empty answer. Public domain — NHTSA's Terms of Use.")
+    fh_mkmfr.add_argument("--name", required=True, help="Manufacturer name fragment (contains-match; e.g. Toyota)")
+
     fh_mfr = v.add_parser("us_nhtsa_manufacturer_details", parents=[g()],
                           help="NHTSA manufacturer search (contains-match: TOYOTA answers 15 incl. the JV; keyless)",
                           description="The NHTSA manufacturer search (GetManufacturerDetails/{name}): a "
@@ -384,6 +393,25 @@ def register(v, g):
                                          "information and may be distributed or copied.'")
     fh_models.add_argument("--make", required=True, help="Make name, case-insensitive (e.g. Toyota, honda)")
 
+    fh_vals = v.add_parser("us_nhtsa_variable_values", parents=[g()],
+                           help="The valid values of one lookup-typed decode variable (Body Class answers 71; keyless)",
+                           description="The valid values of one decode-card variable (GetVehicleVariableValuesList): "
+                                       "{id, element_name, name} rows for the 81 lookup-typed variables — Body Class "
+                                       "71 values, Battery Type 9. CASE-INSENSITIVE on the variable name; a "
+                                       "string-typed or unknown name answers an empty register (a legitimate "
+                                       "answer — the dictionary face tells which of the 145 variables are lookup). "
+                                       "THE VALUE-ID JOIN: a decoded card's value_id equals an id here. Public domain.")
+    fh_vals.add_argument("--variable", required=True, help="Decode-variable name, case-insensitive (e.g. Body Class, Battery Type)")
+
+    fh_vars = v.add_parser("us_nhtsa_variables", parents=[g()],
+                           help="The decode card's 145-variable dictionary (DataType / GroupName / Description; keyless)",
+                           description="The decode card's variable dictionary (GetVehicleVariableList): 145 variables "
+                                       "with {id, name, data_type, group_name, description} — DataType is a closed "
+                                       "census (string 25 / lookup 81 / int 26 / decimal 13), GroupName carries 26 "
+                                       "groups (null on the six verdict/meta rows) and the Description arrives as "
+                                       "HTML paragraphs (tags stripped here). The dictionary face the long-form "
+                                       "decode's variable_id joins onto. Public domain — NHTSA's Terms of Use.")
+
     fh_vin = v.add_parser("us_nhtsa_vin_decode", parents=[g()],
                           help="One VIN's 154-variable identity/spec card (NHTSA vPIC decoder; keyless)",
                           description="The NHTSA vPIC decoder card for one VIN: 154 variables as strings "
@@ -400,6 +428,36 @@ def register(v, g):
     fh_vin.add_argument("--vin", required=True, help="VIN, 11-17 characters, never I/O/Q (walled locally)")
     fh_vin.add_argument("--extended", action="store_true",
                         help="Ride the extended lane (DecodeVinValuesExtended — fills NCSABodyType / NCSAMake / NCSAModel)")
+
+    fh_vinlong = v.add_parser("us_nhtsa_vin_decode_long", parents=[g()],
+                          help="The long-form decode: one VIN as 141 variable rows (145 with --extended; keyless)",
+                          description="The long-form decode (DecodeVin — the card face's decode expressed as rows): "
+                                      "one row per variable, {variable, variable_id, value, value_id}. THE "
+                                      "LONG-FORM LAW: 141 rows on the clean, the flagged and the garbage VIN "
+                                      "alike, and every variable_id sits in the variable dictionary's id range "
+                                      "(the rows join us_nhtsa_variables). THE SUGGESTED-VIN LAW: a garbage VIN "
+                                      "carries the decoder's own correction in the Suggested VIN row. --extended "
+                                      "rides DecodeVinExtended: 145 rows — the same 141 with identical values "
+                                      "plus the four NCSA rows (THE THREE-FIELD LAW, row-wise). Public domain.")
+    fh_vinlong.add_argument("--vin", required=True, help="VIN, 11-17 characters, never I/O/Q (walled locally)")
+    fh_vinlong.add_argument("--extended", action="store_true",
+                        help="Ride the extended long form (DecodeVinExtended — 145 rows, adds the four NCSA rows)")
+    fh_wmi = v.add_parser("us_nhtsa_wmi_decode", parents=[g()],
+                          help="One WMI's card — the VIN's first three characters (World Manufacturer Identifier; keyless)",
+                          description="One World Manufacturer Identifier card (DecodeWMI/{wmi}): CommonName, Make, "
+                                      "ManufacturerName, ParentCompanyName, VehicleType, URL and the "
+                                      "created/updated/available dates — the 3-character prefix that anchors every "
+                                      "VIN to its manufacturer. THE ZERO-IS-200 LAW: an unknown WMI answers "
+                                      "found=False / card=None. Public domain — NHTSA's Terms of Use.")
+    fh_wmi.add_argument("--wmi", required=True, help="WMI, exactly three characters, never I/O/Q (e.g. 1FT = Ford trucks)")
+
+    fh_wmis = v.add_parser("us_nhtsa_wmis_for_manufacturer", parents=[g()],
+                        help="Every WMI a manufacturer holds (contains-match: TOYOTA answers 34 WMIs; keyless)",
+                        description="Every World Manufacturer Identifier a manufacturer's registration holds "
+                                    "(GetWMIsForManufacturer/{name}): one row per WMI code with the country, the "
+                                    "vehicle type and the dates — TOYOTA answers 34 rows (the registration id "
+                                    "repeats, one row per WMI). THE CONTAINS-MATCH LAW applies. Public domain.")
+    fh_wmis.add_argument("--name", required=True, help="Manufacturer name fragment (contains-match; e.g. Toyota)")
 
 FLAT = {
     # 0.3.54 CA TC CCAR (dictionary head)
@@ -446,9 +504,15 @@ FLAT = {
                                     "order": a.order},
     # 0.3.118 E52: NHTSA vPIC four faces (slots: us_fmcsa_carriers < us_nhtsa_makes < us_nhtsa_manufacturer_details < us_nhtsa_models < us_nhtsa_vin_decode)
     "us_nhtsa_makes": lambda a: {"vehicle_type": a.vehicle_type},
+    "us_nhtsa_makes_for_manufacturer": lambda a: {"name": a.name},
     "us_nhtsa_manufacturer_details": lambda a: {"name": a.name},
     "us_nhtsa_models": lambda a: {"make": a.make},
+    "us_nhtsa_variable_values": lambda a: {"variable": a.variable},
+    "us_nhtsa_variables": lambda a: {},
     "us_nhtsa_vin_decode": lambda a: {"vin": a.vin, "extended": a.extended},
+    "us_nhtsa_vin_decode_long": lambda a: {"vin": a.vin, "extended": a.extended},
+    "us_nhtsa_wmi_decode": lambda a: {"wmi": a.wmi},
+    "us_nhtsa_wmis_for_manufacturer": lambda a: {"name": a.name},
 }
 
 
@@ -482,7 +546,13 @@ COUNTRY = {
     "us_dot_resource_rows": "US",
     "us_fmcsa_carriers": "US",
     "us_nhtsa_makes": "US",
+    "us_nhtsa_makes_for_manufacturer": "US",
     "us_nhtsa_manufacturer_details": "US",
     "us_nhtsa_models": "US",
+    "us_nhtsa_variable_values": "US",
+    "us_nhtsa_variables": "US",
     "us_nhtsa_vin_decode": "US",
+    "us_nhtsa_vin_decode_long": "US",
+    "us_nhtsa_wmi_decode": "US",
+    "us_nhtsa_wmis_for_manufacturer": "US",
 }
