@@ -7533,6 +7533,114 @@ class CompanyFaces:
                               evidence=ev, provider_id="ie_jobsireland", metas=[r["_meta"]],
                               query={"source": "raw", "upstream": r["params"]})
 
+    def us_oflc_disclosures(self, *, program=None, limit=200, execution=None, no_cache=None):
+        """company us_oflc_disclosures: the DOL OFLC foreign-labor performance page as a disclosure
+        inventory — 199 XLSX files direct on the page (2026-12-23 re-probe; the LCA quarterly series
+        is the modern cadence, the FY2019-and-earlier annuals remain). THE INDEX-IS-THE-PAGE LAW:
+        the inventory IS the page's anchor list, no pagination, no JSON side-channel. THE
+        HEADER-SUITE LAW: every dol.gov layer (page and files, even robots.txt) sits behind an Akamai
+        fingerprint gate that 403s the default SDK headers — the full browser suite rides the op
+        (transport ext 8b) and is what passes. Licence: public-domain (DOL copyright page,
+        archived)."""
+        self._co_only("us_oflc_disclosures")
+        r = company.us_oflc.disclosures_raw(program=program, limit=limit, cache=self._c._cache,
+                                            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        top = (result["files"] or [None])[0]
+        if program:
+            scope = f", program {program!r}: {result['files_total']} file(s)"
+        else:
+            scope = f" across {len(result['by_program'])} program(s)"
+        reason = (f"OFLC performance inventory: {result['files_total']} disclosure file(s)"
+                  + scope + (f", top {top['file']}" if top else ""))
+        return self._flat_env(
+            tool="us_oflc_disclosures",
+            input={"program": result["params"]["program"], "limit": result["limit_applied"]},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": f"{f['file']} · {f['program']} · {f['fiscal_year'] or '—'}"
+                                + (f" · {f['quarter']}" if f.get("quarter") else ""),
+                       "url": f["url"]} for f in result["files"][:5]],
+            provider_id="us_oflc", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+    def us_oflc_rows(self, *, file, fields=None, q=None, count=None, limit=20, offset=0,
+                     execution=None, no_cache=None):
+        """company us_oflc_rows: one OFLC disclosure XLSX as rows. THE WHOLE-FILE LAW: the file is
+        fetched whole (modern LCA quarterlies 50-80 MB, H-1B_FY2019 283 MB), cached 24h, parsed with
+        the standard library only (zipfile + iterparse; cells mapped by column LETTER — the sheet
+        omits empty cells). THE OPENDATA-VERBATIM LAW: 98 publisher header names folded to lower
+        snake case, values verbatim INCLUDING Excel serial dates (45930 = 2025-10-01). Default
+        projection = the 14-column hiring-signal core; --fields takes any subset; --q is a lowercase
+        substring over ANY column (the employer/FEIN lookup; slow path, tens of seconds);
+        EMPLOYER_FEIN is the strong key joinable to the identifier family."""
+        self._co_only("us_oflc_rows")
+        r = company.us_oflc.rows_raw(file, fields=fields, q=q, count=bool(count), limit=limit,
+                                     offset=offset, cache=self._c._cache,
+                                     no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        if result.get("rows_total") is not None:
+            size = f"{result['rows_total']} data rows in the sheet"
+        else:
+            size = "fast path — rows_total unknown without --count/--q"
+        reason = f"OFLC {result['file']}: {result['count']} row(s) — {size}"
+        if result.get("matched_total") is not None:
+            reason += f", {result['matched_total']} matched {result['params']['q']!r}"
+        if top:
+            reason += (f", top {top.get('case_number') or '—'} · {top.get('employer_name') or '—'}"
+                       + f" · FEIN {top.get('employer_fein') or '—'}")
+        return self._flat_env(
+            tool="us_oflc_rows",
+            input={"file": result["file"], "limit": result["limit_applied"], "offset": result["offset"],
+                   "q": result["params"]["q"], "count": bool(count)},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": f"{x.get('case_number')} · {x.get('employer_name')} · "
+                                f"FEIN {x.get('employer_fein')} · {x.get('visa_class')} · "
+                                f"{x.get('job_title')}",
+                       "url": "https://www.dol.gov/agencies/eta/foreign-labor/performance"}
+                      for x in rows[:5]],
+            provider_id="us_oflc", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+    def ie_cro_companies(self, *, q=None, status=None, limit=20, offset=0, count=None,
+                         execution=None, no_cache=None):
+        """company ie_cro_companies: Ireland's CRO company register as rows — the whole register as
+        one daily CSV (opendata.cro.ie CKAN dataset companies; 832,348 rows x 21 columns measured
+        2026-12-23, refreshed daily 04:00). THE STAY-OFF-THE-API LAW: robots disallows /api/ — the
+        face touches only the dataset page and the resource link that page itself publishes.
+        THE HOST-DUAL-FORM LAW: www.cro.ie 403s scripts; the open-data face lives only on the
+        opendata subdomain. company_num (the CRO registration number) is the strong key.
+        Licence: cc-by-4.0, declared in band on the dataset page."""
+        self._co_only("ie_cro_companies")
+        r = company.ie_cro.companies_raw(q=q, status=status, limit=limit, offset=offset,
+                                         count=bool(count), cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        if result.get("rows_total") is not None:
+            size = f"{result['rows_total']} rows in the register"
+        else:
+            size = "fast path — rows_total unknown without --count/--q/--status"
+        reason = (f"CRO Ireland register: {result['count']} row(s) — {size}"
+                  + (f", top {top.get('company_num')} · {top.get('company_name')} · "
+                     f"{top.get('company_status')}" if top else ""))
+        return self._flat_env(
+            tool="ie_cro_companies",
+            input={"q": result["params"]["q"], "status": result["params"]["status"],
+                   "limit": result["limit_applied"], "offset": result["offset"]},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": f"{x.get('company_num')} · {x.get('company_name')} · "
+                                f"{x.get('company_status')} · {x.get('company_type')} · "
+                                f"reg {x.get('company_reg_date') or '—'}",
+                       "url": "https://opendata.cro.ie/dataset/companies"} for x in rows[:5]],
+            provider_id="ie_cro", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
     def ie_jobsireland_job(self, id, *, execution=None, no_cache=None):
         """company ie_jobsireland_job: one vacancy's card — the JD text, the application channel
         (type/URL/auth flag), the expiration and the remuneration packages live here, not in the

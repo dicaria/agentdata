@@ -704,6 +704,30 @@ def register(v, g):
 
 
     # —— 0.3.116 E50 (dictionary slot: us_treasury_data < us_treasury_tables < wb_countries) ——
+    # —— 0.3.120 E54 O*NET occupational database (dictionary slot: us_onet_database <
+    # us_treasury_* — 'o'<'t'; the csv bundle variant of ten published formats; CC BY 4.0 declared
+    # twice in band — licence page + JSON-LD license field on the database page) ——
+    f_onet = v.add_parser("us_onet_database", parents=[g()],
+                          help="The O*NET occupational database bundle (keyless; 47 tables: occupations, tasks, skills, education; CC BY 4.0)",
+                          description="The O*NET Resource Center database as one CSV bundle (keyless; "
+                                      "db_31_1_csv.zip, 16.2 MB — ten variants are published and this face "
+                                      "rides the csv one; THE CSV-VARIANT LAW). Without --table: the table "
+                                      "inventory (name, file, bytes, header row). With --table: the table "
+                                      "verbatim — the publisher's own mixed-case header names are the row "
+                                      "keys (O*NET-SOC Code / Title / Description on occupation_data), "
+                                      "values verbatim; --q is a lowercase substring over any column; "
+                                      "--fields projects. THE VERSION-IS-ON-THE-PAGE LAW: the version is "
+                                      "parsed from the page's own bundle link, never hardcoded; the bundle "
+                                      "cache key carries the version (7-day TTL), so a quarterly bump is a "
+                                      "fresh fetch, not a stale answer. Licence: cc-by-4.0 declared twice "
+                                      "in band (the licence page and the database page's JSON-LD license "
+                                      "field)")
+    f_onet.add_argument("--table", default=None, help="Bundle table, snake case (e.g. occupation_data, task_statements, software_skills; default = the table inventory)")
+    f_onet.add_argument("--q", default=None, help="Lowercase substring over ANY column (whole-table scan)")
+    f_onet.add_argument("--fields", default=None, help="Comma list of columns to project (default = the table's own columns verbatim)")
+    f_onet.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 1000)")
+    f_onet.add_argument("--offset", type=int, default=0, help="Row offset over MATCHED rows (default 0)")
+    f_onet.add_argument("--count", action="store_true", help="Full scan for rows_total")
     f_ust_d = v.add_parser("us_treasury_data", parents=[g()],
                            help="U.S. Treasury Fiscal Data — one table: filters, columns, sort, paging",
                            description="One U.S. Treasury Fiscal Data table " + "(realtime, local execution; keyless — " + "/services/api/fiscal_service{endpoint}): "
@@ -895,6 +919,8 @@ FLAT = {
     "unsd_sdg_series": lambda a: {"series": a.series, "geo": a.geo, "time": a.time,
                                   "page": a.page, "page_size": a.page_size},
     # 0.3.116 E50 (us_treasury_data, us_treasury_tables)
+    "us_onet_database": lambda a: {"table": a.table, "q": a.q, "fields": a.fields,
+                                   "limit": a.limit, "offset": a.offset, "count": a.count},
     "us_treasury_data": lambda a: {"table": a.table, "filters": a.filter, "fields": a.fields, "sort": a.sort, "page_size": a.page_size, "page_number": a.page_number},
     "us_treasury_tables": lambda a: {"search": a.search, "dataset": a.dataset, "limit": a.limit, "offset": a.offset},
     "wb_countries": lambda a: {"page": a.page, "per_page": a.per_page},
@@ -977,6 +1003,7 @@ COUNTRY = {
     "unsd_sdg_indicators": "GLOBAL",
     "unsd_sdg_series": "GLOBAL",
     # 0.3.116 E50 (slot: us_treasury_data, us_treasury_tables)
+    "us_onet_database": "US",
     "us_treasury_data": "US",
     "us_treasury_tables": "US",
     "wb_countries": "GLOBAL",

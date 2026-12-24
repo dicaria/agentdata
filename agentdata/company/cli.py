@@ -1562,6 +1562,27 @@ def register(v, g):
     # —— 0.3.35 IN SEBI registers batch (dictionary slot: in_sebi_* between gg_gfsc and je_jfsc) ——
     # —— 0.3.112 E46 job-postings faces (booklets 787 + 788; dictionary slots; the wire laws live in
     # the engine modules) ——
+    # —— 0.3.120 E54 IE CRO open-data register (dictionary slot: ie_cbi_* < ie_cro_companies <
+    # ie_jobsireland_* — 'b'<'r'<'j'; robots disallows /api/ — the face rides the dataset page and
+    # its own resource link only; Crawl-delay 10 prices the host at 0.1 rps) ——
+    f_icro = v.add_parser("ie_cro_companies", parents=[g()],
+                          help="Ireland's CRO company register as rows (keyless; 832k companies, daily refresh; CC BY 4.0)",
+                          description="The whole Companies Registration Office register as one daily CSV "
+                                      "(keyless; opendata.cro.ie CKAN dataset companies — 832,348 rows x 21 "
+                                      "columns measured 2026-12-23, refreshed 04:00). THE STAY-OFF-THE-API "
+                                      "LAW: robots disallows /api/ — the face touches only the dataset page "
+                                      "and the resource link that page itself publishes. THE HOST-DUAL-FORM "
+                                      "LAW: www.cro.ie 403s scripts; the open-data face lives only on the "
+                                      "opendata subdomain. 21 columns verbatim: company_num (the CRO "
+                                      "registration number — the strong key), company_name, status/type "
+                                      "codes+names, reg/ARD/accounts/dissolution dates, the four-line "
+                                      "address, NACE v2 code, eircode. THE WHOLE-REGISTER LAW: the 47.8 MB "
+                                      "zip is fetched once, cached 24 h, and scanned per call")
+    f_icro.add_argument("--q", default=None, help="Company-name substring, case-insensitive (default = unfiltered scan)")
+    f_icro.add_argument("--status", default=None, help="Exact company_status (e.g. Live, Dissolved; normal name from the register)")
+    f_icro.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 1000 — a bulk register: iterate with offset)")
+    f_icro.add_argument("--offset", type=int, default=0, help="Row offset over MATCHED rows (default 0)")
+    f_icro.add_argument("--count", action="store_true", help="Full scan for rows_total")
     f_iejob = v.add_parser("ie_jobsireland_job", parents=[g()],
                            help="One JobsIreland vacancy's card — JD text, application channel, expiration (IE)",
                            description="One vacancy of JobsIreland, Ireland's public job board (keyless): the card "
@@ -2923,6 +2944,43 @@ def register(v, g):
     # us_sec_companyconcept ('1'<'c') and us_sec_filing_document < us_sec_form4_transactions <
     # us_sec_frames ('fi'<'fo'<'fr'); the structured ownership layer: zero new provider buckets,
     # edgar_cik submissions + edgar_arch index/doc) ——
+    # —— 0.3.120 E54 OFLC foreign-labor disclosures (dictionary slot: tx_tdlr_* < us_oflc_* <
+    # usaspending_* — '_'<'a'; the Akamai fingerprint gate takes the full browser header suite on
+    # EVERY dol.gov layer — page and files, robots.txt 403s unreadable) ——
+    f_oflci = v.add_parser("us_oflc_disclosures", parents=[g()],
+                           help="The DOL OFLC foreign-labor performance inventory (keyless; 199 XLSX disclosure files: LCA/H-1B, H-2A, H-2B, PERM, PW, CW-1)",
+                           description="The disclosure-file inventory of OFLC's performance-data page "
+                                       "(keyless; THE INDEX-IS-THE-PAGE LAW: the inventory IS the page's "
+                                       "anchor list — no pagination, no JSON side-channel). Program stems: "
+                                       "LCA (the modern quarterly H-1B series), H-1B (the FY2019-and-earlier "
+                                       "annuals), H-2A, H-2B, PERM, PW/PWD, CW-1/CW, Icert. Rows via "
+                                       "us_oflc_rows --file <name>. Akamai gate: the full browser header "
+                                       "suite rides every dol.gov call (the default SDK headers 403). "
+                                       "Licence: public-domain (DOL copyright page).")
+    f_oflci.add_argument("--program", default=None,
+                         help="Filter by program stem (e.g. LCA, H-2A, PERM, CW-1; default = all programs)")
+    f_oflci.add_argument("--limit", type=int, default=200, help="Files to return (default 200; the 2026-12-23 census is 199)")
+    f_oflcr = v.add_parser("us_oflc_rows", parents=[g()],
+                           help="One OFLC disclosure XLSX as rows (keyless; EMPLOYER_FEIN strong key; --q whole-sheet substring lookup)",
+                           description="One disclosure file's sheet as rows (keyless; THE WHOLE-FILE LAW: the "
+                                       "file is fetched whole — modern LCA quarterlies 50-80 MB, the FY2019 "
+                                       "H-1B annual 283 MB — cached 24 h, parsed with the standard library "
+                                       "only). 98 publisher columns verbatim (THE OPENDATA-VERBATIM LAW: "
+                                       "lower snake-case keys, values verbatim INCLUDING Excel serial dates "
+                                       "(45930 = 2025-10-01)); the default projection is the 14-column "
+                                       "hiring-signal core (case_number/case_status/dates/visa_class/job_"
+                                       "title/soc/employer_name/EMPLOYER_FEIN/city/state/naics). --q is a "
+                                       "lowercase substring over ANY column (the employer/FEIN lookup; the "
+                                       "slow path scans the whole sheet — LCA_FY2025_Q4 = 118,580 data rows "
+                                       "x 98 columns, tens of seconds); --count asks for rows_total")
+    f_oflcr.add_argument("--file", required=True,
+                         help="Disclosure file name from us_oflc_disclosures (e.g. LCA_Disclosure_Data_FY2025_Q4.xlsx)")
+    f_oflcr.add_argument("--fields", default=None,
+                         help="Comma list of columns to project (default = the 14-column hiring-signal core; us_oflc_rows without rows lists `columns`)")
+    f_oflcr.add_argument("--q", default=None, help="Lowercase substring over ANY column (whole-sheet scan; e.g. --q acme or a FEIN 06-1506026)")
+    f_oflcr.add_argument("--count", action="store_true", help="Full scan for rows_total (the slow path)")
+    f_oflcr.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 500)")
+    f_oflcr.add_argument("--offset", type=int, default=0, help="Row offset over MATCHED rows (default 0)")
     f15pre = v.add_parser("us_sec_13dg_stakes", parents=[g()],
                           help="SEC Schedule 13D/G activist stakes on one CIK (structured 2022+ schema parsed)",
                           description="Schedule 13D/G under one CIK (issuer OR filer — jointly filed): "
@@ -3362,6 +3420,8 @@ FLAT = {
                                          "stock_code": a.stock_code},
     "ie_cbi_short_positions": lambda a: {"scope": a.scope, "offset": a.offset, "limit": a.limit,
                                          "holder": a.holder, "isin": a.isin},
+    "ie_cro_companies": lambda a: {"q": a.q, "status": a.status, "limit": a.limit,
+                                   "offset": a.offset, "count": a.count},
     "ie_jobsireland_job": lambda a: {"id": a.id},
     "ie_jobsireland_jobs": lambda a: {"page": a.page},
     "in_sebi_default_brokers": lambda a: {},
@@ -3526,6 +3586,9 @@ FLAT = {
     "uk_fca_short_reportable": lambda a: {},
     # 0.3.75 E17 EDGAR holdings-disclosure family (dictionary slots: us_sec_13dg_stakes < us_sec_13f_holdings <
     # us_sec_companyconcept — '1'<'c'; form4 rides between filing_document and frames — 'fi'<'fo'<'fr')
+    "us_oflc_disclosures": lambda a: {"program": a.program, "limit": a.limit},
+    "us_oflc_rows": lambda a: {"file": a.file, "fields": a.fields, "q": a.q, "count": a.count,
+                               "limit": a.limit, "offset": a.offset},
     "us_sec_13dg_stakes": lambda a: {"cik": a.cik, "limit": a.limit},
     # 0.3.85 E27 SEC bulk pair (slots: 13f_filings < 13f_holdings; financial_statements
     # between filing_document and form4_transactions — 'file'<'fin'<'for')
@@ -3693,6 +3756,7 @@ COUNTRY = {
     "hk_hkexnews_search": "HK",
     "hk_sfc_short_positions": "HK",
     "ie_cbi_short_positions": "IE",
+    "ie_cro_companies": "IE",
     "ie_jobsireland_job": "IE",
     "ie_jobsireland_jobs": "IE",
     "in_sebi_default_brokers": "IN",
@@ -3805,6 +3869,8 @@ COUNTRY = {
     # renamed pre-release 2026-11-17 — the two shipped faces keep deprecated sec_* aliases, removal 0.4.x)
     # 0.3.75 E17 EDGAR holdings-disclosure family (13dg/13f sort before companyconcept — '1'<'c';
     # form4 between filing_document and frames — 'fi'<'fo'<'fr')
+    "us_oflc_disclosures": "US",
+    "us_oflc_rows": "US",
     "us_sec_13dg_stakes": "US",
     # 0.3.85 E27 SEC bulk pair (13f_filings < 13f_holdings; financial_statements
     # between filing_document and form4_transactions)

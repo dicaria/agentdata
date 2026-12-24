@@ -767,6 +767,56 @@ class EconomyFaces:
                               metas=[], query={"source": "frozen-snapshot", "frozen": cat["frozen"],
                                                "upstream": r["params"]})
 
+    def us_onet_database(self, *, table=None, q=None, fields=None, limit=20, offset=0, count=None,
+                         execution=None, no_cache=None):
+        """economy us_onet_database: the O*NET Resource Center occupational database — the whole CSV
+        bundle (db_31_1_csv.zip, 16.2 MB, 47 tables) fetched whole and cached 7 days under its
+        version key (THE CSV-VARIANT LAW: ten variants are published; this face rides the csv one).
+        Without --table: the table inventory (name, file, bytes, header row). With --table: the
+        table verbatim — the publisher's own mixed-case header names are the row keys (O*NET-SOC
+        Code / Title / Description on occupation_data), values verbatim; --q is a lowercase
+        substring over any column; --fields projects. THE VERSION-IS-ON-THE-PAGE LAW: the version
+        is parsed from the page's own bundle link, never hardcoded. Licence: cc-by-4.0 declared
+        twice in band (the licence page and the database page's JSON-LD license field)."""
+        self._economy_only("us_onet_database")
+        r = economy.us_onet.database_raw(table=table, q=q, fields=fields, limit=limit, offset=offset,
+                                         count=bool(count), cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        if "tables" in result:
+            tables = result["tables"]
+            top = (tables or [None])[0]
+            reason = (f"O*NET {result['version']} csv bundle: {result['count']} table(s)"
+                      + (f", top {top['table']} ({top['bytes']} B)" if top else ""))
+            return self._flat_env(
+                tool="us_onet_database",
+                input={"table": None, "limit": result["params"]["limit"]},
+                reason=reason,
+                result=result,
+                evidence=[{"quote": f"{x['table']} · {x['bytes']} B · {', '.join(x['header'][:4])}..."}
+                          for x in tables[:5]],
+                provider_id="us_onet", metas=[r["_meta"]],
+                query={"source": "raw", "upstream": r["params"]},
+            )
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        if result.get("rows_total") is not None:
+            size = f"{result['rows_total']} data rows in the table"
+        else:
+            size = "fast path — rows_total unknown without --count/--q"
+        reason = (f"O*NET {result['version']} {result['table']}: {result['count']} row(s) — {size}"
+                  + (f", top {str(list(top.values())[:2])}" if top else ""))
+        return self._flat_env(
+            tool="us_onet_database",
+            input={"table": result["table"], "q": result["params"]["q"],
+                   "limit": result["limit_applied"], "offset": result["offset"]},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": " · ".join(str(v)[:60] for v in list(x.values())[:3])}
+                      for x in rows[:5]],
+            provider_id="us_onet", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
     def us_treasury_data(self, table, *, filters=None, fields=None, sort=None, page_size=100,
                          page_number=1, execution=None, no_cache=None):
         """economy us_treasury_data: one U.S. Treasury Fiscal Data table — --filter

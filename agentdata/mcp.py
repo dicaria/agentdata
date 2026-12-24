@@ -31,6 +31,7 @@ import json
 import os
 import sys
 import uuid
+from typing import Any, Callable
 
 from . import __version__
 from .errors import SdkError
@@ -71,11 +72,17 @@ def _domain_tables() -> tuple[dict[str, dict[str, object]], dict[str, str]]:
 
 
 class _State:
-    """Mutable server state: domain tables, lazily-built engine client, remote premium tools."""
+    """Mutable server state: domain tables, lazily-built engine client, remote premium tools.
 
-    def __init__(self) -> None:
+    `transport` is injectable for tests (default: urllib.request.urlopen) — the tests replay the
+    hosted endpoint's Streamable-HTTP behaviour (202 + empty body for notifications) without a
+    network.
+    """
+
+    def __init__(self, transport: Callable[..., Any] | None = None) -> None:
         self.tables, self.domain_errors = _domain_tables()
         self._client = None
+        self._transport = transport
         self.remote_tools: list[dict] = []   # premium tools (server-authoritative schemas)
         self.remote_ready = False
 
@@ -145,6 +152,9 @@ class _State:
 
     # —— remote premium plane ——
     def _remote_post(self, payload: dict) -> object:
+        """POST one JSON-RPC message. Returns the parsed reply, or None when the server accepted
+        a notification with 202 and no body (MCP Streamable HTTP) — that empty body is the
+        success path for notifications, not something to JSON-parse."""
         import urllib.request
         api_key = (os.environ.get("AGENTDATA_API_KEY") or "").strip()
         req = urllib.request.Request(
@@ -158,9 +168,12 @@ class _State:
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=REMOTE_TIMEOUT) as r:
+        transport = self._transport or urllib.request.urlopen
+        with transport(req, timeout=REMOTE_TIMEOUT) as r:
             body = r.read().decode("utf-8", "replace")
-        ctype = r.headers.get("Content-Type", "")
+            ctype = r.headers.get("Content-Type", "")
+        if not body.strip():
+            return None
         if "text/event-stream" in ctype:
             for line in body.splitlines():
                 if line.startswith("data: "):
@@ -168,20 +181,35 @@ class _State:
             raise RuntimeError("SSE response carried no data line")
         return json.loads(body)
 
+    def _remote_request(self, payload: dict) -> dict:
+        """POST a JSON-RPC request (one that carries an `id`) and return its `result`-bearing
+        reply. No reply, a non-object reply, or a JSON-RPC `error` all raise — a request never
+        succeeds on an empty body, and an error object is never mistaken for a result."""
+        resp = self._remote_post(payload)
+        if not isinstance(resp, dict):
+            raise RuntimeError("remote returned no JSON-RPC response")
+        if "error" in resp:
+            raise RuntimeError(f"remote error: {json.dumps(resp['error'], ensure_ascii=False)[:300]}")
+        return resp
+
     def connect_remote(self) -> None:
         api_key = (os.environ.get("AGENTDATA_API_KEY") or "").strip()
         if not api_key:
             _log("premium plane disabled: AGENTDATA_API_KEY not set (free plane only)")
             return
         try:
-            self._remote_post({"jsonrpc": "2.0", "method": "initialize", "params": {
+            # initialize is a request (needs an `id` to be answered); initialized is a
+            # notification (the server answers 202 with no body)
+            self._remote_request({"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {},
                 "clientInfo": {"name": SERVER_NAME, "version": "stdio-bridge"},
             }})
             self._remote_post({"jsonrpc": "2.0", "method": "notifications/initialized"})
-            resp = self._remote_post({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
-            result = resp.get("result", resp)
+            resp = self._remote_request({"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}})
+            result = resp.get("result")
+            if not isinstance(result, dict):
+                raise RuntimeError("tools/list response carries no result")
             self.remote_tools = list(result.get("tools", []))
             self.remote_ready = True
             _log(f"premium plane live: {len(self.remote_tools)} hosted tools from {REMOTE_URL}")
@@ -191,11 +219,11 @@ class _State:
             _log(f"premium plane disabled: remote unreachable ({e})")
 
     def call_remote(self, name: str, arguments: dict) -> dict:
-        resp = self._remote_post({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                                  "params": {"name": name, "arguments": arguments}})
+        resp = self._remote_request({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                                     "params": {"name": name, "arguments": arguments}})
         result = resp.get("result")
-        if result is None:
-            raise RuntimeError(f"remote error: {json.dumps(resp.get('error', resp))[:300]}")
+        if not isinstance(result, dict):
+            raise RuntimeError("remote returned no result")
         return result
 
 

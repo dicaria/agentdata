@@ -1,12 +1,12 @@
 {
- "sdk_version": "0.3.119",
+ "sdk_version": "0.3.120",
  "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider). License = the redistribution tier of the upstream data (free-with-attribution notes carry the required attribution line; a face without the key is not yet audited — see license-tier-audit booklet).",
  "counts": {
-  "faces": 513,
+  "faces": 517,
   "domains": 9,
   "by_domain": {
-   "company": 203,
-   "economy": 58,
+   "company": 206,
+   "economy": 59,
    "esg": 25,
    "healthcare": 38,
    "legal": 96,
@@ -15,7 +15,7 @@
    "security": 17,
    "transportation": 34
   },
-  "license": 106
+  "license": 110
  },
  "faces": [
   {
@@ -705,6 +705,16 @@
    "summary": "CBI significant net short positions (double-tab xlsx; current 51 or historical 563 rows)"
   },
   {
+   "face": "ie_cro_companies",
+   "domain": "company",
+   "provider": "ie_cro",
+   "jurisdiction": "IE",
+   "summary": "Ireland's CRO company register as rows (keyless; 832k companies, daily refresh; CC BY 4.0)",
+   "license": "cc-by-4.0",
+   "license_note": "CRO open-data register under Creative Commons Attribution 4.0, declared in band on the dataset page",
+   "license_evidence": "https://opendata.cro.ie/dataset/companies — licence marks archived (cro_companies.html, 2026-12-23)"
+  },
+  {
    "face": "ie_jobsireland_job",
    "domain": "company",
    "provider": "ie_jobsireland",
@@ -1341,6 +1351,26 @@
    "summary": "UK reportable shares list — the short-selling-ban-exempt universe (1,365 ISINs)"
   },
   {
+   "face": "us_oflc_disclosures",
+   "domain": "company",
+   "provider": "us_oflc",
+   "jurisdiction": "US",
+   "summary": "The DOL OFLC foreign-labor performance inventory (keyless; 199 XLSX disclosure files: LCA/H-1B, H-2A, H-2B, PERM, PW, CW-1)",
+   "license": "public-domain",
+   "license_note": "US DOL federal works — the DOL copyright page: materials created by the federal government are generally part of the public domain and may be used, reproduced and distributed without permission; not to be used in a manner implying DOL affiliation or endorsement",
+   "license_evidence": "https://www.dol.gov/general/aboutdol/copyright — archived whole (dol_public_domain.html, 2026-12-23)"
+  },
+  {
+   "face": "us_oflc_rows",
+   "domain": "company",
+   "provider": "us_oflc",
+   "jurisdiction": "US",
+   "summary": "One OFLC disclosure XLSX as rows (keyless; EMPLOYER_FEIN strong key; --q whole-sheet substring lookup)",
+   "license": "public-domain",
+   "license_note": "US DOL federal works — see us_oflc_disclosures; the disclosure files are OFLC's own records (the page's third-party-copyright caveat does not touch them)",
+   "license_evidence": "https://www.dol.gov/general/aboutdol/copyright — archived whole (dol_public_domain.html, 2026-12-23)"
+  },
+  {
    "face": "us_sec_13dg_stakes",
    "domain": "company",
    "provider": "edgar-cik",
@@ -1905,6 +1935,16 @@
    "provider": "unsd_sdg",
    "jurisdiction": "GLOBAL",
    "summary": "UNSD SDG series observations — series granularity only"
+  },
+  {
+   "face": "us_onet_database",
+   "domain": "economy",
+   "provider": "us_onet",
+   "jurisdiction": "US",
+   "summary": "The O*NET occupational database bundle (keyless; 47 tables: occupations, tasks, skills, education; CC BY 4.0)",
+   "license": "cc-by-4.0",
+   "license_note": "O*NET Resource Center content under CC BY 4.0 — credit O*NET and the U.S. Department of Labor, Employment and Training Administration as the source",
+   "license_evidence": "https://www.onetcenter.org/license.html (archived page_onet_license.html, 2026-12-23) + the database page's machine-readable JSON-LD \"license\": \"https://creativecommons.org/licenses/by/4.0/\""
   },
   {
    "face": "us_treasury_data",
