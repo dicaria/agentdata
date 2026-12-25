@@ -1,0 +1,185 @@
+{
+ "version": 4,
+ "updated_at": "2026-12-25",
+ "note": "领域机器注册表（唯一真源，2026-10-14 用户裁定）：README domain 行、staging manifest domain_code、harvest/shared/check-domains.mjs 三方以此校验。领域文档 docs/domains/<码>.md 是人读真源，本表是其机器镜像——两处冲突时先改文档再同步本表，并留变更记录。域码 closed：新增走 domains/README.md 新建门槛 + 对辩。",
+ "domains": {
+  "company": {
+   "doc": "docs/domains/company.md",
+   "channel": "harvest/domains/company/"
+  },
+  "healthcare": {
+   "doc": "docs/domains/healthcare.md"
+  },
+  "esg": {
+   "doc": "docs/domains/esg.md"
+  },
+  "legal": {
+   "doc": "docs/domains/legal.md"
+  },
+  "procurement": {
+   "doc": "docs/domains/procurement.md"
+  },
+  "research": {
+   "doc": "docs/domains/research.md",
+   "note": "2026-10-26 立轴（长程探索批，0.2.2 曾名 grants、0.2.4 改名 research）：研发·论文·科研机构域；SDK 十一面（nih_reporter_projects/nsf_awards/nih_reporter_publications/openalex_works/openalex_institutions/crossref_works/gtr_projects/icite_pubs/biorxiv_details/opencitations_citations/epmc_literature），raw 批线 us/nih-reporter 现役（本域语义）；0.3.86 DX2 发现层修复批：+epmc_literature（Europe PMC core 带摘要，与 healthcare epmc_search 同 id 跨域复用=dk-ft 先例）+ openalex_works 补 abstract/venue 投影与日期窗/类型/排序参数 + 别名行补论文族（rank 律）；0.3.88 E28 读层+enrichment 八面（11→19）：epmc_citations（ID-FORM 律）/epmc_fulltext（JATS 段图 NON-OA 500 律）同源 provider 复用 + ar5iv_fulltext_html（arXiv robots 出局的合规替身）+ openalex_sources（ISSN-L join 脊柱）+ unpaywall_doi（EMAIL 律）+ datacite_dois（bracket 分页）+ doaj_articles（CLAMP 律）+ hf_papers_daily（两日窗）全 GLOBAL；biorxiv_details +--server biorxiv|medrxiv 零新面；pubmed_search 新负（eutils blanket robots 禁）"
+  },
+  "security": {
+   "doc": "docs/domains/security.md",
+   "note": "2026-10-26 立轴（长程探索批）：安全漏洞情报域；SDK 面 osv_vulns/cisa_kev_catalog 已上线，raw 批线未启动"
+  },
+  "economy": {
+   "doc": "docs/domains/economy.md",
+   "note": "2026-11-02 立轴（0.3.23，第八域）：宏观与国别统计域=国家级分母层（主体是国家不是公司，不发企业事实、不占 rec_type、不进 db 主档）；SDK 十面（wb_wdi_values/wb_wdi_indicators/wb_countries/eurostat_table/ecb_fx_rates/fred_series/who_xmart_indicators/who_xmart_values/un_comtrade_trade/ilo_stat_indicator）全 keyless；raw 批线未启动"
+  },
+  "transportation": {
+   "doc": "docs/domains/transportation.md",
+   "note": "2026-11-10 立轴（0.3.54，第九域，用户裁定 A 归拢立轴）：运输器物与运营人的安全/合规事实层——航空/公路/铁路/海事四子线；SDK 九面（paris_mou_bans/detentions/inspections/low_performance_companies+thetis_mrv_datasets+euasl_datasets 自 esg 迁入，us_fmcsa_carriers 自 company 迁入，ca_ccar_search+ca_ccar_aircraft 新上）；raw 批线未启动（CCAR id 枚举/CADORS 五 CSV/FMCSA census/NHTSA flat/ERA 收批时建通道）"
+  },
+  "training": {
+   "doc": "docs/domains/training.md",
+   "note": "2026-12-22 立域（RFC-004，第十域，用户裁定「trainlib 是单独一个 domain，就是 training」）：培训资料只读 Hub 面——OmniHub /v1/training 九个 GET（operationId training.*，entitlement training_hub）；hub_only=只有 Hub 授权面、没有语料采集面（无 harvest/raw/SDK face，gen-free-snapshot --all 跳过）；数据由 train-corpus 构建管线（D:/trainlib）导出经 Gatehouse 工单灌 coach_ro.omnihub_db 五张 trainlib_* 表；对外面只出 licence_class=public 的资料（许可门在 OmniHub 仓储层）；2026-12-25 0.3.124 E58：**hub_only 撤销**——十七个本地 SDK 面自 company/economy 零改名迁入（教育/技能/资格簇：ESCO 检索+批量包、O*NET、France compétences RNCP/RS、Ofqual 资格登记册、IPEDS、College Scorecard、DOL 注册学徒制赞助方；用户裁定「这几个新增的更符合 training 这个 domain，为啥免费的 API 不能有 training 的 domain，又不冲突」）；registry v4；`gen-free-snapshot.mjs --all` 自此纳入 training；Hub 授权面（entitlement training_hub）与 train-corpus 灌库管线不变"
+  }
+ },
+ "pending_domains": {
+  "semiconductor": "未立项（BIS 实体清单等，见 domains/README.md 领域清单）",
+  "finance": "未立项（买家垂直，不是数据垂直）",
+  "auto-parts": "未立项（工信部公告/召回）"
+ },
+ "sources": {
+  "au/asx": "company",
+  "be/kbo": "company",
+  "ca/hc-dpd": "healthcare",
+  "ca/mdall": "healthcare",
+  "cn/ccgp": "procurement",
+  "cn/cde": "healthcare",
+  "cn/cdr-adr": "healthcare",
+  "cn/cninfo": "company",
+  "cn/csrc": "company",
+  "cn/gd-opendata": "company",
+  "cn/gsxt": "company",
+  "cn/hebei-gxt": "company",
+  "cn/hubei-gxt": "procurement",
+  "cn/hubei-mpa": "healthcare",
+  "cn/hubei-wjw": "healthcare",
+  "cn/hunan-gxt": "company",
+  "cn/import-view": "company",
+  "cn/jiangsu-gxt": "company",
+  "cn/jiangsu-wjw": "healthcare",
+  "cn/miit": "company",
+  "cn/ncsti": "company",
+  "cn/neml": "healthcare",
+  "cn/nhc-yzygj": "healthcare",
+  "cn/nhsa": "healthcare",
+  "cn/nmpa-approval": "healthcare",
+  "cn/nmpa-quality": "healthcare",
+  "cn/opendata-survey": "company",
+  "cn/sd-opendata": "company",
+  "cn/sse-inquiry": "company",
+  "cn/szse-inquiry": "company",
+  "cn/shandong-wjw": "healthcare",
+  "cn/sh-opendata": "company",
+  "cn/sheitc": "company",
+  "cn/smpaa": "healthcare",
+  "cn/suzhou-scjgj": "healthcare",
+  "cn/tianjin-gxt": "procurement",
+  "cn/zj-mpa": "healthcare",
+  "cn/zj-opendata": "company",
+  "de/offeneregister": "company",
+  "global/ema": "healthcare",
+  "global/esma-firds": "company",
+  "global/eu-fsd-sanctions": "legal",
+  "global/gleif": "company",
+  "global/jrc-euets-firms": "esg",
+  "hk/hkex": "company",
+  "hk/hkexnews": "company",
+  "jp/edinet": "company",
+  "jp/nta": "company",
+  "kr/dart": "company",
+  "tw/gcis": "company",
+  "tw/tpex": "company",
+  "tw/twse": "company",
+  "uk/companies-house": "company",
+  "uk/cqc": "healthcare",
+  "uk/gazette": "legal",
+  "uk/nhs-ods": "healthcare",
+  "us/clinicaltrials": "healthcare",
+  "us/cms": "healthcare",
+  "us/drugspend": "healthcare",
+  "us/echo": "esg",
+  "us/fda-inspections": "healthcare",
+  "us/ghgrp": "esg",
+  "us/nih-reporter": "research",
+  "us/nppes": "healthcare",
+  "us/openfda": "healthcare",
+  "us/openpayments": "healthcare",
+  "us/orangebook": "healthcare",
+  "us/osha-ita": "esg",
+  "us/purplebook": "healthcare",
+  "us/sec": "company",
+  "us/sec-enforcement": "legal",
+  "us/trade-csl": "legal",
+  "us/tri": "esg",
+  "us/occ-enforcement": "legal",
+  "us/fed-enforcement": "legal",
+  "us/fdic-edos": "legal"
+ },
+ "rec_type_owners": {
+  "_note": "staging-schema.md §2 词表（人读真源）的机器镜像。'*'=主数据层通用型（全域可发射）；其余=语义归属域（发射前查该域主档 §5）；多主=共用契约（如 enforcement_action 的 environment|securities 枚举）。",
+  "attribute_fact": [
+   "*"
+  ],
+  "concentration_fact": [
+   "*"
+  ],
+  "company_identifier_assertion": [
+   "*"
+  ],
+  "company_mention": [
+   "*"
+  ],
+  "company_text_fact": [
+   "*"
+  ],
+  "contact_point": [
+   "*"
+  ],
+  "name_assertion": [
+   "*"
+  ],
+  "relationship_assertion": [
+   "*"
+  ],
+  "listing_fact": [
+   "company"
+  ],
+  "market_status_snapshot": [
+   "company"
+  ],
+  "qualification": [
+   "company",
+   "healthcare"
+  ],
+  "disclosure_document": [
+   "company"
+  ],
+  "procurement": [
+   "procurement"
+  ],
+  "facility": [
+   "esg"
+  ],
+  "facility_metric": [
+   "esg"
+  ],
+  "enforcement_action": [
+   "legal",
+   "esg"
+  ],
+  "sanction_observation": [
+   "legal"
+  ],
+  "public_notice": [
+   "legal"
+  ]
+ }
+}

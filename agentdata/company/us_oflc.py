@@ -36,12 +36,26 @@ scan, tens of seconds).
 THE OPENDATA-VERBATIM LAW: the row keys are the sheet's own 98 header names folded to lower snake case
 (case_number, case_status, received_date, ..., employer_name, employer_fein, naics_code,
 prevailing_wage, ...); values stay verbatim — INCLUDING the dates, which the sheet stores as raw Excel
-serial numbers (45930 = 2025-10-01), not formatted text. A mirror face, not a re-coder. The default
-projection is the 14-column hiring-signal core (--fields takes any subset of `columns`):
-case_number, case_status, received_date, decision_date, visa_class, job_title, soc_code, soc_title,
-total_worker_positions, employer_name, employer_fein, employer_city, employer_state, naics_code.
-EMPLOYER_FEIN is the strong key: the federal employer identification number, direct in every row —
-joinable to the identifier family.
+serial numbers (45930 = 2025-10-01), not formatted text. A mirror face, not a re-coder. --fields takes
+any subset of `columns`.
+
+THE FILE'S-OWN-CORE LAW (0.3.121, batch E55 — corrects the 0.3.120 default): the inventory holds
+several column families, not one. The LCA disclosure sheet is 98 columns wide and carries the
+14-column hiring-signal core by its own names; PERM is 140 columns wide with its OWN names
+(emp_business_name / emp_fein / emp_city / pwd_soc_code / class_of_admission ...); and the appendix
+and worksite sheets are narrow (LCA_Appendix_A 5, H-2A_Addendum_A 7, PW_Worksites 12,
+H-2B_Appendix_A 13, CW-1_Appendix_A 28 columns — all measured 2026-12-24). The 0.3.120 default was
+LCA-shaped and answered those files as rows of nulls (PERM: 5 of 14 keys filled; the appendices:
+1-3). The default now follows the file: a narrow sheet (20 columns or fewer) is projected WHOLE; a
+wide sheet projects the 14 hiring-signal CONCEPTS through an ordered alias table onto the sheet's
+own column names, under those names, and a concept with no column in that sheet is simply absent
+from its rows (never padded with nulls); a wide sheet the alias table cannot place (fewer than 5
+concepts) falls back to its own first 14 columns. `projection` in the result names which of the
+three ran (sheet / core / head / fields). The LCA file resolves to exactly the 0.3.120 fourteen.
+
+EMPLOYER_FEIN is the strong key: the federal employer identification number, direct in every row of
+the disclosure sheets (employer_fein on LCA, emp_fein on PERM, employer_client_fein on the CW-1
+appendix) — joinable to the identifier family.
 
 Licence: public-domain — DOL's own copyright page (www.dol.gov/general/aboutdol/copyright, read
 2026-12-23 and archived whole): "Materials created by the federal government are generally part of the
@@ -76,9 +90,29 @@ _HEADERS = {
     "Sec-Fetch-Site": "same-origin",
     "Upgrade-Insecure-Requests": "1",
 }
-_DEFAULT_FIELDS = ("case_number", "case_status", "received_date", "decision_date", "visa_class",
-                   "job_title", "soc_code", "soc_title", "total_worker_positions", "employer_name",
-                   "employer_fein", "employer_city", "employer_state", "naics_code")
+# THE FILE'S-OWN-CORE LAW: the 14 hiring-signal concepts, each with its column names in priority order
+# (the first name is the LCA disclosure sheet's; the others were measured on PERM and the CW-1 appendix
+# on 2026-12-24). A concept resolves to the FIRST name the sheet's header carries.
+_CORE = (
+    ("case_number", ("case_number",)),
+    ("case_status", ("case_status",)),
+    ("received_date", ("received_date",)),
+    ("decision_date", ("decision_date",)),
+    ("visa_class", ("visa_class", "class_of_admission")),
+    ("job_title", ("job_title",)),
+    ("soc_code", ("soc_code", "pwd_soc_code")),
+    ("soc_title", ("soc_title", "pwd_soc_title")),
+    ("total_worker_positions", ("total_worker_positions", "total_workers")),
+    ("employer_name", ("employer_name", "emp_business_name", "employer_client_legal_business_name")),
+    ("employer_fein", ("employer_fein", "emp_fein", "employer_client_fein")),
+    ("employer_city", ("employer_city", "emp_city", "employer_client_city")),
+    ("employer_state", ("employer_state", "emp_state", "employer_client_state")),
+    ("naics_code", ("naics_code", "emp_naics", "employer_client_naics_code")),
+)
+_DEFAULT_FIELDS = tuple(names[0] for _, names in _CORE)      # the LCA disclosure sheet's own fourteen
+_NARROW = 20                                                # columns: a sheet this narrow projects whole
+_HEAD = 14                                                  # the unknown-wide-sheet fallback
+_MIN_PLACED = 5                                             # fewer concepts placed -> the fallback
 _LINK_RE = re.compile(r'href="(/sites/dolgov/files/[^"]+\.xlsx)"')
 _STEM_RE = re.compile(r"^(?:H[-_]?2[AB]|H[-_]?1B|LCA|PERM|PW(?:D)?|CW[-_]?1|CW|Icert)")
 _QTR_RE = re.compile(r"_FY(\d{2,4})(?:_(Q[1-4]))?(?:_[A-Za-z]+)?\.xlsx$")
@@ -235,12 +269,37 @@ def _sheet_rows(body, limit, offset, q=None, want_total=False):
     return rows_out, total, header, matched_total
 
 
+def default_projection(header):
+    """THE FILE'S-OWN-CORE LAW. -> (fields, projection): a narrow sheet projects whole ('sheet'); a wide
+    sheet projects the hiring-signal concepts through their aliases onto its own column names ('core');
+    a wide sheet with fewer than _MIN_PLACED concepts placed takes its own first _HEAD columns ('head')."""
+    if len(header) <= _NARROW:
+        return list(header), "sheet"
+    have = set(header)
+    fields = [next((n for n in names if n in have), None) for _, names in _CORE]
+    fields = [f for f in fields if f]
+    if len(fields) < _MIN_PLACED:
+        return list(header[:_HEAD]), "head"
+    return fields, "core"
+
+
+def signal(row, concept):
+    """A hiring-signal concept's value in a projected row, under whichever of the concept's column names
+    that sheet uses (the reason line and evidence quotes of the face read employer/FEIN/title through
+    this — a PERM row carries them as emp_business_name / emp_fein, an LCA row as employer_*)."""
+    for name in dict(_CORE).get(concept, ()):
+        v = row.get(name)
+        if v not in (None, ""):
+            return v
+    return None
+
+
 def rows_raw(file, *, fields=None, q=None, count=False, limit=20, offset=0, cache=None, no_cache=False):
-    """-> {file, count, offset, limit_applied, rows_total, columns, fields, rows, params, _meta}.
-    One disclosure XLSX, whole (THE WHOLE-FILE LAW), projected onto `fields` (default = the
-    hiring-signal core), verbatim values incl. Excel serial dates (THE OPENDATA-VERBATIM LAW).
-    --q scans the whole sheet for a lowercase substring in ANY column (slow path); --count asks for
-    rows_total (also the slow path)."""
+    """-> {file, count, offset, limit_applied, rows_total, matched_total, columns, fields, projection,
+    rows, params, _meta}. One disclosure XLSX, whole (THE WHOLE-FILE LAW), projected onto `fields`
+    (default = THE FILE'S-OWN-CORE LAW: the file's own hiring-signal columns), verbatim values incl.
+    Excel serial dates (THE OPENDATA-VERBATIM LAW). --q scans the whole sheet for a lowercase substring
+    in ANY column (slow path); --count asks for rows_total (also the slow path)."""
     from ..transport import call_provider
 
     name = str(file or "").strip()
@@ -281,11 +340,14 @@ def rows_raw(file, *, fields=None, q=None, count=False, limit=20, offset=0, cach
     if fields:
         want = [str(f).strip() for f in str(fields).split(",") if str(f).strip()]
     rows, total, header, matched_total = _sheet_rows(bytes(body), lim, off, q=query, want_total=scan_total)
-    out_rows = [{k: row.get(k) for k in (want or _DEFAULT_FIELDS)} for row in rows] if want else \
-               [{k: row.get(k) for k in _DEFAULT_FIELDS} for row in rows]
+    if want:
+        fields, projection = want, "fields"
+    else:
+        fields, projection = default_projection(header)       # THE FILE'S-OWN-CORE LAW
+    out_rows = [{k: row.get(k) for k in fields} for row in rows]
     return {"file": name, "count": len(out_rows), "offset": off, "limit_applied": lim,
             "rows_total": total, "matched_total": matched_total if query is not None else None,
             "columns": header,
-            "fields": want or list(_DEFAULT_FIELDS), "rows": out_rows,
+            "fields": fields, "projection": projection, "rows": out_rows,
             "params": {"file": name, "limit": lim, "offset": off, "q": query, "count": bool(count)},
             "_meta": r}

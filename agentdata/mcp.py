@@ -43,7 +43,7 @@ PROTOCOL_VERSION = "2025-06-18"
 REMOTE_URL = os.environ.get("AGENTDATA_MCP_REMOTE", "https://mcp.dicaria.com/agentdata/mcp")
 REMOTE_TIMEOUT = float(os.environ.get("AGENTDATA_MCP_REMOTE_TIMEOUT", "15"))
 DOMAINS = ("company", "economy", "esg", "healthcare", "legal",
-           "procurement", "research", "security", "transportation")
+           "procurement", "research", "security", "training", "transportation")
 
 
 def _log(msg: str) -> None:

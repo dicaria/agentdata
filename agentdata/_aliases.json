@@ -284,25 +284,37 @@
     ],
     "招聘": [
       "greenhouse_jobs",
-      "lever_postings"
+      "lever_postings",
+      "ashby_jobs",
+      "workday_jobs"
     ],
     "职位": [
       "greenhouse_jobs",
-      "lever_postings"
+      "lever_postings",
+      "ashby_jobs",
+      "workday_jobs"
     ],
     "job board": [
       "greenhouse_jobs",
-      "lever_postings"
+      "lever_postings",
+      "ashby_jobs",
+      "workday_jobs"
     ],
     "ats": [
       "greenhouse_jobs",
-      "lever_postings"
+      "lever_postings",
+      "ashby_jobs",
+      "workday_jobs"
     ],
     "职业分类": [
-      "esco_search"
+      "esco_search",
+      "eu_esco_occupations",
+      "eu_esco_bundle"
     ],
     "技能分类": [
-      "esco_search"
+      "esco_search",
+      "eu_esco_skills",
+      "eu_esco_occupation_skills"
     ],
     "occupations": [
       "esco_search"
@@ -312,6 +324,33 @@
     ],
     "stack overflow": [
       "stackexchange_search_advanced"
+    ],
+    "大学": [
+      "us_ipeds_institutions",
+      "us_scorecard_field_of_study"
+    ],
+    "院校": [
+      "us_ipeds_institutions",
+      "us_scorecard_field_of_study"
+    ],
+    "教育机构": [
+      "us_ipeds_institutions"
+    ],
+    "学历": [
+      "us_scorecard_field_of_study",
+      "us_ipeds_completions"
+    ],
+    "培训": [
+      "eu_esco_occupations",
+      "eu_esco_skills",
+      "eu_esco_occupation_skills",
+      "us_onet_database",
+      "us_ipeds_completions"
+    ],
+    "技能": [
+      "eu_esco_skills",
+      "eu_esco_occupation_skills",
+      "us_onet_database"
     ]
   }
 }

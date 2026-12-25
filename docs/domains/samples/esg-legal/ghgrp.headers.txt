@@ -1,0 +1,154 @@
+# === ghgp_data_2023.xlsx :: Direct Point Emitters (rows=15390) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program for 2023
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab)||||||||||||||Total Facility Emissions by Gas||||||||||||Emissions by Process
+R4|Facility Id|FRS Id|Facility Name|City|State|Zip Code|Address|County|Latitude|Longitude|Primary NAICS Code|Industry Type (subparts)|Industry Type (sectors)|Total reported direct emissions|CO2 emissions (non-biogenic) |Methane (CH4) emissions |Nitrous Oxide (N2O) emissions |HFC emissions|PFC emissions|SF6 emissions |NF3 emissions|Other Fully Fluorinated GHG emissions|HFE emissions|Very Short-lived Compounds emissions|Other GHGs (metric tons CO2e)|Biogenic CO2 emissions (metric tons)|Stationary Combustion|Electricity Generation|Adipic Acid Production|Aluminum Production|Ammonia Manufacturing|Cement Production|Electronics Manufacture|Ferroalloy Production|Fluorinated GHG Production|Glass Production|HCFC–22 Production from HFC–23 Destruction|Hydrogen Production|Iron and Steel Production|Lead Production|Lime Production|Magnesium Production|Miscellaneous Use of Carbonates|Nitric Acid Production|Petroleum and Natural Gas Systems – Offshore Production|Petroleum and Natural Gas Systems – Processing|Petroleum and Natural Gas Systems – Transmission/Compression|Petroleum and Natural Gas Systems – Underground Storage|Petroleum and Natural Gas Systems – LNG Storage|Petroleum and Natural Gas Systems – LNG Import/Export|Petrochemical Production|Petroleum Refining|Phosphoric Acid Production|Pulp and Paper Manufacturing|Silicon Carbide Production|Soda Ash Manufacturing|Titanium Dioxide Production|Underground Coal Mines|Zinc Production|Municipal Landfills|Industrial Wastewater Treatment|Manufacture of Electric Transmission and Distribution Equipment|Industrial Waste Landfills|Is some CO2 collected on-site and used to manufacture other products and therefore not emitted from the affected manufacturing process unit(s)? (as reported under Subpart G or S)|Is some CO2 reported as emissions from the affected manufacturing process unit(s) under Subpart AA, G or P collected and transferred off-site or injected (as reported under Subpart PP)?|Does the facility employ continuous emissions monitoring? 
+R5|1013701|110070931003|30-30 Gas Plant|Plains|TX|79355|2300 FM 1622|YOAKUM COUNTY|33.05188|-102.88792|211130|C,PP,RR (RPT),W-PROC|Injection of CO2,Petroleum and Natural Gas Systems,Suppliers of CO2|44170.546|43895.8|259.25|15.496||||||||||27874.396|||||||||||||||||||16296.15||||||||||||||||||N|N|N
+
+# === ghgp_data_2023.xlsx :: Onshore Oil & Gas Prod. (rows=449) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program for 2023
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab)||||||||||||||Total Emissions from Onshore Oil & Gas Production by Gas
+R4|Facility Id|FRS Id|Facility Name|Basin|Reported City|Reported State|Reported Zip Code|Reported Address|Reported County|Reported Latitude|Reported Longitude|Primary NAICS Code|Industry Type (subparts)|Total reported emissions from Onshore Oil & Gas Production |CO2 emissions (non-biogenic) |Methane (CH4) emissions |Nitrous Oxide (N2O) emissions |Does the facility employ continuous emissions monitoring? 
+R5|1014785||(430) Civitas Resources - Permian Basin|430 - Permian Basin|Denver|CO|80202|555 17th St. Suite 3700||39.745220006325|-104.989196977107|211120|W-ONSH|844548.352|762092|81510.5|945.852|N
+
+# === ghgp_data_2023.xlsx :: Gathering & Boosting (rows=353) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program for 2023
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab)||||||||||||||Total Emissions from Gathering & Boosting by Gas
+R4|Facility Id|FRS Id|Facility Name|Basin|Reported City|Reported State|Reported Zip Code|Reported Address|Reported County|Reported Latitude|Reported Longitude|Primary NAICS Code|Industry Type (subparts)|Total reported emissions from Gathering & Boosting|CO2 emissions (non-biogenic) |Methane (CH4) emissions |Nitrous Oxide (N2O) emissions 
+R5|1014558||(540) Civitas Resources - GB - Denver Basin|540 - Denver Basin|Denver|CO|80202|555 17th St. Suite 3700||39.7458215244102|-104.989242736558|211120|W-GB|110746.658|104057.4|6645.75|43.508
+
+# === ghgp_data_2023.xlsx :: Transmission Pipelines (rows=168) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program for 2023
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab)||||||||||||||Total Direct Emissions from Transmission Pipelines by Gas
+R4|Facility Id|FRS Id|Facility Name|State where Emissions Occur|Reported City|Reported State|Reported Zip Code|Reported Address|Reported County|Reported Latitude|Reported Longitude|Primary NAICS Code|Industry Type (subparts)|Total reported direct emissions from Transmission Pipelines|CO2 emissions (non-biogenic) |Methane (CH4) emissions 
+R5|1014613|110071372704|Acadian Gas Pipeline System|Louisiana|Houston|TX|77002|1100 Louisiana Street|HARRIS COUNTY|29.757726|-95.368822|486210|W-TRANS|40678.7880488|73.8660188|40604.92203
+
+# === ghgp_data_2023.xlsx :: LDC - Direct Emissions (rows=161) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program for 2023
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab)||||||||||||||Total Direct Emissions from Local Distribution Companies by Gas
+R4|Facility Id|FRS Id|Facility Name|State where Emissions Occur|Reported City|Reported State|Reported Zip Code|Reported Address|Reported County|Reported Latitude|Reported Longitude|Primary NAICS Code|Industry Type (subparts)|Total reported direct emissions from Local Distribution Companies|CO2 emissions (non-biogenic) |Methane (CH4) emissions |Nitrous Oxide (N2O) emissions |Does the facility employ continuous emissions monitoring? 
+R5|1008026|110071160130|Ameren Illinois|IL|Peoria|IL|61602|300 Liberty Street|PEORIA COUNTY|40.69045|-89.5924|221210|NN-LDC,W-LDC|92478.594|1792.2|90685.5|0.894|N
+
+# === ghgp_data_2023.xlsx :: SF6 from Elec. Equip. (rows=97) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program for 2023
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab)
+R4|Facility Id|FRS Id|Facility Name|Reported City|Reported State|Reported Zip Code|Reported Address|Reported County|Reported Latitude|Reported Longitude|Primary NAICS Code|Industry Type (subparts)|Total reported direct emissions from Electrical Equipment Use|SF6 emissions |Does the facility employ continuous emissions monitoring? 
+R5|1003708|110000591930|AEP Corporate SF6 Emissions|Columbus|OH|43215|1 Riverside Plaza|WASHINGTON COUNTY|39.588493|-81.682523|221112|DD|191571.2316|191571.2316|N
+
+# === ghgp_data_2023.xlsx :: Suppliers (rows=1008) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program for 2023
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab)
+R4|Facility Id|FRS Id|Facility Name|City|State|Zip Code|Address|County|Latitude|Longitude|Primary NAICS Code|Industry Type (subparts)|GHG Quantity Associated with Coal-based liquid fuel production|GHG Quantity Associated with Petroleum Products Produced|GHG Quantity Associated with Petroleum Products Imported|GHG Quantity Associated with Petroleum Products Exported|GHG Quantity Associated with Natural Gas Supply|GHG Quantity Associated with Natural Gas Liquids Supply|GHG Quantity Associated with CO2 Supply 
+R5|1013701|110070931003|30-30 Gas Plant|Plains|TX|79355|2300 FM 1622|YOAKUM COUNTY|33.05188|-102.88792|211130|C,PP,RR (RPT),W-PROC|||||||confidential
+
+# === ghgp_data_2023.xlsx :: CO2 Injection (rows=85) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program for 2023
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab)
+R4|Facility Id|FRS Id|Facility Name|City|State|Zip Code|Address|County|Latitude|Longitude|Primary NAICS Code|Industry Type (subparts)|Quantity of CO2 Received for Injection
+R5|1002515|110043804096|ARTESIA GAS PLANT|ARTESIA|NM|88210||EDDY COUNTY|32.7564|-104.2111|211130|C,PP,UU,W-PROC|confidential
+
+# === ghgp_data_2023.xlsx :: Geologic Sequestration of CO2 (rows=24) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program for 2023
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab)
+R4|Facility Id|FRS Id|Facility Name|City|State|Zip Code|Address|County|Latitude|Longitude|Primary NAICS Code|Industry Type (subparts)|Total Mass of CO2 Sequestered
+R5|1013701|110070931003|30-30 Gas Plant|Plains|TX|79355|2300 FM 1622|YOAKUM COUNTY|33.05188|-102.88792|211130|C,PP,RR (RPT),W-PROC|9797.9
+
+# === ghgp_data_2023.xlsx :: Industry Type (rows=58) ===
+R1|
+R2|||Subpart Letter|Name of industry|Facility Type
+R3|||C|Stationary Combustion|Direct Emitter
+R4|||D|Electricity Generation|Direct Emitter
+R5|||E|Adipic Acid Production|Direct Emitter
+
+# === ghgp_data_2023.xlsx :: FAQs about this Data (rows=52) ===
+R1|1. What is a Facility ID?
+R2|
+R3|This is a unique identification number that has been given to each facility subject to the Greenhouse Gas Reporting Program. The identification number can be used to track a facility's emissions totals from one year to the next should the facility's name or address change.
+R4|
+R5|2. What is an FRS ID?
+
+# === ghgp_data_by_year_2023.xlsx :: Direct Point Emitters (rows=8741) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab).
+R4|Facility Id|FRS Id|Facility Name|City|State|Zip Code|Address|County|Latitude|Longitude|Primary NAICS Code|Latest Reported Industry Type (subparts)|Latest Reported Industry Type (sectors)|2023 Total reported direct emissions|2022 Total reported direct emissions|2021 Total reported direct emissions|2020 Total reported direct emissions|2019 Total reported direct emissions|2018 Total reported direct emissions|2017 Total reported direct emissions|2016 Total reported direct emissions|2015 Total reported direct emissions|2014 Total reported direct emissions|2013 Total reported direct emissions|2012 Total reported direct emissions|2011 Total reported direct emissions
+R5|1004377|110043803578|121 REGIONAL DISPOSAL FACILITY|MELISSA|TX|75454|3820 SAM RAYBURN HIGHWAY|COLLIN COUNTY|33.29857|-96.53586|562212|HH|Waste|288301.75|325416.25|314493.75|504064|518680.25|653854|250497.5|221014.75|199011.75|241883.5|289953.25|204000|194000
+
+# === ghgp_data_by_year_2023.xlsx :: Onshore Oil & Gas Prod. (rows=972) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab).
+R4|Facility Id|FRS Id|Facility Name|Basin|Reported City|Reported State|Reported Zip Code|Reported Address|Reported County|Reported Latitude|Reported Longitude|Primary NAICS Code|Latest Reported Industry Type (subparts)|2023 Total reported emissions from Onshore Oil & Gas Production |2022 Total reported emissions from Onshore Oil & Gas Production |2021 Total reported emissions from Onshore Oil & Gas Production |2020 Total reported emissions from Onshore Oil & Gas Production |2019 Total reported emissions from Onshore Oil & Gas Production |2018 Total reported emissions from Onshore Oil & Gas Production |2017 Total reported emissions from Onshore Oil & Gas Production |2016 Total reported emissions from Onshore Oil & Gas Production |2015 Total reported emissions from Onshore Oil & Gas Production |2014 Total reported emissions from Onshore Oil & Gas Production |2013 Total reported emissions from Onshore Oil & Gas Production |2012 Total reported emissions from Onshore Oil & Gas Production |2011 Total reported emissions from Onshore Oil & Gas Production 
+R5|1014785||(430) Civitas Resources - Permian Basin|430 - Permian Basin|Denver|CO|80202|555 17th St. Suite 3700||39.745220006325|-104.989196977107|211120|W-ONSH|844548.352
+
+# === ghgp_data_by_year_2023.xlsx :: Gathering & Boosting (rows=480) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab).
+R4|Facility Id|FRS Id|Facility Name|Basin|Reported City|Reported State|Reported Zip Code|Reported Address|Reported County|Reported Latitude|Reported Longitude|Primary NAICS Code|Latest Reported Industry Type (subparts)|2023 Total reported emissions from Gathering & Boosting |2022 Total reported emissions from Gathering & Boosting |2021 Total reported emissions from Gathering & Boosting |2020 Total reported emissions from Gathering & Boosting |2019 Total reported emissions from Gathering & Boosting |2018 Total reported emissions from Gathering & Boosting |2017 Total reported emissions from Gathering & Boosting |2016 Total reported emissions from Gathering & Boosting 
+R5|1014558||(540) Civitas Resources - GB - Denver Basin|540 - Denver Basin|Denver|CO|80202|555 17th St. Suite 3700||39.7458215244102|-104.989242736558|211120|W-GB|110746.658|79593.288
+
+# === ghgp_data_by_year_2023.xlsx :: Transmission Pipelines (rows=244) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab).
+R4|Facility Id|FRS Id|Facility Name|State where Emissions Occur|Reported City|Reported State|Reported Zip Code|Reported Address|Reported County|Reported Latitude|Reported Longitude|Primary NAICS Code|Latest Reported Industry Type (subparts)|2023 Total reported direct emissions from Transmission Pipelines|2022 Total reported direct emissions from Transmission Pipelines|2021 Total reported direct emissions from Transmission Pipelines|2020 Total reported direct emissions from Transmission Pipelines|2019 Total reported direct emissions from Transmission Pipelines|2018 Total reported direct emissions from Transmission Pipelines|2017 Total reported direct emissions from Transmission Pipelines|2016 Total reported direct emissions from Transmission Pipelines
+R5|1014613|110071372704|Acadian Gas Pipeline System|Louisiana|Houston|TX|77002|1100 Louisiana Street|HARRIS COUNTY|29.757726|-95.368822|486210|W-TRANS|40678.7880488|32176.6047624
+
+# === ghgp_data_by_year_2023.xlsx :: LDC - Direct Emissions (rows=212) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab).
+R4|Facility Id|FRS Id|Facility Name|State where Emissions Occur|Reported City|Reported State|Reported Zip Code|Reported Address|Reported County|Reported Latitude|Reported Longitude|Primary NAICS Code|Latest Reported Industry Type (subparts)|2023 Total reported direct emissions from Local Distribution Companies|2022 Total reported direct emissions from Local Distribution Companies|2021 Total reported direct emissions from Local Distribution Companies|2020 Total reported direct emissions from Local Distribution Companies|2019 Total reported direct emissions from Local Distribution Companies|2018 Total reported direct emissions from Local Distribution Companies|2017 Total reported direct emissions from Local Distribution Companies|2016 Total reported direct emissions from Local Distribution Companies|2015 Total reported direct emissions from Local Distribution Companies|2014 Total reported direct emissions from Local Distribution Companies|2013 Total reported direct emissions from Local Distribution Companies|2012 Total reported direct emissions from Local Distribution Companies|2011 Total reported direct emissions from Local Distribution Companies
+R5|1008026|110071160130|Ameren Illinois|IL|Peoria|IL|61602|300 Liberty Street|PEORIA COUNTY|40.69045|-89.5924|221210|NN-LDC,W-LDC|92478.594|82377.892|76659.696|74939.996|74762.846|99558.146|74961.1|73739.346|105051.594|75801.6|75662.2|75480.25|73414.44
+
+# === ghgp_data_by_year_2023.xlsx :: SF6 from Elec. Equip. (rows=168) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab).
+R4|Facility Id|FRS Id|Facility Name|Reported City|Reported State|Reported Zip Code|Reported Address|Reported County|Reported Latitude|Reported Longitude|Primary NAICS Code|Latest Reported Industry Type (subparts)|2023 Total reported direct emissions from Electrical Equipment Use|2022 Total reported direct emissions from Electrical Equipment Use|2021 Total reported direct emissions from Electrical Equipment Use|2020 Total reported direct emissions from Electrical Equipment Use|2019 Total reported direct emissions from Electrical Equipment Use|2018 Total reported direct emissions from Electrical Equipment Use|2017 Total reported direct emissions from Electrical Equipment Use|2016 Total reported direct emissions from Electrical Equipment Use|2015 Total reported direct emissions from Electrical Equipment Use|2014 Total reported direct emissions from Electrical Equipment Use|2013 Total reported direct emissions from Electrical Equipment Use|2012 Total reported direct emissions from Electrical Equipment Use|2011 Total reported direct emissions from Electrical Equipment Use
+R5|1003708|110000591930|AEP Corporate SF6 Emissions|Columbus|OH|43215|1 Riverside Plaza|WASHINGTON COUNTY|39.588493|-81.682523|221112|DD|191571.2316|161515.6104|172514.2392|303708.4488|411886.7652|128218.8552|197281.56|464030.16|148364.16|124825.44|134433.36|88826.52|123781.2
+
+# === ghgp_data_by_year_2023.xlsx :: Suppliers (rows=1276) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All GHG data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab)
+R4|Facility Id|FRS Id|Facility Name|City|State|Zip Code|Address|County|Latitude|Longitude|Primary NAICS Code|Latest Reported Industry Type (subparts)|2023 GHG Quantity Associated with Coal-based liquid fuel production|2022 GHG Quantity Associated with Coal-based liquid fuel production|2021 GHG Quantity Associated with Coal-based liquid fuel production|2020 GHG Quantity Associated with Coal-based liquid fuel production|2019 GHG Quantity Associated with Coal-based liquid fuel production|2018 GHG Quantity Associated with Coal-based liquid fuel production|2017 GHG Quantity Associated with Coal-based liquid fuel production|2016 GHG Quantity Associated with Coal-based liquid fuel production|2015 GHG Quantity Associated with Coal-based liquid fuel production|2014 GHG Quantity Associated with Coal-based liquid fuel production|2013 GHG Quantity Associated with Coal-based liquid fuel production|2012 GHG Quantity Associated with Coal-based liquid fuel production|2011 GHG Quantity Associated with Coal-based liquid fuel production|2022 GHG Quantity Associated with Petroleum Products Produced|2021 GHG Quantity Associated with Petroleum Products Produced|2020 GHG Quantity Associated with Petroleum Products Produced|2019 GHG Quantity Associated with Petroleum Products Produced|2018 GHG Quantity Associated with Petroleum Products Produced|2017 GHG Quantity Associated with Petroleum Products Produced|2016 GHG Quantity Associated with Petroleum Products Produced|2015 GHG Quantity Associated with Petroleum Products Produced|2014 GHG Quantity Associated with Petroleum Products Produced|2013 GHG Quantity Associated with Petroleum Products Produced|2012 GHG Quantity Associated with Petroleum Products Produced|2011 GHG Quantity Associated with Petroleum Products Produced|2022 GHG Quantity Associated with Petroleum Products Imported|2021 GHG Quantity Associated with Petroleum Products Imported|2020 GHG Quantity Associated with Petroleum Products Imported|2019 GHG Quantity Associated with Petroleum Products Imported|2018 GHG Quantity Associated with Petroleum Products Imported|2017 GHG Quantity Associated with Petroleum Products Imported|2016 GHG Quantity Associated with Petroleum Products Imported|2015 GHG Quantity Associated with Petroleum Products Imported|2014 GHG Quantity Associated with Petroleum Products Imported|2013 GHG Quantity Associated with Petroleum Products Imported|2012 GHG Quantity Associated with Petroleum Products Imported|2011 GHG Quantity Associated with Petroleum Products Imported|2022 GHG Quantity Associated with Petroleum Products Exported|2021 GHG Quantity Associated with Petroleum Products Exported|2020 GHG Quantity Associated with Petroleum Products Exported|2019 GHG Quantity Associated with Petroleum Products Exported|2018 GHG Quantity Associated with Petroleum Products Exported|2017 GHG Quantity Associated with Petroleum Products Exported|2016 GHG Quantity Associated with Petroleum Products Exported|2015 GHG Quantity Associated with Petroleum Products Exported|2014 GHG Quantity Associated with Petroleum Products Exported|2013 GHG Quantity Associated with Petroleum Products Exported|2012 GHG Quantity Associated with Petroleum Products Exported|2011 GHG Quantity Associated with Petroleum Products Exported|2022 GHG Quantity Associated with Natural Gas Supply|2021 GHG Quantity Associated with Natural Gas Supply|2020 GHG Quantity Associated with Natural Gas Supply|2019 GHG Quantity Associated with Natural Gas Supply|2018 GHG Quantity Associated with Natural Gas Supply|2017 GHG Quantity Associated with Natural Gas Supply|2016 GHG Quantity Associated with Natural Gas Supply|2015 GHG Quantity Associated with Natural Gas Supply|2014 GHG Quantity Associated with Natural Gas Supply|2013 GHG Quantity Associated with Natural Gas Supply|2012 GHG Quantity Associated with Natural Gas Supply|2011 GHG Quantity Associated with Natural Gas Supply|2022 GHG Quantity Associated with Natural Gas Liquids Supply|2021 GHG Quantity Associated with Natural Gas Liquids Supply|2020 GHG Quantity Associated with Natural Gas Liquids Supply|2019 GHG Quantity Associated with Natural Gas Liquids Supply|2018 GHG Quantity Associated with Natural Gas Liquids Supply|2017 GHG Quantity Associated with Natural Gas Liquids Supply|2016 GHG Quantity Associated with Natural Gas Liquids Supply|2015 GHG Quantity Associated with Natural Gas Liquids Supply|2014 GHG Quantity Associated with Natural Gas Liquids Supply|2013 GHG Quantity Associated with Natural Gas Liquids Supply|2012 GHG Quantity Associated with Natural Gas Liquids Supply|2011 GHG Quantity Associated with Natural Gas Liquids Supply|2022 GHG Quantity Associated with CO2 Supply |2021 GHG Quantity Associated with CO2 Supply |2020 GHG Quantity Associated with CO2 Supply |2019 GHG Quantity Associated with CO2 Supply |2018 GHG Quantity Associated with CO2 Supply |2017 GHG Quantity Associated with CO2 Supply |2016 GHG Quantity Associated with CO2 Supply |2015 GHG Quantity Associated with CO2 Supply |2014 GHG Quantity Associated with CO2 Supply |2013 GHG Quantity Associated with CO2 Supply |2012 GHG Quantity Associated with CO2 Supply |2011 GHG Quantity Associated with CO2 Supply 
+R5|1012147|110070082172|17Z Gas Plant - Chevron USA Inc.|McKittrick|CA|93251|22845 Highway 33||35.3181871|-119.6338842|211130|C,NN-FRAC,W-PROC|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||38061.9|113057.7|162409.2
+
+# === ghgp_data_by_year_2023.xlsx :: CO2 Injection (rows=85) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab).
+R4|Facility Id|FRS Id|Facility Name|City|State|Zip Code|Address|County|Latitude|Longitude|Primary NAICS Code|Latest Reported Industry Type (subparts)|2023 Quantity of CO2 Received for Injection|2022 Quantity of CO2 Received for Injection|2021 Quantity of CO2 Received for Injection|2020 Quantity of CO2 Received for Injection|2019 Quantity of CO2 Received for Injection|2018 Quantity of CO2 Received for Injection|2017 Quantity of CO2 Received for Injection|2016 Quantity of CO2 Received for Injection|2015 Quantity of CO2 Received for Injection|2014 Quantity of CO2 Received for Injection|2013 Quantity of CO2 Received for Injection|2012 Quantity of CO2 Received for Injection|2011 Quantity of CO2 Received for Injection
+R5|1002515|110043804096|ARTESIA GAS PLANT|ARTESIA|NM|88210||EDDY COUNTY|32.7564|-104.2111|211130|C,PP,UU,W-PROC|confidential|confidential|confidential|confidential|confidential|confidential|confidential|confidential|confidential|confidential|confidential|confidential|confidential
+
+# === ghgp_data_by_year_2023.xlsx :: Geologic Sequestration of CO2 (rows=24) ===
+R1|Summary data collected by the Greenhouse Gas Reporting Program
+R2|This data was reported to EPA by facilities as of 8/16/2024
+R3|All emissions data is presented in units of metric tons of carbon dioxide equivalent using GWP's from IPCC's AR4 (see FAQs tab)
+R4|Facility Id|FRS Id|Facility Name|City|State|Zip Code|Address|County|Latitude|Longitude|Primary NAICS Code|Industry Type (subparts)|2023 Total Reported Mass of CO2 Sequestered|2022 Total Reported Mass of CO2 Sequestered|2021 Total Reported Mass of CO2 Sequestered|2020 Total Reported Mass of CO2 Sequestered|2019 Total Reported Mass of CO2 Sequestered|2018 Total Reported Mass of CO2 Sequestered|2017 Total Reported Mass of CO2 Sequestered|2016 Total Reported Mass of CO2 Sequestered
+R5|1013701|110070931003|30-30 Gas Plant|Plains|TX|79355|2300 FM 1622|YOAKUM COUNTY|33.05188|-102.88792|211130|C,PP,RR (RPT),W-PROC|9797.9|12354.6
+
+# === ghgp_data_by_year_2023.xlsx :: Industry Type (rows=58) ===
+R1|
+R2|||Subpart Letter|Name of industry|Facility Type
+R3|||C|Stationary Combustion|Direct Emitter
+R4|||D|Electricity Generation|Direct Emitter
+R5|||E|Adipic Acid Production|Direct Emitter
+
+# === ghgp_data_by_year_2023.xlsx :: FAQs about this Data (rows=56) ===
+R1|1. What is a Facility ID?
+R2|
+R3|This is a unique identification number that has been given to each facility subject to the Greenhouse Gas Reporting Program. The identification number can be used to track a facility's emissions totals from one year to the next should the facility's name or address change.
+R4|
+R5|2. What is an FRS ID?
+

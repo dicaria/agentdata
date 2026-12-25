@@ -767,56 +767,6 @@ class EconomyFaces:
                               metas=[], query={"source": "frozen-snapshot", "frozen": cat["frozen"],
                                                "upstream": r["params"]})
 
-    def us_onet_database(self, *, table=None, q=None, fields=None, limit=20, offset=0, count=None,
-                         execution=None, no_cache=None):
-        """economy us_onet_database: the O*NET Resource Center occupational database — the whole CSV
-        bundle (db_31_1_csv.zip, 16.2 MB, 47 tables) fetched whole and cached 7 days under its
-        version key (THE CSV-VARIANT LAW: ten variants are published; this face rides the csv one).
-        Without --table: the table inventory (name, file, bytes, header row). With --table: the
-        table verbatim — the publisher's own mixed-case header names are the row keys (O*NET-SOC
-        Code / Title / Description on occupation_data), values verbatim; --q is a lowercase
-        substring over any column; --fields projects. THE VERSION-IS-ON-THE-PAGE LAW: the version
-        is parsed from the page's own bundle link, never hardcoded. Licence: cc-by-4.0 declared
-        twice in band (the licence page and the database page's JSON-LD license field)."""
-        self._economy_only("us_onet_database")
-        r = economy.us_onet.database_raw(table=table, q=q, fields=fields, limit=limit, offset=offset,
-                                         count=bool(count), cache=self._c._cache,
-                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
-        result = {k: x for k, x in r.items() if k != "_meta"}
-        if "tables" in result:
-            tables = result["tables"]
-            top = (tables or [None])[0]
-            reason = (f"O*NET {result['version']} csv bundle: {result['count']} table(s)"
-                      + (f", top {top['table']} ({top['bytes']} B)" if top else ""))
-            return self._flat_env(
-                tool="us_onet_database",
-                input={"table": None, "limit": result["params"]["limit"]},
-                reason=reason,
-                result=result,
-                evidence=[{"quote": f"{x['table']} · {x['bytes']} B · {', '.join(x['header'][:4])}..."}
-                          for x in tables[:5]],
-                provider_id="us_onet", metas=[r["_meta"]],
-                query={"source": "raw", "upstream": r["params"]},
-            )
-        rows = result["rows"]
-        top = (rows or [None])[0]
-        if result.get("rows_total") is not None:
-            size = f"{result['rows_total']} data rows in the table"
-        else:
-            size = "fast path — rows_total unknown without --count/--q"
-        reason = (f"O*NET {result['version']} {result['table']}: {result['count']} row(s) — {size}"
-                  + (f", top {str(list(top.values())[:2])}" if top else ""))
-        return self._flat_env(
-            tool="us_onet_database",
-            input={"table": result["table"], "q": result["params"]["q"],
-                   "limit": result["limit_applied"], "offset": result["offset"]},
-            reason=reason,
-            result=result,
-            evidence=[{"quote": " · ".join(str(v)[:60] for v in list(x.values())[:3])}
-                      for x in rows[:5]],
-            provider_id="us_onet", metas=[r["_meta"]],
-            query={"source": "raw", "upstream": r["params"]},
-        )
     def us_treasury_data(self, table, *, filters=None, fields=None, sort=None, page_size=100,
                          page_number=1, execution=None, no_cache=None):
         """economy us_treasury_data: one U.S. Treasury Fiscal Data table — --filter
@@ -1648,49 +1598,6 @@ class EconomyFaces:
                        "url": "https://api.bls.gov/publicAPI/v2/timeseries/data/"}
                       for x in rows[:5]],
             provider_id="bls", metas=[r["_meta"]],
-            query={"source": "raw", "upstream": r["params"]},
-        )
-
-    # —— 0.3.95 E32: EU skills/occupations taxonomy (book-761 class ②; the reference
-    #    vocabulary for mapping ATS postings — company greenhouse_jobs/lever_postings) ——
-
-    def esco_search(self, *, text, type="occupation", language="en", limit=20, offset=0,
-                    execution=None, no_cache=None):
-        """economy esco_search: ESCO taxonomy search (ec.europa.eu/esco/api — NOT
-        esco.ec.europa.eu, the new portal domain whose /api/* is a styled HTML 404, THE HOST
-        LAW). text matches labels in the requested language; type is SINGULAR from
-        occupation|skill|competence (plurals 400 with a body naming no enum; competence is
-        accepted-but-empty upstream — total=None honestly); occupation rows carry the
-        ISCO-anchored code + broaderOccupation parent URI, skill rows carry NO code and point
-        up via broaderHierarchyConcept (ISCED-F) + hasSkillType/hasReuseLevel;
-        preferred_label is the multilingual dict verbatim. HAL response; limit/offset paging
-        (5 and 20 observed honored live)."""
-        self._economy_only("esco_search")
-        r = economy.esco.search_raw(text, type=type, language=language, limit=limit,
-                                    offset=offset, cache=self._c._cache,
-                                    no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
-        result = {k: x for k, x in r.items() if k != "_meta"}
-        rows = result["rows"]
-        top = (rows or [None])[0]
-        total = result.get("total")
-        return self._flat_env(
-            tool="esco_search",
-            input={"text": result["text"], "type": result["type"],
-                   "language": result["language"], "limit": result["limit"],
-                   "offset": result["offset"]},
-            reason=(f"ESCO {result['type']} search '{result['text']}' ({result['language']}): "
-                    + (f"{total:,} taxonomy node(s)" if isinstance(total, int)
-                       else "total=None (the competence shelf answers empty — an upstream "
-                            "property, not an error)")
-                    + f", {len(rows)} rows from offset {result['offset']}"
-                    + (f", top {top.get('title') or '—'}" + (f" [{top.get('code')}]" if top.get("code") else "") if top else "")),
-            result=result,
-            evidence=[{"quote": f"{x.get('title') or '—'}"
-                                + (f" [{x.get('code')}]" if x.get("code") else "")
-                                + (f" · hit: {x.get('search_hit')}" if x.get("search_hit") else ""),
-                       "url": x.get("detail_url") or "https://ec.europa.eu/esco/api/search"}
-                      for x in rows[:5]],
-            provider_id="esco", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
         )
 

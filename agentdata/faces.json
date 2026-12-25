@@ -1,23 +1,31 @@
 {
- "sdk_version": "0.3.120",
+ "sdk_version": "0.3.124",
  "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider). License = the redistribution tier of the upstream data (free-with-attribution notes carry the required attribution line; a face without the key is not yet audited — see license-tier-audit booklet).",
  "counts": {
-  "faces": 517,
-  "domains": 9,
+  "faces": 536,
+  "domains": 10,
   "by_domain": {
-   "company": 206,
-   "economy": 59,
+   "company": 210,
+   "economy": 57,
    "esg": 25,
    "healthcare": 38,
    "legal": 96,
    "procurement": 16,
    "research": 26,
    "security": 17,
+   "training": 17,
    "transportation": 34
   },
-  "license": 110
+  "license": 120
  },
  "faces": [
+  {
+   "face": "ashby_jobs",
+   "domain": "company",
+   "provider": "ashby",
+   "jurisdiction": "GLOBAL",
+   "summary": "A company's public Ashby job board (api.ashbyhq.com posting API; keyless; whole board one call)"
+  },
   {
    "face": "at_wiener_borse_listed",
    "domain": "company",
@@ -1476,6 +1484,27 @@
    "summary": "Washington DoH health-care provider credentials (data.wa.gov Socrata qxh8-f4bd; keyless)"
   },
   {
+   "face": "workday_job",
+   "domain": "company",
+   "provider": "workday",
+   "jurisdiction": "GLOBAL",
+   "summary": "One Workday posting's detail: requisition id, ISO posting date, full description (robots-gated like workday_jobs)"
+  },
+  {
+   "face": "workday_jobs",
+   "domain": "company",
+   "provider": "workday",
+   "jurisdiction": "GLOBAL",
+   "summary": "One page of a Workday career site's job postings (limit 1-20; robots-gated: only a site the tenant Allows is served)"
+  },
+  {
+   "face": "workday_sites",
+   "domain": "company",
+   "provider": "workday",
+   "jurisdiction": "GLOBAL",
+   "summary": "Which career sites of a Workday tenant its robots.txt opens to crawlers (robots.txt read only; the site-allow gate as a face)"
+  },
+  {
    "face": "abs_sdmx",
    "domain": "economy",
    "provider": "abs",
@@ -1655,13 +1684,6 @@
    "license": "free-with-attribution",
    "license_note": "BSC Open Data Licence (catalogue metadata derived from the upstream OpenAPI spec)",
    "license_evidence": "same BSC Open Data Licence page (Wayback 20261019102817); the spec itself is data.elexon.co.uk/swagger/v1/swagger.json captured 2026-12-10"
-  },
-  {
-   "face": "esco_search",
-   "domain": "economy",
-   "provider": "esco",
-   "jurisdiction": "EU",
-   "summary": "ESCO occupations/skills taxonomy search (ec.europa.eu/esco/api; keyless)"
   },
   {
    "face": "eurostat_dataflow",
@@ -1935,16 +1957,6 @@
    "provider": "unsd_sdg",
    "jurisdiction": "GLOBAL",
    "summary": "UNSD SDG series observations — series granularity only"
-  },
-  {
-   "face": "us_onet_database",
-   "domain": "economy",
-   "provider": "us_onet",
-   "jurisdiction": "US",
-   "summary": "The O*NET occupational database bundle (keyless; 47 tables: occupations, tasks, skills, education; CC BY 4.0)",
-   "license": "cc-by-4.0",
-   "license_note": "O*NET Resource Center content under CC BY 4.0 — credit O*NET and the U.S. Department of Labor, Employment and Training Administration as the source",
-   "license_evidence": "https://www.onetcenter.org/license.html (archived page_onet_license.html, 2026-12-23) + the database page's machine-readable JSON-LD \"license\": \"https://creativecommons.org/licenses/by/4.0/\""
   },
   {
    "face": "us_treasury_data",
@@ -3663,6 +3675,158 @@
    "license": "free-with-attribution",
    "license_note": "CERT-SE advisory texts — free use provided the source is stated (the website terms of FRA, the parent authority since 2026-07-01); state the source, e.g. Källa: CERT-SE (cert.se); photographs and some digitised publications on the FRA site are protected — not this text",
    "license_evidence": "parent-authority terms, gap stated: www.cert.se/om-cert-se verbatim (live 2026-12-11): 'CERT-SE:s verksamhet bedrivs vid Nationellt cybersäkerhetscenter (NCSC), som är en del av Försvarets radioanstalt (FRA).' + 'Den 1 juli 2026 övergick cyberverksamheten från Myndigheten för civilt försvar (MCF) till Nationellt cybersäkerhetscenter (NCSC) vid Försvarets radioanstalt (FRA).'; www.fra.se/omfra/omwebbplatsen verbatim: 'Informationen som finns på FRA:s webbplats är öppen men omfattas av lagen om upphovsrätt. Det går bra att använda texter från FRA:s webbplats under förutsättning att källan anges.' — cert.se carries no terms page of its own and the feed has no rights element (the home page's own legal links point at fra.se); robots: www.cert.se/robots.txt 404 = no rules"
+  },
+  {
+   "face": "esco_search",
+   "domain": "training",
+   "provider": "esco",
+   "jurisdiction": "EU",
+   "summary": "ESCO occupations/skills taxonomy search (ec.europa.eu/esco/api; keyless)"
+  },
+  {
+   "face": "eu_esco_bundle",
+   "domain": "training",
+   "provider": "eu_esco",
+   "jurisdiction": "EU",
+   "summary": "The ESCO classification as a bulk dataset — the 19-table English bundle inventory (keyless; v1.2.1: 181,562 rows)",
+   "license": "free-with-attribution",
+   "license_note": "ESCO classification under Commission Decision 2011/833/EU — may be downloaded, used, reproduced and reused for any purpose by any interested party free of charge; any use must carry the acknowledgement statement published in the ESCO FAQ",
+   "license_evidence": "https://esco.ec.europa.eu/en/about-esco/faq — archived (portal_en_about-esco_faq.html, 2026-12-24)"
+  },
+  {
+   "face": "eu_esco_occupation_skills",
+   "domain": "training",
+   "provider": "eu_esco",
+   "jurisdiction": "EU",
+   "summary": "ESCO occupation->skill relations (keyless; 126,051 rows: essential or optional skill per occupation)",
+   "license": "free-with-attribution",
+   "license_note": "ESCO classification — see eu_esco_bundle",
+   "license_evidence": "https://esco.ec.europa.eu/en/about-esco/faq"
+  },
+  {
+   "face": "eu_esco_occupations",
+   "domain": "training",
+   "provider": "eu_esco",
+   "jurisdiction": "EU",
+   "summary": "ESCO occupations (keyless; 3,043 rows: code, ISCO group, preferred label, description, definition)",
+   "license": "free-with-attribution",
+   "license_note": "ESCO classification — see eu_esco_bundle",
+   "license_evidence": "https://esco.ec.europa.eu/en/about-esco/faq"
+  },
+  {
+   "face": "eu_esco_skills",
+   "domain": "training",
+   "provider": "eu_esco",
+   "jurisdiction": "EU",
+   "summary": "ESCO skills (keyless; 13,960 rows: knowledge/skill/attitude, reuse level, description)",
+   "license": "free-with-attribution",
+   "license_note": "ESCO classification — see eu_esco_bundle",
+   "license_evidence": "https://esco.ec.europa.eu/en/about-esco/faq"
+  },
+  {
+   "face": "eu_esco_table",
+   "domain": "training",
+   "provider": "eu_esco",
+   "jurisdiction": "EU",
+   "summary": "Any one table of the ESCO bundle as rows (keyless; skillGroups, skillsHierarchy, ISCOGroups, collections …)",
+   "license": "free-with-attribution",
+   "license_note": "ESCO classification — see eu_esco_bundle",
+   "license_evidence": "https://esco.ec.europa.eu/en/about-esco/faq"
+  },
+  {
+   "face": "fr_rncp_certifications",
+   "domain": "training",
+   "provider": "fr_rncp",
+   "jurisdiction": "FR",
+   "summary": "RNCP — France's national register of professional certifications (keyless; 26,048 fiches: level, NSF, ROME codes)",
+   "license": "free-with-attribution",
+   "license_note": "Licence Ouverte 2.0 (Etalab) — the data.gouv.fr dataset's declared license: reuse is free, the source (France compétences) and the update date must be cited",
+   "license_evidence": "https://www.data.gouv.fr/fr/datasets/repertoire-national-des-certifications-professionnelles-et-repertoire-specifique — license lov2 on the dataset record (api/1/datasets/5eebbc067a14b6fecc9c9976, read 2026-12-24)"
+  },
+  {
+   "face": "fr_rs_records",
+   "domain": "training",
+   "provider": "fr_rncp",
+   "jurisdiction": "FR",
+   "summary": "Répertoire spécifique — short-training certificates (keyless; 5,109 fiches: FORMACODE, SIRET certificateurs, partners)",
+   "license": "free-with-attribution",
+   "license_note": "Licence Ouverte 2.0 (Etalab) — see fr_rncp_certifications",
+   "license_evidence": "https://www.data.gouv.fr/fr/datasets/repertoire-national-des-certifications-professionnelles-et-repertoire-specifique"
+  },
+  {
+   "face": "gb_ofqual_organisations",
+   "domain": "training",
+   "provider": "gb_ofqual",
+   "jurisdiction": "GB",
+   "summary": "Ofqual awarding organisations (keyless; the register's organisations file: 352 x 19 columns)",
+   "license": "free-with-attribution",
+   "license_note": "Open Government Licence v3.0 — the GOV.UK find-a-regulated-qualification page footer: all content is available under the Open Government Licence v3.0, except where otherwise stated (Crown copyright)",
+   "license_evidence": "https://www.gov.uk/find-a-regulated-qualification — archived (govuk_find_a_regulated_qualification.html, 2026-12-24)"
+  },
+  {
+   "face": "gb_ofqual_qualifications",
+   "domain": "training",
+   "provider": "gb_ofqual",
+   "jurisdiction": "GB",
+   "summary": "Regulated qualifications (keyless; 53,448 x 36 columns: QAN, title, owner, level, status, apprenticeship standard)",
+   "license": "free-with-attribution",
+   "license_note": "Open Government Licence v3.0 — see gb_ofqual_organisations",
+   "license_evidence": "https://www.gov.uk/find-a-regulated-qualification"
+  },
+  {
+   "face": "us_ipeds_cip",
+   "domain": "training",
+   "provider": "us_ipeds",
+   "jurisdiction": "US",
+   "summary": "The CIP 2020 instructional-program classification (keyless; 2,848 codes: code, title, definition)"
+  },
+  {
+   "face": "us_ipeds_cip_soc",
+   "domain": "training",
+   "provider": "us_ipeds",
+   "jurisdiction": "US",
+   "summary": "The CIP 2020 -> SOC 2018 crosswalk (keyless; xlsx, six sheets; 6,097 CIP-SOC rows)"
+  },
+  {
+   "face": "us_ipeds_completions",
+   "domain": "training",
+   "provider": "us_ipeds",
+   "jurisdiction": "US",
+   "summary": "IPEDS completions (awards) rows by institution x CIP program x award level (keyless; C<year>_A)"
+  },
+  {
+   "face": "us_ipeds_institutions",
+   "domain": "training",
+   "provider": "us_ipeds",
+   "jurisdiction": "US",
+   "summary": "The IPEDS directory head file HD<year> (keyless; 5,985 institutions x 70 columns; UNITID+EIN+OPEID)"
+  },
+  {
+   "face": "us_onet_database",
+   "domain": "training",
+   "provider": "us_onet",
+   "jurisdiction": "US",
+   "summary": "The O*NET occupational database bundle (keyless; 47 tables: occupations, tasks, skills, education; CC BY 4.0)",
+   "license": "cc-by-4.0",
+   "license_note": "O*NET Resource Center content under CC BY 4.0 — credit O*NET and the U.S. Department of Labor, Employment and Training Administration as the source",
+   "license_evidence": "https://www.onetcenter.org/license.html (archived page_onet_license.html, 2026-12-23) + the database page's machine-readable JSON-LD \"license\": \"https://creativecommons.org/licenses/by/4.0/\""
+  },
+  {
+   "face": "us_ra_sponsors",
+   "domain": "training",
+   "provider": "us_ra",
+   "jurisdiction": "US",
+   "summary": "Registered Apprenticeship sponsor register (keyless; 55,676 sponsors: organisation, type, address, registration date)",
+   "license": "public-domain",
+   "license_note": "US DOL federal works — the DOL copyright page: materials created by the federal government are generally part of the public domain and may be used, reproduced and distributed without permission; not to be used in a manner implying DOL affiliation or endorsement",
+   "license_evidence": "https://www.dol.gov/general/aboutdol/copyright — archived whole (dol_public_domain.html, 2026-12-23); apprenticeship.gov is the Office of Apprenticeship's own site"
+  },
+  {
+   "face": "us_scorecard_field_of_study",
+   "domain": "training",
+   "provider": "us_scorecard",
+   "jurisdiction": "US",
+   "summary": "College Scorecard field-of-study outcomes (keyless; institution x CIP x credential; debt and earnings)"
   },
   {
    "face": "ca_ccar_aircraft",

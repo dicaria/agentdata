@@ -1,0 +1,361 @@
+[
+ {
+  "protocolSection": {
+   "identificationModule": {
+    "nctId": "NCT07721467",
+    "orgStudyIdInfo": {
+     "id": "10002693"
+    },
+    "secondaryIdInfos": [
+     {
+      "id": "002693-AG"
+     }
+    ],
+    "organization": {
+     "fullName": "National Institutes of Health Clinical Center (CC)",
+     "class": "NIH"
+    },
+    "briefTitle": "Neuroplasticity Enhancement From Cognitive Training Reinforced by Psilocybin",
+    "officialTitle": "Neuroplasticity Enhancement From Cognitive Training Reinforced by Psilocybin (NECTAR) in Aging and Alzheimer's Disease"
+   },
+   "statusModule": {
+    "statusVerifiedDate": "2026-10-06",
+    "overallStatus": "RECRUITING",
+    "expandedAccessInfo": {
+     "hasExpandedAccess": false
+    },
+    "startDateStruct": {
+     "date": "2026-10-14",
+     "type": "ESTIMATED"
+    },
+    "primaryCompletionDateStruct": {
+     "date": "2030-12-31",
+     "type": "ESTIMATED"
+    },
+    "completionDateStruct": {
+     "date": "2030-12-31",
+     "type": "ESTIMATED"
+    },
+    "studyFirstSubmitDate": "2026-07-22",
+    "studyFirstSubmitQcDate": "2026-07-22",
+    "studyFirstPostDateStruct": {
+     "date": "2026-07-23",
+     "type": "ACTUAL"
+    },
+    "lastUpdateSubmitDate": "2026-10-08",
+    "lastUpdatePostDateStruct": {
+     "date": "2026-10-09",
+     "type": "ACTUAL"
+    }
+   },
+   "sponsorCollaboratorsModule": {
+    "responsibleParty": {
+     "type": "SPONSOR"
+    },
+    "leadSponsor": {
+     "name": "National Institute on Aging (NIA)",
+     "class": "NIH"
+    }
+   },
+   "descriptionModule": {
+    "briefSummary": "Background:\n\nNormal aging, as well as dementias such as Alzheimer s disease, can cause changes in the brain that affect memory, attention, and thinking. Researchers want to know if regular mental tasks (cognitive training) can improve brain function in older adults. They also want to know if psilocybin, a compound found in certain mushrooms, can further support improved brain function.\n\nObjective:\n\nTo learn how regular cognitive training, with or without psilocybin, can improve brain health in older adults.\n\nEligibility:\n\nPeople aged 65 years and older with mild cognitive impairment or early-stage Alzheimer s disease. Healthy older adults with normal cognition are also needed.\n\nDesign:\n\nParticipants will be screened. They will have a test of their heart function and an imaging scan. They will have mental health screening and tests of their thinking and memory. They will practice brain-training tasks on a tablet.\n\nParticipants will be divided into 2 groups: 1 will have cognitive training plus psilocybin; 1 will have cognitive training only.\n\nThose having cognitive training only will have 5 or 6 clinic visits. They will take the tablet home to practice brain training daily. They will wear a device to measure brain waves as they sleep; they may have 1 overnight stay in the clinic, or they may wear the device at home. Imaging scans and other tests will be repeated at each visit.\n\nThose taking psilocybin will have up to 9 clinic visits. In addition to the visits for cognitive training, they will take 1 psilocybin capsule by mouth 2 weeks apart (the second dose is optional). They will remain in the clinic for 24 hours after each dose."
+   },
+   "conditionsModule": {
+    "conditions": [
+     "Alzheimer's Disease"
+    ],
+    "keywords": [
+     "Aging",
+     "Psilocybin",
+     "Cognitive Training"
+    ]
+   },
+   "designModule": {
+    "studyType": "INTERVENTIONAL",
+    "phases": [
+     "PHASE2"
+    ],
+    "designInfo": {
+     "allocation": "RANDOMIZED",
+     "interventionModel": "PARALLEL",
+     "primaryPurpose": "OTHER",
+     "maskingInfo": {
+      "masking": "NONE"
+     }
+    },
+    "enrollmentInfo": {
+     "count": 200,
+     "type": "ESTIMATED"
+    }
+   },
+   "armsInterventionsModule": {
+    "armGroups": [
+     {
+      "label": "early-stage Alzheimer's Disease (AD) population - cognitive training only",
+      "type": "ACTIVE_COMPARATOR",
+      "description": "older adults with early-stage AD, 4 weeks of cognitive training alone",
+      "interventionNames": [
+       "Other: Cognitive Training"
+      ]
+     },
+     {
+      "label": "early-stage Alzheimer's Disease (AD) population - cognitive training plus psilocybin",
+      "type": "EXPERIMENTAL",
+      "description": "older adults with early-stage AD, two oral doses of 25mg of psilocybin, administered two weeks apart, plus cognitive training for four weeks",
+      "interventionNames": [
+       "Drug: Psilocybin",
+       "Other: Cognitive Training"
+      ]
+     },
+     {
+      "label": "Normal Cognition population - cognitive training only",
+      "type": "ACTIVE_COMPARATOR",
+      "description": "Older adults with normal cognition, 4 weeks of cognitive training alone",
+      "interventionNames": [
+       "Other: Cognitive Training"
+      ]
+     },
+     {
+      "label": "Normal Cognition population - cognitive training plus psilocybin",
+      "type": "EXPERIMENTAL",
+      "description": "Older adults with normal cognition, two oral doses of 25mg of psilocybin, administered two weeks apart, plus cognitive training for four weeks",
+      "interventionNames": [
+       "Drug: Psilocybin",
+       "Other: Cognitive Training"
+      ]
+     }
+    ],
+    "interventions": [
+     {
+      "type": "DRUG",
+      "name": "Psilocybin",
+      "description": "25 mg orally x 2 (2 weeks apart)",
+      "armGroupLabels": [
+       "Normal Cognition population - cognitive training plus psilocybin",
+       "early-stage Alzheimer's Disease (AD) population - cognitive training plus psilocybin"
+      ]
+     },
+     {
+      "type": "OTHER",
+      "name": "Cognitive Training",
+      "description": "daily for 4 weeks",
+      "armGroupLabels": [
+       "Normal Cognition population - cognitive training only",
+       "Normal Cognition population - cognitive training plus psilocybin",
+       "early-stage Alzheimer's Disease (AD) population - cognitive training only",
+       "early-stage Alzheimer's Disease (AD) population - cognitive training plus psilocybin"
+      ]
+     }
+    ]
+   },
+   "eligibilityModule": {
+    "healthyVolunteers": true,
+    "sex": "ALL",
+    "stdAges": [
+     "OLDER_ADULT"
+    ]
+   },
+   "contactsLocationsModule": {
+    "centralContacts": [
+     {
+      "name": "Sierra D Kunkosi",
+      "role": "CONTACT",
+      "phone": null,
+      "email": null
+     },
+     {
+      "name": "Dimitrios I Kapogiannis, M.D.",
+      "role": "CONTACT",
+      "phone": null,
+      "email": null
+     }
+    ],
+    "overallOfficials": [
+     {
+      "name": "Dimitrios I Kapogiannis, M.D.",
+      "affiliation": "National Institute on Aging (NIA)",
+      "role": "PRINCIPAL_INVESTIGATOR"
+     }
+    ],
+    "locations": [
+     {
+      "facility": "National Institute of Aging, Clinical Research Unit",
+      "status": "RECRUITING",
+      "city": "Baltimore",
+      "state": "Maryland",
+      "zip": "21224",
+      "country": "United States",
+      "contacts": [
+       {
+        "name": "Dimitrios Kapogiannis, M.D.",
+        "role": "CONTACT",
+        "phone": null,
+        "email": null
+       }
+      ],
+      "geoPoint": {
+       "lat": 39.29038,
+       "lon": -76.61219
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "protocolSection": {
+   "identificationModule": {
+    "nctId": "NCT07187336",
+    "orgStudyIdInfo": {
+     "id": "JS-CT-2025-09"
+    },
+    "organization": {
+     "fullName": "Jaseng Medical Foundation",
+     "class": "OTHER"
+    },
+    "briefTitle": "The Efficacy and Safety of Shoulder Motion Style Acupuncture Treatment (MSAT) on in Patients With Shoulder Pain Caused by Traffic Accidents",
+    "officialTitle": "The Efficacy and Safety of Shoulder Motion Style Acupuncture Treatment (MSAT) on in Patients With Shoulder Pain Caused by Traffic Accidents: A Pragmatic Randomized Controlled Trial"
+   },
+   "statusModule": {
+    "statusVerifiedDate": "2026-08",
+    "overallStatus": "COMPLETED",
+    "expandedAccessInfo": {
+     "hasExpandedAccess": false
+    },
+    "startDateStruct": {
+     "date": "2025-11-02",
+     "type": "ACTUAL"
+    },
+    "primaryCompletionDateStruct": {
+     "date": "2026-02-06",
+     "type": "ACTUAL"
+    },
+    "completionDateStruct": {
+     "date": "2026-08-20",
+     "type": "ACTUAL"
+    },
+    "studyFirstSubmitDate": "2025-09-18",
+    "studyFirstSubmitQcDate": "2025-09-18",
+    "studyFirstPostDateStruct": {
+     "date": "2025-09-23",
+     "type": "ACTUAL"
+    },
+    "lastUpdateSubmitDate": "2026-10-08",
+    "lastUpdatePostDateStruct": {
+     "date": "2026-10-09",
+     "type": "ACTUAL"
+    }
+   },
+   "sponsorCollaboratorsModule": {
+    "responsibleParty": {
+     "type": "SPONSOR"
+    },
+    "leadSponsor": {
+     "name": "Jaseng Medical Foundation",
+     "class": "OTHER"
+    }
+   },
+   "descriptionModule": {
+    "briefSummary": "This study will test the effectiveness and safety of Motion Style Acupuncture Treatment (MSAT) for shoulder pain caused by traffic accidents. About 98 hospitalized patients with acute shoulder pain after a traffic accident will take part.\n\nParticipants will be randomly assigned to one of two groups:\n\nMSAT + integrative Korean medicine group (acupuncture, herbal medicine, pharmacopuncture, Chuna therapy, plus MSAT), or\n\nIntegrative Korean medicine only group (acupuncture, herbal medicine, pharmacopuncture, Chuna therapy).\n\nMSAT involves inserting needles into the shoulder area and gently moving the joint to improve pain relief and mobility. All treatments used in this study are standard care in Korean medicine.\n\nThe main outcomes are pain reduction, shoulder movement, daily function, quality of life, and patient satisfaction. Safety will also be monitored by recording any side effects such as temporary soreness, bruising, or discomfort.\n\nTreatment will be provided during hospitalization (up to 5 days), and patients will be followed up by phone at 2 weeks and 1 month after enrollment.\n\nThe results of this trial will help determine whether adding MSAT to standard integrative Korean medicine treatment provides greater benefit for patients with acute shoulder pain after traffic accidents."
+   },
+   "conditionsModule": {
+    "conditions": [
+     "Shoulder Pain"
+    ],
+    "keywords": [
+     "motion style acupuncture treatment"
+    ]
+   },
+   "designModule": {
+    "studyType": "INTERVENTIONAL",
+    "phases": [
+     "NA"
+    ],
+    "designInfo": {
+     "allocation": "RANDOMIZED",
+     "interventionModel": "PARALLEL",
+     "interventionModelDescription": "A Pragmatic randomized controlled trial",
+     "primaryPurpose": "TREATMENT",
+     "maskingInfo": {
+      "masking": "SINGLE",
+      "whoMasked": [
+       "OUTCOMES_ASSESSOR"
+      ]
+     }
+    },
+    "enrollmentInfo": {
+     "count": 98,
+     "type": "ACTUAL"
+    }
+   },
+   "armsInterventionsModule": {
+    "armGroups": [
+     {
+      "label": "Shoulder MSAT Group",
+      "type": "EXPERIMENTAL",
+      "description": "Participants receive integrative Korean medicine treatment plus Shoulder Motion Style Acupuncture Treatment (MSAT).\n\nMSAT: Acupuncture needles are inserted into the affected shoulder, and the practitioner guides or assists joint movements while the needles are retained. This aims to enhance pain relief and improve mobility.\n\nTreatment schedule: Once daily, 3 sessions during hospitalization (days 2-4).\n\nAdditional integrative treatments: Acupuncture, pharmacopuncture, Chuna manual therapy, and herbal medicine, all provided as standard care.",
+      "interventionNames": [
+       "Procedure: Shoulder MSAT Group"
+      ]
+     },
+     {
+      "label": "Integrative Korean Medicine Only Group",
+      "type": "EXPERIMENTAL",
+      "description": "Participants receive integrative Korean medicine treatment only, without MSAT.\n\nAcupuncture: 6-10 points selected by the practitioner; 15-20 minutes per session.\n\nPharmacopuncture: Injection of herbal extracts into acupuncture points.\n\nChuna manual therapy: Manual therapy for 10-15 minutes daily.\n\nHerbal medicine: Decoction extracts packaged in pouches, taken twice daily after meals.\n\nTreatment schedule: Daily during hospitalization.",
+      "interventionNames": [
+       "Procedure: Integrative Korean Medicine Only Group"
+      ]
+     }
+    ],
+    "interventions": [
+     {
+      "type": "PROCEDURE",
+      "name": "Shoulder MSAT Group",
+      "description": "Shoulder Motion Style Acupuncture Treatment (MSAT) involves inserting acupuncture needles into specific points around the shoulder joint, then guiding or assisting the patient's shoulder movements while the needles remain in place. This combined technique is intended to maximize acupuncture effects by stimulating both the needles and the joint motion.\n\nIn this study, MSAT will be performed once daily for three consecutive days (hospital days 2-4), in addition to standard integrative Korean medicine treatment (acupuncture, pharmacopuncture, Chuna manual therapy, and herbal medicine). Each MSAT session lasts about 10-20 minutes.\n\nThis distinguishes the intervention from the comparator arm, which receives integrative Korean medicine treatment only, without MSAT.",
+      "armGroupLabels": [
+       "Shoulder MSAT Group"
+      ]
+     },
+     {
+      "type": "PROCEDURE",
+      "name": "Integrative Korean Medicine Only Group",
+      "description": "Participants in this group receive only standard integrative Korean medicine treatments, without MSAT. Treatments include acupuncture (6-10 points, 15-20 minutes per session), pharmacopuncture (injection of herbal extracts at acupuncture points), Chuna manual therapy (10-15 minutes daily), and herbal medicine (oral decoction extracts taken twice daily).\n\nThis arm serves as the comparator to distinguish the additional effects of MSAT, since both groups receive the same integrative Korean medicine but only the experimental arm includes Shoulder MSAT.",
+      "armGroupLabels": [
+       "Integrative Korean Medicine Only Group"
+      ]
+     }
+    ]
+   },
+   "eligibilityModule": {
+    "healthyVolunteers": false,
+    "sex": "ALL",
+    "stdAges": [
+     "ADULT",
+     "OLDER_ADULT"
+    ]
+   },
+   "contactsLocationsModule": {
+    "overallOfficials": [
+     {
+      "name": "In-Hyuk Ha, phD",
+      "affiliation": "Jaseng Medical Foundation",
+      "role": "PRINCIPAL_INVESTIGATOR"
+     }
+    ],
+    "locations": [
+     {
+      "facility": "Haeundae Jaseng Hospital of Korean Medicine",
+      "city": "Busan",
+      "state": "Haeundae",
+      "zip": "48102",
+      "country": "South Korea",
+      "geoPoint": {
+       "lat": 35.10168,
+       "lon": 129.03004
+      }
+     }
+    ]
+   }
+  }
+ }
+]

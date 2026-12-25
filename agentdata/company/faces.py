@@ -7571,9 +7571,12 @@ class CompanyFaces:
         the standard library only (zipfile + iterparse; cells mapped by column LETTER — the sheet
         omits empty cells). THE OPENDATA-VERBATIM LAW: 98 publisher header names folded to lower
         snake case, values verbatim INCLUDING Excel serial dates (45930 = 2025-10-01). Default
-        projection = the 14-column hiring-signal core; --fields takes any subset; --q is a lowercase
-        substring over ANY column (the employer/FEIN lookup; slow path, tens of seconds);
-        EMPLOYER_FEIN is the strong key joinable to the identifier family."""
+        projection follows the file (THE FILE'S-OWN-CORE LAW, 0.3.121): a narrow sheet projects
+        whole, a wide sheet projects the 14 hiring-signal concepts through their aliases onto the
+        sheet's OWN column names (PERM reads emp_business_name / emp_fein; the LCA file reads
+        employer_name / employer_fein); --fields takes any subset; --q is a lowercase substring
+        over ANY column (the employer/FEIN lookup; slow path, tens of seconds); EMPLOYER_FEIN is
+        the strong key joinable to the identifier family."""
         self._co_only("us_oflc_rows")
         r = company.us_oflc.rows_raw(file, fields=fields, q=q, count=bool(count), limit=limit,
                                      offset=offset, cache=self._c._cache,
@@ -7588,23 +7591,39 @@ class CompanyFaces:
         reason = f"OFLC {result['file']}: {result['count']} row(s) — {size}"
         if result.get("matched_total") is not None:
             reason += f", {result['matched_total']} matched {result['params']['q']!r}"
+        sig = company.us_oflc.signal          # a concept's value under whichever column name this sheet uses
+
+        def quote(x):
+            """The hiring-signal concepts this sheet carries; a sheet without them (an appendix) quotes
+            its own first values instead of a line of None."""
+            parts = [sig(x, "case_number"), sig(x, "employer_name")]
+            if sig(x, "employer_fein"):
+                parts.append(f"FEIN {sig(x, 'employer_fein')}")
+            parts += [sig(x, "visa_class"), sig(x, "job_title")]
+            parts = [p for p in parts if p not in (None, "")]
+            if len(parts) <= 1:
+                parts = [f"{k}={v}" for k, v in x.items() if v not in (None, "")][:3]
+            return " · ".join(str(p) for p in parts)
+
         if top:
-            reason += (f", top {top.get('case_number') or '—'} · {top.get('employer_name') or '—'}"
-                       + f" · FEIN {top.get('employer_fein') or '—'}")
+            head = [p for p in (sig(top, "case_number"), sig(top, "employer_name"),
+                                f"FEIN {sig(top, 'employer_fein')}" if sig(top, "employer_fein") else None)
+                    if p not in (None, "")] or ["—"]
+            reason += ", top " + " · ".join(head)
+        reason += f"; projection {result.get('projection')}"
         return self._flat_env(
             tool="us_oflc_rows",
             input={"file": result["file"], "limit": result["limit_applied"], "offset": result["offset"],
                    "q": result["params"]["q"], "count": bool(count)},
             reason=reason,
             result=result,
-            evidence=[{"quote": f"{x.get('case_number')} · {x.get('employer_name')} · "
-                                f"FEIN {x.get('employer_fein')} · {x.get('visa_class')} · "
-                                f"{x.get('job_title')}",
+            evidence=[{"quote": quote(x),
                        "url": "https://www.dol.gov/agencies/eta/foreign-labor/performance"}
                       for x in rows[:5]],
             provider_id="us_oflc", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
         )
+
     def ie_cro_companies(self, *, q=None, status=None, limit=20, offset=0, count=None,
                          execution=None, no_cache=None):
         """company ie_cro_companies: Ireland's CRO company register as rows — the whole register as
@@ -7773,5 +7792,137 @@ class CompanyFaces:
                                 + (f" · {x.get('department')}" if x.get("department") else ""),
                        "url": x.get("url") or "https://jobs.lever.co/"} for x in rows[:5]],
             provider_id="lever", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def ashby_jobs(self, *, org, compensation=False, content=False, execution=None, no_cache=None):
+        """company ashby_jobs: a company's public Ashby job board — the WHOLE board in one call
+        (ONE-SHOT-NO-PAGING: notion = 174 rows in a single response; no page parameter exists
+        upstream). org = the job-board name (the last path segment of jobs.ashbyhq.com/<org>);
+        404 = not an Ashby board (a miss, not a block). THE LISTED-ONLY LAW: postings the publisher
+        marks isListed=false are withheld and counted (unlisted_withheld), never listed.
+        compensation=true adds the compensation block per row; content=true adds the two
+        descriptions verbatim (heavy — off by default). The hiring-footprint row: title x
+        department x team x location/country x workplace x employment type x published_at. The
+        documented Posting API (developers.ashbyhq.com/docs/public-job-posting-api)."""
+        self._co_only("ashby_jobs")
+        r = company.ashby.jobs_raw(
+            org, compensation=compensation, content=content, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        reason = (f"Ashby board '{result['org']}': {result['count']} open posting(s)"
+                  + (f", top {top.get('title') or '—'} · {top.get('location') or '—'}" if top
+                     else " (the board is empty)")
+                  + (f"; {result['unlisted_withheld']} unlisted posting(s) withheld" if result["unlisted_withheld"] else "")
+                  + " — whole board one call, no paging upstream")
+        return self._flat_env(
+            tool="ashby_jobs",
+            input={"org": result["org"], "compensation": bool(compensation), "content": bool(content)},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": f"{x.get('title') or '—'} · {x.get('location') or '—'}"
+                                + (f" · {x.get('department')}" if x.get("department") else ""),
+                       "url": x.get("job_url") or "https://jobs.ashbyhq.com/"} for x in rows[:5]],
+            provider_id="ashby", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def workday_sites(self, *, tenant, execution=None, no_cache=None):
+        """company workday_sites: which career sites of a Workday tenant its own robots.txt opens
+        to crawlers — THE SITE-ALLOW LAW as a face: reads robots.txt only (never a job request) and
+        lists every site the tenant names with the rule that decides it (Allow / Disallow / no
+        rule) and the sitemap published for it. The step before workday_jobs / workday_job.
+        tenant = <name>.wd<N>, the host of the employer's career site (toyota.wd503); a site
+        refused here is refused there too, locally — no request is ever sent for it."""
+        self._co_only("workday_sites")
+        r = company.workday.sites_raw(tenant, cache=self._c._cache,
+                                      no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        sites = result["sites"]
+        closed = [s for s in sites if not s["allowed"]]
+        reason = (f"Workday tenant {result['tenant']}: robots.txt opens {len(result['allowed'])} of "
+                  f"{len(sites)} site(s)"
+                  + (f" ({', '.join(result['allowed'])})" if result["allowed"] else "")
+                  + (f"; {len(closed)} refused: " + ", ".join(s["site"] for s in closed) if closed else "")
+                  + " — robots.txt read only, no job request")
+        return self._flat_env(
+            tool="workday_sites",
+            input={"tenant": result["tenant"]},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": f"{s['site']} · {s['rule'] or 'no rule'} · "
+                                f"{'served' if s['allowed'] else 'refused'}",
+                       "url": result["robots_url"]} for s in sites[:5]],
+            provider_id="workday", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def workday_jobs(self, *, tenant, site=None, q=None, facet=None, limit=20, offset=0,
+                     execution=None, no_cache=None):
+        """company workday_jobs: one page of a Workday career site's job postings (limit 1-20 — THE
+        LIMIT-20 LAW: upstream answers 400 above 20, so page with offset; total is the site's count
+        for the query). THE SITE-ALLOW LAW: the tenant's robots.txt is read first and only a site
+        it Allows under User-agent: * is served — a refused site is refused locally, no request
+        sent; site may be omitted when the tenant Allows exactly one site. q is upstream's
+        free-text search (it matches descriptions too, so a hit need not carry the word in its
+        title); facet=<name>=<id> takes the ids from this face's own facets[] — the
+        employer-maintained categories with their counts (the org-structure signal). The row:
+        title x location x time type x posted_on (human-relative text; the ISO date lives in
+        workday_job) x the official job URL."""
+        self._co_only("workday_jobs")
+        r = company.workday.jobs_raw(
+            tenant, site=site, q=q, facet=facet, limit=limit, offset=offset, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        reason = (f"Workday {result['tenant']}/{result['site']}: {result['count']} of "
+                  f"{result['total'] if result['total'] is not None else '?'} posting(s)"
+                  + (f" matching {result['q']!r}" if result.get("q") else "")
+                  + (f" with facets {', '.join(result['applied_facets'])}" if result.get("applied_facets") else "")
+                  + (f", top {top.get('title') or '—'} · {top.get('locations_text') or '—'}" if top
+                     else " (no posting in this window)")
+                  + f" — site Allowed by the tenant's robots.txt ({result['site_rule']})")
+        return self._flat_env(
+            tool="workday_jobs",
+            input={"tenant": result["tenant"], "site": result["site"], "q": result["q"],
+                   "limit": result["limit_applied"], "offset": result["offset"]},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": f"{x.get('title') or '—'} · {x.get('locations_text') or '—'}"
+                                + (f" · {x.get('posted_on')}" if x.get("posted_on") else ""),
+                       "url": x.get("url") or "https://www.myworkdayjobs.com/"} for x in rows[:5]],
+            provider_id="workday", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def workday_job(self, *, tenant, path, site=None, execution=None, no_cache=None):
+        """company workday_job: one Workday posting's detail — title, requisition id, location,
+        country, THE TWO-DATE LAW (start_date is the ISO posting date; the list row's posted_on is
+        human-relative text), whether applications are open, the official URL and the full
+        description HTML verbatim. THE SITE-ALLOW LAW applies as on workday_jobs. path = a row's
+        external_path from workday_jobs. The application-form plumbing keys upstream carries are
+        not projected."""
+        self._co_only("workday_job")
+        r = company.workday.job_raw(
+            tenant, path, site=site, cache=self._c._cache,
+            no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        reason = (f"Workday posting {result['req_id'] or '—'}: {result['title'] or '—'} · "
+                  f"{result['location'] or '—'} · posted {result['start_date'] or '—'}"
+                  + (f" · {result['time_type']}" if result.get("time_type") else "")
+                  + (" · open for applications" if result.get("can_apply") else " · not open for applications")
+                  + f" — site Allowed by the tenant's robots.txt ({result['site_rule']})")
+        return self._flat_env(
+            tool="workday_job",
+            input={"tenant": result["tenant"], "site": result["site"], "path": result["params"]["path"]},
+            reason=reason,
+            result=result,
+            evidence=[{"quote": f"{result['title'] or '—'} · {result['req_id'] or '—'} · "
+                                f"{result['location'] or '—'} · {result['start_date'] or '—'}",
+                       "url": result.get("url") or "https://www.myworkdayjobs.com/"}],
+            provider_id="workday", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
         )

@@ -11,6 +11,29 @@ from .jp_fsa import FAMILIES as jp_fsa_categories  # the 31-register choice list
 
 def register(v, g):
     # —— Flat panel commands (company main face: source-qualified names + upstream params under original names + our defaults; the only face family since 0.3.0) ——
+    # —— 0.3.121 E55 Ashby job board (dictionary slot: ashby_jobs < at_wiener_borse_listed — the new FLAT
+    # head; the ATS hiring-footprint family beside greenhouse/lever: the board name = the employer's own
+    # slug on jobs.ashbyhq.com, no central directory; jurisdiction GLOBAL — offices span the world, the
+    # country is a data dimension. The documented Posting API; see the provider docstring for the
+    # compliance basis) ——
+    f_ash = v.add_parser("ashby_jobs", parents=[g()],
+                         help="A company's public Ashby job board (api.ashbyhq.com posting API; keyless; whole board one call)",
+                         description="The ATS hiring-footprint face: org = the company's Ashby job-board "
+                                     "name — the last path segment of its jobs.ashbyhq.com board (e.g. notion); "
+                                     "there is NO central directory of boards, the caller names it, and 404 = "
+                                     "not an Ashby board (a miss, never a block). ONE-SHOT-NO-PAGING (notion = "
+                                     "174 rows in a single response; no page parameter exists upstream). THE "
+                                     "LISTED-ONLY LAW: postings the publisher marks isListed=false are withheld "
+                                     "and counted (unlisted_withheld), never listed. Row: title x department x "
+                                     "team x location/country x workplace x employment type x published_at x "
+                                     "job_url/apply_url; --compensation adds the compensation block per row; "
+                                     "--content adds both descriptions verbatim (heavy).")
+    f_ash.add_argument("--org", required=True,
+                       help="Ashby job-board name (upstream path param: JOB_BOARD_NAME — the last segment of jobs.ashbyhq.com/<org>, e.g. notion)")
+    f_ash.add_argument("--compensation", action="store_true",
+                       help="Add the compensation block per row (upstream param: includeCompensation=true)")
+    f_ash.add_argument("--content", action="store_true",
+                       help="Add descriptionPlain and descriptionHtml per row (verbatim; heavy on large boards)")
     # —— 0.3.70 E12 AT/AU exchange universes (dictionary slot: at_wiener_borse_listed < au_asx_listed < br_bacen — the new FLAT head) ——
     f_wb = v.add_parser("at_wiener_borse_listed", parents=[g()],
                         help="Wiener Börse listed equities (AT prime 47 + standard ~26, the segment tables)",
@@ -2940,10 +2963,6 @@ def register(v, g):
     # ruling: one pass, docs included) — the two faces that had shipped (fulltext_search/
     # submissions) keep suppressed deprecated parsers routed through root cli's _FLAT_ALIAS
     # with a stderr warning; removal slated 0.4.x ——
-    # —— 0.3.75 E17 EDGAR holdings-disclosure family (dictionary slots: us_sec_13dg_stakes < us_sec_13f_holdings <
-    # us_sec_companyconcept ('1'<'c') and us_sec_filing_document < us_sec_form4_transactions <
-    # us_sec_frames ('fi'<'fo'<'fr'); the structured ownership layer: zero new provider buckets,
-    # edgar_cik submissions + edgar_arch index/doc) ——
     # —— 0.3.120 E54 OFLC foreign-labor disclosures (dictionary slot: tx_tdlr_* < us_oflc_* <
     # usaspending_* — '_'<'a'; the Akamai fingerprint gate takes the full browser header suite on
     # EVERY dol.gov layer — page and files, robots.txt 403s unreadable) ——
@@ -2967,20 +2986,28 @@ def register(v, g):
                                        "H-1B annual 283 MB — cached 24 h, parsed with the standard library "
                                        "only). 98 publisher columns verbatim (THE OPENDATA-VERBATIM LAW: "
                                        "lower snake-case keys, values verbatim INCLUDING Excel serial dates "
-                                       "(45930 = 2025-10-01)); the default projection is the 14-column "
-                                       "hiring-signal core (case_number/case_status/dates/visa_class/job_"
-                                       "title/soc/employer_name/EMPLOYER_FEIN/city/state/naics). --q is a "
+                                       "(45930 = 2025-10-01)); the default projection follows the file (THE "
+                                       "FILE'S-OWN-CORE LAW, 0.3.121: a narrow sheet projects whole; a wide "
+                                       "sheet projects the hiring-signal concepts onto its OWN column names — "
+                                       "the LCA sheet resolves to case_number/case_status/dates/visa_class/"
+                                       "job_title/soc/employer_name/EMPLOYER_FEIN/city/state/naics, PERM to "
+                                       "emp_business_name/emp_fein/pwd_soc_code; `projection` names which "
+                                       "ran). --q is a "
                                        "lowercase substring over ANY column (the employer/FEIN lookup; the "
                                        "slow path scans the whole sheet — LCA_FY2025_Q4 = 118,580 data rows "
                                        "x 98 columns, tens of seconds); --count asks for rows_total")
     f_oflcr.add_argument("--file", required=True,
                          help="Disclosure file name from us_oflc_disclosures (e.g. LCA_Disclosure_Data_FY2025_Q4.xlsx)")
     f_oflcr.add_argument("--fields", default=None,
-                         help="Comma list of columns to project (default = the 14-column hiring-signal core; us_oflc_rows without rows lists `columns`)")
+                         help="Comma list of columns to project (default = the file's-own-core projection, THE FILE'S-OWN-CORE LAW; `columns` in the result lists every column of the sheet)")
     f_oflcr.add_argument("--q", default=None, help="Lowercase substring over ANY column (whole-sheet scan; e.g. --q acme or a FEIN 06-1506026)")
     f_oflcr.add_argument("--count", action="store_true", help="Full scan for rows_total (the slow path)")
     f_oflcr.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 500)")
     f_oflcr.add_argument("--offset", type=int, default=0, help="Row offset over MATCHED rows (default 0)")
+    # —— 0.3.75 E17 EDGAR holdings-disclosure family (dictionary slots: us_sec_13dg_stakes < us_sec_13f_holdings <
+    # us_sec_companyconcept ('1'<'c') and us_sec_filing_document < us_sec_form4_transactions <
+    # us_sec_frames ('fi'<'fo'<'fr'); the structured ownership layer: zero new provider buckets,
+    # edgar_cik submissions + edgar_arch index/doc) ——
     f15pre = v.add_parser("us_sec_13dg_stakes", parents=[g()],
                           help="SEC Schedule 13D/G activist stakes on one CIK (structured 2022+ schema parsed)",
                           description="Schedule 13D/G under one CIK (issuer OR filer — jointly filed): "
@@ -3191,11 +3218,69 @@ def register(v, g):
                       help="Row offset (upstream param: $offset; >=0)")
     f_wa.add_argument("--order", default=None,
                       help="Sort column [ASC|DESC] (upstream param: $order; rejects NULLS — e.g. expirationdate ASC)")
+    # —— 0.3.121 E55 Workday tenant career sites (dictionary slot: wa_doh_credentials < workday_job <
+    # workday_jobs < workday_sites — the new company tail; 'wa' < 'wo'; parsers register in FLAT order). THE SITE-ALLOW LAW: every call
+    # reads the tenant's robots.txt first and serves only a site it Allows under User-agent: * — a
+    # refused site is refused locally, no request is sent. tenant = <name>.wd<N>, the host of the
+    # employer's career site; no central directory (the greenhouse board-token convention); GLOBAL ——
+    f_wd1 = v.add_parser("workday_job", parents=[g()],
+                         help="One Workday posting's detail: requisition id, ISO posting date, full description (robots-gated like workday_jobs)",
+                         description="One Workday posting's detail — title, requisition id, location, "
+                                     "country, THE TWO-DATE LAW (start_date is the ISO posting date; the list "
+                                     "row's posted_on is human-relative text), whether applications are open, "
+                                     "the official URL and the full description HTML verbatim. THE SITE-ALLOW "
+                                     "LAW applies as on workday_jobs. path = a row's external_path from "
+                                     "workday_jobs. The application-form plumbing keys upstream carries are "
+                                     "not projected.")
+    f_wd1.add_argument("--tenant", required=True,
+                       help="Workday tenant id <name>.wd<N> (e.g. capitalone.wd12, toyota.wd503)")
+    f_wd1.add_argument("--path", required=True,
+                       help="A row's external_path from workday_jobs (e.g. /job/Plano-TX/Associate--Tech-Operations---Knowledge-Management_R1008137-1)")
+    f_wd1.add_argument("--site", default=None,
+                       help="Career-site name the tenant's robots.txt Allows (default = the site when the tenant Allows exactly one)")
+    f_wdj = v.add_parser("workday_jobs", parents=[g()],
+                         help="One page of a Workday career site's job postings (limit 1-20; robots-gated: only a site the tenant Allows is served)",
+                         description="One page of a Workday career site's postings — the CXS JSON door "
+                                     "behind the career-site page (limit 1-20: upstream answers 400 above "
+                                     "20, so page with offset; total is the site's count for the query). THE "
+                                     "SITE-ALLOW LAW: the tenant's robots.txt is read first and only a site it "
+                                     "Allows under User-agent: * is served — a refused site is refused "
+                                     "locally, no request sent; site may be omitted when the tenant Allows "
+                                     "exactly one site. --q is upstream's free-text search (it matches "
+                                     "descriptions too); --facet name=id takes the ids from this face's own "
+                                     "facets[] — the employer-maintained categories with their counts. Row: "
+                                     "title x location x time type x posted_on (human-relative text; the ISO "
+                                     "date lives in workday_job) x the official job URL.")
+    f_wdj.add_argument("--tenant", required=True,
+                       help="Workday tenant id <name>.wd<N> (e.g. capitalone.wd12, toyota.wd503)")
+    f_wdj.add_argument("--site", default=None,
+                       help="Career-site name the tenant's robots.txt Allows (e.g. Capital_One; default = the site when the tenant Allows exactly one)")
+    f_wdj.add_argument("--q", default=None, help="Free-text search (upstream param: searchText; matches descriptions too)")
+    f_wdj.add_argument("--facet", action="append", default=None, metavar="NAME=ID",
+                       help="Facet filter, repeatable (upstream param: appliedFacets; ids come from this face's facets[])")
+    f_wdj.add_argument("--limit", type=int, default=20, help="Rows per page (upstream param: limit; 1-20 hard wall, default 20)")
+    f_wdj.add_argument("--offset", type=int, default=0, help="Page offset (upstream param: offset; >=0)")
+    f_wds = v.add_parser("workday_sites", parents=[g()],
+                         help="Which career sites of a Workday tenant its robots.txt opens to crawlers (robots.txt read only; the site-allow gate as a face)",
+                         description="THE SITE-ALLOW LAW as a face: reads the tenant's robots.txt only — "
+                                     "never a job request — and lists every career site the tenant names "
+                                     "with the rule that decides it (Allow / Disallow / no rule) and the "
+                                     "sitemap published for it. The step before workday_jobs / workday_job: "
+                                     "a site refused here is refused there too, locally. tenant = "
+                                     "<name>.wd<N>, the host of the employer's career site "
+                                     "(capitalone.wd12, toyota.wd503 — read it off the employer's own "
+                                     "careers page). Some tenants answer a Cloudflare challenge to "
+                                     "automated clients: their robots.txt is unreadable, the face says so, "
+                                     "and nothing is served (a challenge is never solved or bypassed).")
+    f_wds.add_argument("--tenant", required=True,
+                       help="Workday tenant id <name>.wd<N> (the host name.wdN.myworkdayjobs.com, e.g. capitalone.wd12 or toyota.wd503)")
     # —— 0.3.3 European country registry realtime faces (CH Zefix / NO Brreg / FI YTJ) ——
 
 FLAT = {
     # company 0.2.0 flat panel (upstream params under original names + our defaults; the lambda only ferries names across namespaces)
     # 0.3.70 E12 AT/AU exchange universes (the new FLAT head — at_wiener_borse_listed < au_asx_listed < br_bacen)
+    # 0.3.121 E55 Ashby job board (the new FLAT head: ashby_jobs < at_wiener_borse_listed)
+    "ashby_jobs": lambda a: {"org": a.org, "compensation": a.compensation, "content": a.content},
     "at_wiener_borse_listed": lambda a: {"segment": a.segment, "code": a.code, "isin": a.isin,
                                          "name": a.name},
     "au_asx_listed": lambda a: {"code": a.code, "name": a.name, "gics": a.gics,
@@ -3584,11 +3669,11 @@ FLAT = {
     "uk_fca_short_history": lambda a: {"offset": a.offset, "limit": a.limit, "holder": a.holder,
                                        "isin": a.isin},
     "uk_fca_short_reportable": lambda a: {},
-    # 0.3.75 E17 EDGAR holdings-disclosure family (dictionary slots: us_sec_13dg_stakes < us_sec_13f_holdings <
-    # us_sec_companyconcept — '1'<'c'; form4 rides between filing_document and frames — 'fi'<'fo'<'fr')
     "us_oflc_disclosures": lambda a: {"program": a.program, "limit": a.limit},
     "us_oflc_rows": lambda a: {"file": a.file, "fields": a.fields, "q": a.q, "count": a.count,
                                "limit": a.limit, "offset": a.offset},
+    # 0.3.75 E17 EDGAR holdings-disclosure family (dictionary slots: us_sec_13dg_stakes < us_sec_13f_holdings <
+    # us_sec_companyconcept — '1'<'c'; form4 rides between filing_document and frames — 'fi'<'fo'<'fr')
     "us_sec_13dg_stakes": lambda a: {"cik": a.cik, "limit": a.limit},
     # 0.3.85 E27 SEC bulk pair (slots: 13f_filings < 13f_holdings; financial_statements
     # between filing_document and form4_transactions — 'file'<'fin'<'for')
@@ -3629,6 +3714,11 @@ FLAT = {
     "vies_vat": lambda a: {"vat": a.vat},
     "wa_doh_credentials": lambda a: {"where": a.where, "limit": a.limit, "offset": a.offset,
                                      "order": a.order},
+    # 0.3.121 E55 Workday tenant career sites (the new company tail: workday_job < workday_jobs < workday_sites)
+    "workday_job": lambda a: {"tenant": a.tenant, "path": a.path, "site": a.site},
+    "workday_jobs": lambda a: {"tenant": a.tenant, "site": a.site, "q": a.q, "facet": a.facet,
+                               "limit": a.limit, "offset": a.offset},
+    "workday_sites": lambda a: {"tenant": a.tenant},
 }
 
 
@@ -3636,6 +3726,8 @@ FLAT = {
 # covering global phenomena = GLOBAL; vocabulary = ISO-3166 alpha-2 + EU + GLOBAL) — merged into _JURISDICTION by the root cli.py; success envelopes carry the jurisdiction chapter
 COUNTRY = {
     # 0.3.70 E12 AT/AU exchange universes (the map head)
+    # 0.3.121 E55 ATS (ashby_jobs + workday x3 — GLOBAL: offices span the world, the country is a data dimension)
+    "ashby_jobs": "GLOBAL",
     "at_wiener_borse_listed": "AT",
     "au_asx_listed": "AU",
     "br_bacen_branches": "BR",
@@ -3867,10 +3959,10 @@ COUNTRY = {
     "uk_fca_short_reportable": "GB",
     # 0.3.66 SEC XBRL structured-facts family (us_sec_* slots between tx_tdlr and usaspending — '_'<'a';
     # renamed pre-release 2026-11-17 — the two shipped faces keep deprecated sec_* aliases, removal 0.4.x)
-    # 0.3.75 E17 EDGAR holdings-disclosure family (13dg/13f sort before companyconcept — '1'<'c';
-    # form4 between filing_document and frames — 'fi'<'fo'<'fr')
     "us_oflc_disclosures": "US",
     "us_oflc_rows": "US",
+    # 0.3.75 E17 EDGAR holdings-disclosure family (13dg/13f sort before companyconcept — '1'<'c';
+    # form4 between filing_document and frames — 'fi'<'fo'<'fr')
     "us_sec_13dg_stakes": "US",
     # 0.3.85 E27 SEC bulk pair (13f_filings < 13f_holdings; financial_statements
     # between filing_document and form4_transactions)
@@ -3889,4 +3981,7 @@ COUNTRY = {
     "usaspending_spending_by_award": "US",
     "vies_vat": "EU",
     "wa_doh_credentials": "US",
+    "workday_job": "GLOBAL",
+    "workday_jobs": "GLOBAL",
+    "workday_sites": "GLOBAL",
 }

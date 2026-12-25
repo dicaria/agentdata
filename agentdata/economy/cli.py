@@ -418,31 +418,6 @@ def register(v, g):
     f_elc.add_argument("--limit", type=int, default=50, help="Rows (local slice 1-500, default 50)")
     f_elc.add_argument("--offset", type=int, default=0, help="Local slice offset (>=0)")
 
-    # —— 0.3.95 E32 ESCO taxonomy (dictionary slot: ecb_fx_rates < esco_search <
-    # eurostat_table — 'b'<'s'<'u'; jurisdiction EU — the provider's own name already carries
-    # the EU scope, no eu_ prefix stacked) ——
-    f_es = v.add_parser("esco_search", parents=[g()],
-                        help="ESCO occupations/skills taxonomy search (ec.europa.eu/esco/api; keyless)",
-                        description="The EU skills-and-occupations reference vocabulary "
-                                    "(book-761 class ②): the standard taxonomy for mapping ATS "
-                                    "postings (company greenhouse_jobs/lever_postings) and CVs "
-                                    "onto occupations/skills/competences. THE HOST LAW: the API "
-                                    "answers at ec.europa.eu/esco/api — esco.ec.europa.eu (the "
-                                    "new portal domain) answers a styled HTML 404. type is "
-                                    "SINGULAR occupation|skill|competence (plurals 400 with a "
-                                    "body that names no enum; competence is accepted-but-empty "
-                                    "upstream, total=None). Occupation rows carry the "
-                                    "ISCO-anchored code + broaderOccupation parent; skill rows "
-                                    "carry NO code and point up via broaderHierarchyConcept "
-                                    "(ISCED-F) + hasSkillType/hasReuseLevel. preferred_label is "
-                                    "the multilingual dict verbatim; HAL response, limit/offset "
-                                    "paging.")
-    f_es.add_argument("--text", required=True, help="Free-text term matched against labels (e.g. 'project management')")
-    f_es.add_argument("--type", default="occupation", help="Taxonomy type: occupation | skill | competence (SINGULAR — upstream 400s on plurals)")
-    f_es.add_argument("--language", default="en", help="Label language (upstream param: language; default en)")
-    f_es.add_argument("--limit", type=int, default=20, help="Rows per page (upstream param: limit; 5 and 20 observed honored live)")
-    f_es.add_argument("--offset", type=int, default=0, help="Row offset (upstream param: offset; >=0)")
-
     # —— 0.3.108 E42 Eurostat catalogue pair (dictionary slots: eurostat_dataflow <
     # eurostat_dataflows < eurostat_table — the SDMX 2.1 structure lane beside the JSON-stat
     # lane the table face rides; jurisdiction EU) ——
@@ -704,30 +679,6 @@ def register(v, g):
 
 
     # —— 0.3.116 E50 (dictionary slot: us_treasury_data < us_treasury_tables < wb_countries) ——
-    # —— 0.3.120 E54 O*NET occupational database (dictionary slot: us_onet_database <
-    # us_treasury_* — 'o'<'t'; the csv bundle variant of ten published formats; CC BY 4.0 declared
-    # twice in band — licence page + JSON-LD license field on the database page) ——
-    f_onet = v.add_parser("us_onet_database", parents=[g()],
-                          help="The O*NET occupational database bundle (keyless; 47 tables: occupations, tasks, skills, education; CC BY 4.0)",
-                          description="The O*NET Resource Center database as one CSV bundle (keyless; "
-                                      "db_31_1_csv.zip, 16.2 MB — ten variants are published and this face "
-                                      "rides the csv one; THE CSV-VARIANT LAW). Without --table: the table "
-                                      "inventory (name, file, bytes, header row). With --table: the table "
-                                      "verbatim — the publisher's own mixed-case header names are the row "
-                                      "keys (O*NET-SOC Code / Title / Description on occupation_data), "
-                                      "values verbatim; --q is a lowercase substring over any column; "
-                                      "--fields projects. THE VERSION-IS-ON-THE-PAGE LAW: the version is "
-                                      "parsed from the page's own bundle link, never hardcoded; the bundle "
-                                      "cache key carries the version (7-day TTL), so a quarterly bump is a "
-                                      "fresh fetch, not a stale answer. Licence: cc-by-4.0 declared twice "
-                                      "in band (the licence page and the database page's JSON-LD license "
-                                      "field)")
-    f_onet.add_argument("--table", default=None, help="Bundle table, snake case (e.g. occupation_data, task_statements, software_skills; default = the table inventory)")
-    f_onet.add_argument("--q", default=None, help="Lowercase substring over ANY column (whole-table scan)")
-    f_onet.add_argument("--fields", default=None, help="Comma list of columns to project (default = the table's own columns verbatim)")
-    f_onet.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 1000)")
-    f_onet.add_argument("--offset", type=int, default=0, help="Row offset over MATCHED rows (default 0)")
-    f_onet.add_argument("--count", action="store_true", help="Full scan for rows_total")
     f_ust_d = v.add_parser("us_treasury_data", parents=[g()],
                            help="U.S. Treasury Fiscal Data — one table: filters, columns, sort, paging",
                            description="One U.S. Treasury Fiscal Data table " + "(realtime, local execution; keyless — " + "/services/api/fiscal_service{endpoint}): "
@@ -857,9 +808,6 @@ FLAT = {
                                       "boundary": a.boundary, "params": a.param,
                                       "limit": a.limit, "offset": a.offset},
     "elexon_bmrs_datasets": lambda a: {"search": a.search, "limit": a.limit, "offset": a.offset},
-    # 0.3.95 E32 ESCO (slot: ecb_fx_rates < esco_search < eurostat_table)
-    "esco_search": lambda a: {"text": a.text, "type": a.type, "language": a.language,
-                               "limit": a.limit, "offset": a.offset},
     # 0.3.108 E42 Eurostat catalogue pair (slot: eurostat_dataflow < eurostat_dataflows < eurostat_table)
     "eurostat_dataflow": lambda a: {"dataflow": a.dataflow},
     "eurostat_dataflows": lambda a: {"search": a.search, "limit": a.limit, "offset": a.offset},
@@ -919,8 +867,6 @@ FLAT = {
     "unsd_sdg_series": lambda a: {"series": a.series, "geo": a.geo, "time": a.time,
                                   "page": a.page, "page_size": a.page_size},
     # 0.3.116 E50 (us_treasury_data, us_treasury_tables)
-    "us_onet_database": lambda a: {"table": a.table, "q": a.q, "fields": a.fields,
-                                   "limit": a.limit, "offset": a.offset, "count": a.count},
     "us_treasury_data": lambda a: {"table": a.table, "filters": a.filter, "fields": a.fields, "sort": a.sort, "page_size": a.page_size, "page_number": a.page_number},
     "us_treasury_tables": lambda a: {"search": a.search, "dataset": a.dataset, "limit": a.limit, "offset": a.offset},
     "wb_countries": lambda a: {"page": a.page, "per_page": a.per_page},
@@ -964,8 +910,6 @@ COUNTRY = {
     "ecb_fx_rates": "EU",
     "elexon_bmrs_dataset": "GB",
     "elexon_bmrs_datasets": "GB",
-    # 0.3.95 E32 ESCO (slot: ecb_fx_rates < esco_search < eurostat_table — EU jurisdiction)
-    "esco_search": "EU",
     # 0.3.108 E42 (slot: eurostat_dataflow < eurostat_dataflows < eurostat_table — EU jurisdiction)
     "eurostat_dataflow": "EU",
     "eurostat_dataflows": "EU",
@@ -1003,7 +947,6 @@ COUNTRY = {
     "unsd_sdg_indicators": "GLOBAL",
     "unsd_sdg_series": "GLOBAL",
     # 0.3.116 E50 (slot: us_treasury_data, us_treasury_tables)
-    "us_onet_database": "US",
     "us_treasury_data": "US",
     "us_treasury_tables": "US",
     "wb_countries": "GLOBAL",

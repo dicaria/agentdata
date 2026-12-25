@@ -1,7 +1,8 @@
 """esco — European Skills, Competences, Qualifications and Occupations taxonomy search
 (ec.europa.eu/esco/api; keyless).
 
-The occupations/skills ontology face (0.3.95, book-761 class ②): ESCO is the EU's multilingual
+The occupations/skills ontology face (0.3.95, book-761 class ②; moved from economy to the training domain at
+its 0.3.124 founding, batch E58): ESCO is the EU's multilingual
 classification — the reference vocabulary for mapping job postings (see company greenhouse_jobs/
 lever_postings) and CVs onto a standard skills taxonomy.
 

@@ -16,6 +16,8 @@ from . import ie_jobsireland, no_nav, se_jobtech, sg_mycareersfuture  # noqa: F4
 # these four land inside already-written ranges; the slot law lives in the comment, not the tuple)
 from . import ie_cro, us_oflc  # noqa: F401 — 0.3.120 E54 (the IE CRO open-data register + the DOL OFLC
 # foreign-labor disclosures; the master tuple is alphabetical and these two land inside already-written
+# 0.3.124 E58: gb_ofqual, us_ipeds, us_scorecard, us_ra moved to the training domain (domain founding; zero renames)
+from . import ashby, workday  # noqa: F401 — 0.3.121 E55 (the ATS hiring-footprint batch: Ashby posting API + Workday tenant career sites; the master tuple is alphabetical and these two land at its edges: ashby < at_wiener — the head; wa_doh < workday — the tail; the slot law in the comment)
 # ranges: ie_cbi < ie_cro < ie_jobsireland; tx_tdlr < us_oflc < usaspending — the slot law in the comment)
 # 0.3.43 rider: jp_fsa was missing from this eager-import list (0.3.42) — the attribute only
 # resolved in processes where a test had imported the submodule directly; a fresh interpreter

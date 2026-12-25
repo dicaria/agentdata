@@ -2,7 +2,8 @@
 bundle (www.onetcenter.org, keyless; db_31_1_csv.zip = 16,239,249 bytes, 48 tables, re-probed live
 2026-12-23, tmp/probe-03120/).
 
-economy face (0.3.120 = batch E54; admitted from research booklet 761's course-building mapping —
+training face (born 0.3.120 = batch E54 under economy, moved to the training domain at its 0.3.124 founding,
+batch E58; admitted from research booklet 761's course-building mapping —
 the occupations/skills taxonomy behind hiring signals and training curricula).
 
 `us_onet_database` / `us_onet_database --table occupation_data` /

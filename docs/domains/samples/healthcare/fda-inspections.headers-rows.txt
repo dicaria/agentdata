@@ -1,0 +1,24 @@
+===== inspections.csv（前 4 行）=====
+FEI Number,Legal Name,City,State,Zip,Country/Area,Fiscal Year,Inspection ID,Posted Citations,Inspection End Date,Classification,Project Area,Product Type,Additional Details,FMD-145 Date
+3032138984,Nova Vita Laboratories LLC,Durham,North Carolina,27709,United States,2027,1339724,No,10/05/2026,No Action Indicated (NAI),"Human Cellular, Tissue, and Gene Therapies",Biologics,-,10/09/2026
+1829735,GO Riteway Transportation Group,Middlebury,Indiana,46540,United States,2027,1339910,No,10/05/2026,No Action Indicated (NAI),Technical Assistance: Food and Cosmetics,Food/Cosmetics,-,-
+3004061929,Novus Foods,Buena Park,California,90620,United States,2027,1334640,No,10/01/2026,No Action Indicated (NAI),"Food Composition, Standards, Labeling and Econ",Food/Cosmetics,-,-
+
+===== citations.csv（前 4 行）=====
+Inspection ID,FEI Number,Legal Name,Inspection End Date,Program Area,Act/CFR Number,Short Description,Long Description
+1338678,3009393935,"Nutralife Biosciences, Inc.",10/01/2026,Foods,21 CFR 111.70(b),Specifications - components,"For component(s) used in the manufacture of a dietary supplement, you did not establish identity specifications, necessary specifications to ensure the specifications for purity, strength, and composition of the dietary supplement are met and limits on contamination to ensure the quality of the dietary supplement."
+1338678,3009393935,"Nutralife Biosciences, Inc.",10/01/2026,Foods,21 CFR 111.70(e),Specifications -  finished dietary supplement,"You did not establish product specifications for identity, purity, strength, composition and limits on contamination."
+1338678,3009393935,"Nutralife Biosciences, Inc.",10/01/2026,Foods,21 CFR 111.75(a)(1)(i),"Component -  verify identity, dietary ingredient","You did not conduct at least one appropriate test or examination to verify the identity of a dietary ingredient, prior to its use."
+
+===== published483s.csv（前 4 行）=====
+Record Date,FEI Number,Legal Name,Record Type,Publish Date,Download,Record ID
+09/03/2026,3011967886,"RC Outsourcing, LLC",483,10/06/2026,https://www.fda.gov/media/195189/download,308984
+08/18/2026,3013024146,"Imprimis NJOF, LLC",483,10/06/2026,https://www.fda.gov/media/195190/download,308983
+09/03/2026,3009724085,OPS International Inc,483,10/01/2026,https://www.fda.gov/media/195123/download,308986
+
+===== compliance-actions.csv（前 4 行）=====
+FEI Number,Legal Name,State,Country/Area,Product Type,Action Taken Date,Action Type,Case/Injunction ID
+3049519720,Executive Hookah Smoke Shop,Michigan,United States,Tobacco,10/29/2026,Warning Letter,738937
+3022853616,"Q's AMERICAN BEST TRADING INC.",California,United States,Food/Cosmetics,10/09/2026,Warning Letter,739442
+3049738868,123 Drive Thru,Texas,United States,Tobacco,10/08/2026,Warning Letter,739066
+
