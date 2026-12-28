@@ -1,8 +1,8 @@
 {
- "sdk_version": "0.3.124",
+ "sdk_version": "0.3.128",
  "note": "Machine-readable face catalog of THIS agentdata wheel: one row per realtime face (agentdata_<domain> tools; agentdata_capabilities renders full parameters). Generated from the package's own argparse tree at release time — never hand-edited. A face absent here is absent from this wheel: cite sdk_version with any coverage claim, and upgrade before concluding the SDK cannot do something. Jurisdiction = the issuing authority's (GLOBAL = a global provider). License = the redistribution tier of the upstream data (free-with-attribution notes carry the required attribution line; a face without the key is not yet audited — see license-tier-audit booklet).",
  "counts": {
-  "faces": 536,
+  "faces": 546,
   "domains": 10,
   "by_domain": {
    "company": 210,
@@ -13,10 +13,10 @@
    "procurement": 16,
    "research": 26,
    "security": 17,
-   "training": 17,
+   "training": 27,
    "transportation": 34
   },
-  "license": 120
+  "license": 122
  },
  "faces": [
   {
@@ -3764,6 +3764,16 @@
    "license_evidence": "https://www.gov.uk/find-a-regulated-qualification — archived (govuk_find_a_regulated_qualification.html, 2026-12-24)"
   },
   {
+   "face": "gb_ofqual_qualification_units",
+   "domain": "training",
+   "provider": "gb_ofqual",
+   "jurisdiction": "GB",
+   "summary": "Qualification <-> unit join (keyless; 816,544 rows: every unit x every qualification referencing it)",
+   "license": "free-with-attribution",
+   "license_note": "Open Government Licence v3.0 - see gb_ofqual_organisations",
+   "license_evidence": "https://www.gov.uk/find-a-regulated-qualification"
+  },
+  {
    "face": "gb_ofqual_qualifications",
    "domain": "training",
    "provider": "gb_ofqual",
@@ -3772,6 +3782,58 @@
    "license": "free-with-attribution",
    "license_note": "Open Government Licence v3.0 — see gb_ofqual_organisations",
    "license_evidence": "https://www.gov.uk/find-a-regulated-qualification"
+  },
+  {
+   "face": "gb_ofqual_units",
+   "domain": "training",
+   "provider": "gb_ofqual",
+   "jurisdiction": "GB",
+   "summary": "Unit table (keyless; 305,132 units x 13 columns: key, owner, title, level, GLH, credit, withdrawal, SSA, learning outcomes)",
+   "license": "free-with-attribution",
+   "license_note": "Open Government Licence v3.0 - the GOV.UK find-a-regulated-qualification page footer carries the licence in band",
+   "license_evidence": "https://www.gov.uk/find-a-regulated-qualification"
+  },
+  {
+   "face": "us_dapip_accreditation_actions",
+   "domain": "training",
+   "provider": "us_dapip",
+   "jurisdiction": "US",
+   "summary": "Accreditation history (keyless; 91,542 actions: renewal, probation, show cause, closure — date + justification)"
+  },
+  {
+   "face": "us_dapip_accreditation_records",
+   "domain": "training",
+   "provider": "us_dapip",
+   "jurisdiction": "US",
+   "summary": "Accreditation records (keyless; 65,889 rows: institution x agency x program — date, status, review, end date)"
+  },
+  {
+   "face": "us_dapip_agencies",
+   "domain": "training",
+   "provider": "us_dapip",
+   "jurisdiction": "US",
+   "summary": "Recognized accrediting agencies (keyless; 77 rows: type, Title IV gate-keeper flag, active code, recognition page)"
+  },
+  {
+   "face": "us_dapip_institutions",
+   "domain": "training",
+   "provider": "us_dapip",
+   "jurisdiction": "US",
+   "summary": "Accredited institutions and locations (keyless; 45,971 rows: DapipId, OPE ID, IPEDS UNITID, parent, address)"
+  },
+  {
+   "face": "us_ipeds_admissions",
+   "domain": "training",
+   "provider": "us_ipeds",
+   "jurisdiction": "US",
+   "summary": "IPEDS admissions (keyless; ADM<year>: applicants, admits, enrolled, SAT/ACT percentiles)"
+  },
+  {
+   "face": "us_ipeds_characteristics",
+   "domain": "training",
+   "provider": "us_ipeds",
+   "jurisdiction": "US",
+   "summary": "IPEDS institutional characteristics (keyless; IC<year>: offerings, levels, calendar, open admission, distance ed)"
   },
   {
    "face": "us_ipeds_cip",
@@ -3793,6 +3855,20 @@
    "provider": "us_ipeds",
    "jurisdiction": "US",
    "summary": "IPEDS completions (awards) rows by institution x CIP program x award level (keyless; C<year>_A)"
+  },
+  {
+   "face": "us_ipeds_financial_aid",
+   "domain": "training",
+   "provider": "us_ipeds",
+   "jurisdiction": "US",
+   "summary": "IPEDS student financial aid (keyless; SFA2324: aid, grant, Pell and loan counts, percentages, averages)"
+  },
+  {
+   "face": "us_ipeds_graduation_rates",
+   "domain": "training",
+   "provider": "us_ipeds",
+   "jurisdiction": "US",
+   "summary": "IPEDS graduation rates, long form (keyless; GR<year>: institution x GRTYPE x CHRTSTAT x SECTION cohort rows)"
   },
   {
    "face": "us_ipeds_institutions",

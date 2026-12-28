@@ -117,8 +117,9 @@ def register(v, g):
     f_frs.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 500)")
     f_frs.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
     # —— 0.3.123 E57 Ofqual register of regulated qualifications (GB; gb_ofqual_organisations <
-    # gb_ofqual_qualifications < us_*; the flat files GOV.UK's find-a-regulated-qualification page
-    # publishes; OGL v3.0) ——
+    # gb_ofqual_qualification_units < gb_ofqual_qualifications < gb_ofqual_units < us_*; the
+    # flat files GOV.UK's find-a-regulated-qualification page publishes; OGL v3.0; the two
+    # unit tables joined at 0.3.125 E59) ——
     f_ofqo = v.add_parser("gb_ofqual_organisations", parents=[g()],
                           help="Ofqual awarding organisations (keyless; the register's organisations file: 352 x 19 columns)",
                           description="Ofqual's Register of Regulated Qualifications — the awarding organisations "
@@ -130,6 +131,18 @@ def register(v, g):
     f_ofqo.add_argument("--q", default=None, help="Lowercase substring over any column")
     f_ofqo.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 1000)")
     f_ofqo.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
+    f_ofqqu = v.add_parser("gb_ofqual_qualification_units", parents=[g()],
+                          help="Qualification <-> unit join (keyless; 816,544 rows: every unit x every qualification referencing it)",
+                          description="The join table of Ofqual's register (QualificationUnits.csv: 816,544 rows x 2 "
+                                      "columns) — 305,132 units x 46,078 qualifications. --unit and --qn filter "
+                                      "exactly; together they answer \"is this unit part of this qualification\"; "
+                                      "--q is a lowercase substring over either column. Licence: Open Government "
+                                      "Licence v3.0.")
+    f_ofqqu.add_argument("--unit", default=None, help="Unit Key, exact (e.g. RN5133/A/100/0010)")
+    f_ofqqu.add_argument("--qn", default=None, help="Qualification Number, exact (e.g. 100/0001/X)")
+    f_ofqqu.add_argument("--q", default=None, help="Lowercase substring over either column")
+    f_ofqqu.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 1000)")
+    f_ofqqu.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
     f_ofqq = v.add_parser("gb_ofqual_qualifications", parents=[g()],
                           help="Regulated qualifications (keyless; 53,448 x 36 columns: QAN, title, owner, level, status, apprenticeship standard)",
                           description="The regulated qualifications of England and Northern Ireland (Qualifications.csv: "
@@ -148,8 +161,149 @@ def register(v, g):
     f_ofqq.add_argument("--fields", default=None, help="Comma list of columns to project (snake-cased publisher names)")
     f_ofqq.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 1000)")
     f_ofqq.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
+    f_ofqu = v.add_parser("gb_ofqual_units", parents=[g()],
+                         help="Unit table (keyless; 305,132 units x 13 columns: key, owner, title, level, GLH, credit, withdrawal, SSA, learning outcomes)",
+                         description="The unit table of Ofqual's register (Units.csv, 305,132 rows x 13 columns) — "
+                                     "the teaching/assessment granularity behind the regulated qualifications: unit "
+                                     "key, owner (RN + name), title, owner reference, level and sub level, guided "
+                                     "learning hours, credit value, withdrawal date, sector (SSA) and Learning "
+                                     "Outcomes. THE STREAMING LAW: the 111 MB nightly file is scanned in a single "
+                                     "pass, only the requested slice is materialised. Default projection = the "
+                                     "12-column core; --text adds Learning Outcomes (bounded at 4000 chars, 35% of "
+                                     "units carry none); --fields projects any subset of the 13; --live drops "
+                                     "withdrawn units. Licence: Open Government Licence v3.0.")
+    f_ofqu.add_argument("--level", default=None, help="Unit Level, exact (e.g. Level 3, Entry Level)")
+    f_ofqu.add_argument("--owner", default=None, help="Owner recognition number, exact (e.g. RN5112)")
+    f_ofqu.add_argument("--ssa", default=None, help="Lowercase substring over the sector column (Unit SSA)")
+    f_ofqu.add_argument("--q", default=None, help="Lowercase substring over the projected row")
+    f_ofqu.add_argument("--text", action="store_true", help="Add the Learning Outcomes field")
+    f_ofqu.add_argument("--fields", default=None, help="Comma list of columns to project (any of the 13; publisher names snake-cased)")
+    f_ofqu.add_argument("--live", action="store_true", help="Drop units carrying a Date of Withdrawal")
+    f_ofqu.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 1000)")
+    f_ofqu.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
+    # —— 0.3.127 E61 U.S. Department of Education DAPIP — the accreditation register (US; us_dapip_accreditation_actions
+    # < us_dapip_accreditation_records < us_dapip_agencies < us_dapip_institutions < us_ipeds_*; gb_ofqual_* < us_*).
+    # THE ONE-ZIP LAW: the three file faces share one cached download (three CSVs); the agencies face rides its
+    # own GET. THE PII RED LINE: the campus administrator contact columns and the agencies feed's staff login are
+    # never projected. THE DERIVED-STATE LAW and THE JOIN LAW: state is parsed off the address tail; --unitid /
+    # --state on the two accreditation files resolve through the institutions file of the same zip. No licence key ——
+    f_daa = v.add_parser("us_dapip_accreditation_actions", parents=[g()],
+                         help="Accreditation history (keyless; 91,542 actions: renewal, probation, show cause, closure — date + justification)",
+                         description="The accreditation history of the U.S. Department of Education's DAPIP "
+                                     "(AccreditationActions.csv: 91,542 rows x 11 columns) — Renewal of Accreditation "
+                                     "(37,006), Additional Location Closed (10,078), 'Probation or Equivalent or a More "
+                                     "Severe Status: Show Cause' (1,319) … with the action date and the agency's "
+                                     "justification. dapip_id / agency_id filter exactly; --action is a lowercase "
+                                     "phrase over the label (THE PHRASE LAW — the 47 labels are composite: 'show cause' "
+                                     "returns the adverse actions and their lifting); --since (YYYY-MM-DD) keeps the "
+                                     "actions dated on or after that day. THE JOIN LAW: --unitid (an IPEDS UNITID) and "
+                                     "--state resolve through the institutions file of the same download. Dates stay "
+                                     "as published (U.S. M/D/YYYY strings). --q is a lowercase substring over the "
+                                     "projected row; --fields projects any subset. Licence: no statement found — no "
+                                     "licence key.")
+    f_daa.add_argument("--dapip-id", default=None, help="DapipId, exact (6-9 digits; the key of this file — read it off us_dapip_institutions)")
+    f_daa.add_argument("--agency-id", default=None, help="AgencyId, exact (e.g. 1 = Middle States Commission on Higher Education)")
+    f_daa.add_argument("--action", default=None, help="Lowercase phrase over ActionDescription (e.g. 'show cause', probation, 'renewal of accreditation')")
+    f_daa.add_argument("--since", default=None, help="Keep actions dated on or after this day (YYYY-MM-DD)")
+    f_daa.add_argument("--unitid", default=None, help="IPEDS UNITID — resolved through the institutions file (THE JOIN LAW)")
+    f_daa.add_argument("--state", default=None, help="Two-letter state/territory code — resolved through the institutions file")
+    f_daa.add_argument("--q", default=None, help="Lowercase substring over the projected row")
+    f_daa.add_argument("--fields", default=None, help="Comma list of columns to project (any of the 11; publisher names snake-cased)")
+    f_daa.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 2000)")
+    f_daa.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
+    f_dar = v.add_parser("us_dapip_accreditation_records", parents=[g()],
+                         help="Accreditation records (keyless; 65,889 rows: institution x agency x program — date, status, review, end date)",
+                         description="Who accredits what in U.S. higher education — the DAPIP accreditation records "
+                                     "(AccreditationRecords.csv: 65,889 rows x 13 columns): one row per institution x "
+                                     "accrediting agency x program with the accreditation date, status (Accredited / "
+                                     "Preaccredited / Denied Accreditation), next review date and end date. dapip_id / "
+                                     "agency_id / status filter exactly; THE JOIN LAW: --unitid (an IPEDS UNITID) and "
+                                     "--state resolve through the institutions file of the same download (the IPEDS "
+                                     "faces and this register meet on UNITID). Dates stay as published (U.S. M/D/YYYY "
+                                     "strings). --q is a lowercase substring over the projected row; --fields projects "
+                                     "any subset. Licence: no statement found — no licence key.")
+    f_dar.add_argument("--dapip-id", default=None, help="DapipId, exact (6-9 digits; read it off us_dapip_institutions)")
+    f_dar.add_argument("--agency-id", default=None, help="AgencyId, exact (e.g. 1 = Middle States Commission on Higher Education)")
+    f_dar.add_argument("--status", default=None, help="AccreditationStatus, exact (Accredited / Preaccredited / Denied Accreditation)")
+    f_dar.add_argument("--unitid", default=None, help="IPEDS UNITID — resolved through the institutions file (THE JOIN LAW)")
+    f_dar.add_argument("--state", default=None, help="Two-letter state/territory code — resolved through the institutions file")
+    f_dar.add_argument("--q", default=None, help="Lowercase substring over the projected row")
+    f_dar.add_argument("--fields", default=None, help="Comma list of columns to project (any of the 13; publisher names snake-cased)")
+    f_dar.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 2000)")
+    f_dar.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
+    f_dag = v.add_parser("us_dapip_agencies", parents=[g()],
+                         help="Recognized accrediting agencies (keyless; 77 rows: type, Title IV gate-keeper flag, active code, recognition page)",
+                         description="The accrediting agencies the U.S. Department of Education recognizes "
+                                     "(GET /dapip/api/agencies: 77 rows — 30 institutional, 47 programmatic by the "
+                                     "publisher's own value set) with the Title IV gate-keeper flag, the active code, "
+                                     "the FSA agency code and the Department's recognition page. --type and --status "
+                                     "take the publisher's code or its label (I / institutional; A / active); "
+                                     "--gatekeeper keeps the Title IV gate-keepers; --q is a lowercase substring over "
+                                     "the projected row; --fields projects any subset. THE PII RED LINE: the feed's "
+                                     "staff login column is withheld from every row and named in withheld_columns. "
+                                     "Licence: no statement found — no licence key.")
+    f_dag.add_argument("--type", default=None, help="AgencyType code or label (I / P / H; institutional / programmatic)")
+    f_dag.add_argument("--gatekeeper", action="store_true", help="Only Title IV gate-keeper agencies")
+    f_dag.add_argument("--status", default=None, help="ActiveCD code or label (A Active, C Closed, M Merged, I Inactive)")
+    f_dag.add_argument("--q", default=None, help="Lowercase substring over the projected row")
+    f_dag.add_argument("--fields", default=None, help="Comma list of columns to project (the feed's key names snake-cased)")
+    f_dag.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 500)")
+    f_dag.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
+    f_dai = v.add_parser("us_dapip_institutions", parents=[g()],
+                         help="Accredited institutions and locations (keyless; 45,971 rows: DapipId, OPE ID, IPEDS UNITID, parent, address)",
+                         description="The accredited postsecondary institutions and their locations — the institutions "
+                                     "file of the U.S. Department of Education's DAPIP (InstitutionCampus.csv: 45,971 "
+                                     "rows x 14 columns — 10,379 institutions, 33,916 additional locations, 1,676 sites): "
+                                     "DapipId, OPE ID, IPEDS UNITID(s), location name, parent institution, location "
+                                     "type, address and phone. THE DERIVED-STATE LAW: the file has no state column — "
+                                     "state is parsed off the address tail and returned beside the verbatim address. "
+                                     "THE PII RED LINE: the campus administrator's name, phone and email columns are "
+                                     "withheld from every row and named in withheld_columns. --type / --dapip-id / "
+                                     "--ope-id / --unitid / --state filter exactly; --q is a lowercase substring over "
+                                     "the projected row; --fields projects any other subset. Licence: no statement "
+                                     "found — no licence key.")
+    f_dai.add_argument("--type", default=None, help="LocationType, exact (Institution, Additional Location, Site)")
+    f_dai.add_argument("--state", default=None, help="Two-letter state/territory code parsed off the address, exact and case-insensitive (e.g. AL, TX)")
+    f_dai.add_argument("--unitid", default=None, help="IPEDS UNITID, exact — one token of the comma-separated IpedsUnitIds")
+    f_dai.add_argument("--dapip-id", default=None, help="DapipId, exact (6-9 digits; the key of the two accreditation files)")
+    f_dai.add_argument("--ope-id", default=None, help="OpeId, exact as published (8 characters, e.g. 00105200; empty on most additional locations)")
+    f_dai.add_argument("--q", default=None, help="Lowercase substring over the projected row")
+    f_dai.add_argument("--fields", default=None, help="Comma list of columns to project (any of the 14 plus the derived state; publisher names snake-cased)")
+    f_dai.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 2000)")
+    f_dai.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
     # —— 0.3.122 E56 IPEDS (US; us_ipeds_cip < us_ipeds_cip_soc < us_ipeds_completions < us_ipeds_institutions
     # < us_onet_*) ——
+    # —— 0.3.126 E60 IPEDS depth four (admissions < characteristics < cip < cip_soc < completions
+    # < financial_aid < graduation_rates < institutions; same survey, same host, same laws) ——
+    f_adm = v.add_parser("us_ipeds_admissions", parents=[g()],
+                         help="IPEDS admissions (keyless; ADM<year>: applicants, admits, enrolled, SAT/ACT percentiles)",
+                         description="The IPEDS admissions file ADM<year> (default 2023; 1,973 rows x 101 columns): "
+                                     "applicants, admitted and enrolled first-time first-year students (total, men, "
+                                     "women, full/part-time) and the SAT / ACT percentile bands of the cohort. Default "
+                                     "projection = the 23-column core (the X* imputation flags stay out); --fields "
+                                     "projects any subset of the 101. THE REVISED-MEMBER LAW: the _RV member of the zip "
+                                     "wins over the original. Licence: no statement found — no licence key.")
+    f_adm.add_argument("--year", type=int, default=None, help="Collection year (default 2023; 2023 verified on the complete-data-files path)")
+    f_adm.add_argument("--unitid", default=None, help="UNITID, exact (e.g. 100654)")
+    f_adm.add_argument("--q", default=None, help="Lowercase substring over the projected row")
+    f_adm.add_argument("--fields", default=None, help="Comma list of columns to project (any of the 101)")
+    f_adm.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 500)")
+    f_adm.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
+    f_ich = v.add_parser("us_ipeds_characteristics", parents=[g()],
+                         help="IPEDS institutional characteristics (keyless; IC<year>: offerings, levels, calendar, open admission, distance ed)",
+                         description="The IPEDS institutional characteristics file IC<year> (default 2024; 5,963 rows x 111 "
+                                     "columns): program offerings, award levels, calendar system, open-admission flag, "
+                                     "full/part-time headcounts, distance-education offerings, disability percentage, "
+                                     "athletics association and student services. Default projection = the 25-column "
+                                     "core; --fields projects any subset of the 111. THE REVISED-MEMBER LAW: the _rv "
+                                     "member of the zip wins over the original. Licence: no statement found — no "
+                                     "licence key.")
+    f_ich.add_argument("--year", type=int, default=None, help="Collection year (default 2024; 2023-2025 verified on the complete-data-files path)")
+    f_ich.add_argument("--unitid", default=None, help="UNITID, exact (e.g. 100654)")
+    f_ich.add_argument("--q", default=None, help="Lowercase substring over the projected row")
+    f_ich.add_argument("--fields", default=None, help="Comma list of columns to project (any of the 111)")
+    f_ich.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 500)")
+    f_ich.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
     f_ipc = v.add_parser("us_ipeds_cip", parents=[g()],
                          help="The CIP 2020 instructional-program classification (keyless; 2,848 codes: code, title, definition)",
                          description="The Classification of Instructional Programs, 2020 edition (CIPCode2020.csv, "
@@ -189,6 +343,36 @@ def register(v, g):
     f_ipcm.add_argument("--fields", default=None, help="Comma list of columns to project (default = the 14-column core)")
     f_ipcm.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 500)")
     f_ipcm.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
+    f_sfa = v.add_parser("us_ipeds_financial_aid", parents=[g()],
+                         help="IPEDS student financial aid (keyless; SFA2324: aid, grant, Pell and loan counts, percentages, averages)",
+                         description="The IPEDS student financial aid file SFA<ay> (default 2324 = 2023-24; 5,575 rows x "
+                                     "183 columns): undergraduate headcount, students receiving any aid / grants / Pell / "
+                                     "loans (counts, percentages, average amounts). --year is the ACADEMIC-YEAR stem "
+                                     "(2223 or 2324). Default projection = the 28-column core; --fields projects any "
+                                     "subset of the 183. Licence: no statement found — no licence key.")
+    f_sfa.add_argument("--year", type=int, default=None, help="Academic-year stem (default 2324; 2223 and 2324 verified)")
+    f_sfa.add_argument("--unitid", default=None, help="UNITID, exact (e.g. 100654)")
+    f_sfa.add_argument("--q", default=None, help="Lowercase substring over the projected row")
+    f_sfa.add_argument("--fields", default=None, help="Comma list of columns to project (any of the 183)")
+    f_sfa.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 500)")
+    f_sfa.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
+    f_gr = v.add_parser("us_ipeds_graduation_rates", parents=[g()],
+                        help="IPEDS graduation rates, long form (keyless; GR<year>: institution x GRTYPE x CHRTSTAT x SECTION cohort rows)",
+                        description="The IPEDS graduation rates file GR<year> (default 2024; 51,011 rows x 66 columns) in "
+                                    "its published LONG form: one row per institution x cohort type (GRTYPE) x chart "
+                                    "status (CHRTSTAT) x section (SECTION/COHORT). THE CODES-VERBATIM LAW: the codes are "
+                                    "returned as published - the zip carries no value labels, so no label is invented and "
+                                    "no rate is derived here; --grtype / --section filter the codes exactly. Default "
+                                    "projection = the 8-column key core; --fields projects any subset of the 66. "
+                                    "Licence: no statement found — no licence key.")
+    f_gr.add_argument("--year", type=int, default=None, help="Collection year (default 2024; 2023-2024 verified)")
+    f_gr.add_argument("--unitid", default=None, help="UNITID, exact (e.g. 100654)")
+    f_gr.add_argument("--grtype", default=None, help="Cohort type code, exact (e.g. 2)")
+    f_gr.add_argument("--section", default=None, help="Section / cohort code, exact (e.g. 2)")
+    f_gr.add_argument("--q", default=None, help="Lowercase substring over the projected row")
+    f_gr.add_argument("--fields", default=None, help="Comma list of columns to project (any of the 66)")
+    f_gr.add_argument("--limit", type=int, default=20, help="Rows to return (default 20, cap 500)")
+    f_gr.add_argument("--offset", type=int, default=0, help="Row offset over matched rows (default 0)")
     f_ipci = v.add_parser("us_ipeds_institutions", parents=[g()],
                           help="The IPEDS directory head file HD<year> (keyless; 5,985 institutions x 70 columns; UNITID+EIN+OPEID)",
                           description="The NCES IPEDS directory head file HD<year>.zip (5,985 institutions x 70 "
@@ -281,14 +465,41 @@ FLAT = {
     "fr_rs_records": lambda a: {"q": a.q, "state": a.state, "text": a.text, "limit": a.limit, "offset": a.offset},
     # 0.3.123 E57 Ofqual
     "gb_ofqual_organisations": lambda a: {"status": a.status, "q": a.q, "limit": a.limit, "offset": a.offset},
+    "gb_ofqual_qualification_units": lambda a: {"unit": a.unit, "qn": a.qn, "q": a.q, "limit": a.limit, "offset": a.offset},
     "gb_ofqual_qualifications": lambda a: {"org": a.org, "status": a.status, "level": a.level,
                                           "apprenticeship": a.apprenticeship, "q": a.q, "fields": a.fields,
                                           "limit": a.limit, "offset": a.offset},
+    "gb_ofqual_units": lambda a: {"level": a.level, "owner": a.owner, "ssa": a.ssa, "q": a.q,
+                                 "text": a.text, "fields": a.fields, "live": a.live,
+                                 "limit": a.limit, "offset": a.offset},
+    # 0.3.127 E61 DAPIP
+    "us_dapip_accreditation_actions": lambda a: {"dapip_id": a.dapip_id, "agency_id": a.agency_id,
+                                            "action": a.action, "since": a.since, "unitid": a.unitid,
+                                            "state": a.state, "q": a.q, "fields": a.fields,
+                                            "limit": a.limit, "offset": a.offset},
+    "us_dapip_accreditation_records": lambda a: {"dapip_id": a.dapip_id, "agency_id": a.agency_id,
+                                             "status": a.status, "unitid": a.unitid, "state": a.state,
+                                             "q": a.q, "fields": a.fields, "limit": a.limit,
+                                             "offset": a.offset},
+    "us_dapip_agencies": lambda a: {"type": a.type, "gatekeeper": a.gatekeeper, "status": a.status,
+                                    "q": a.q, "fields": a.fields, "limit": a.limit, "offset": a.offset},
+    "us_dapip_institutions": lambda a: {"type": a.type, "state": a.state, "unitid": a.unitid,
+                                       "dapip_id": a.dapip_id, "ope_id": a.ope_id, "q": a.q,
+                                       "fields": a.fields, "limit": a.limit, "offset": a.offset},
     # 0.3.122 E56 IPEDS
+    "us_ipeds_admissions": lambda a: {"year": a.year, "unitid": a.unitid, "q": a.q, "fields": a.fields,
+                                   "limit": a.limit, "offset": a.offset},
+    "us_ipeds_characteristics": lambda a: {"year": a.year, "unitid": a.unitid, "q": a.q, "fields": a.fields,
+                                          "limit": a.limit, "offset": a.offset},
     "us_ipeds_cip": lambda a: {"q": a.q, "level": a.level, "limit": a.limit, "offset": a.offset},
     "us_ipeds_cip_soc": lambda a: {"sheet": a.sheet, "q": a.q, "limit": a.limit, "offset": a.offset},
     "us_ipeds_completions": lambda a: {"year": a.year, "q": a.q, "fields": a.fields, "limit": a.limit,
                                        "offset": a.offset},
+    "us_ipeds_financial_aid": lambda a: {"year": a.year, "unitid": a.unitid, "q": a.q, "fields": a.fields,
+                                    "limit": a.limit, "offset": a.offset},
+    "us_ipeds_graduation_rates": lambda a: {"year": a.year, "unitid": a.unitid, "grtype": a.grtype,
+                                           "section": a.section, "q": a.q, "fields": a.fields,
+                                           "limit": a.limit, "offset": a.offset},
     "us_ipeds_institutions": lambda a: {"year": a.year, "state": a.state, "q": a.q, "limit": a.limit,
                                         "offset": a.offset},
     # 0.3.120 E54 O*NET
@@ -311,10 +522,20 @@ COUNTRY = {
     "fr_rncp_certifications": "FR",
     "fr_rs_records": "FR",
     "gb_ofqual_organisations": "GB",
+    "gb_ofqual_qualification_units": "GB",
     "gb_ofqual_qualifications": "GB",
+    "gb_ofqual_units": "GB",
+    "us_dapip_accreditation_actions": "US",
+    "us_dapip_accreditation_records": "US",
+    "us_dapip_agencies": "US",
+    "us_dapip_institutions": "US",
+    "us_ipeds_admissions": "US",
+    "us_ipeds_characteristics": "US",
     "us_ipeds_cip": "US",
     "us_ipeds_cip_soc": "US",
     "us_ipeds_completions": "US",
+    "us_ipeds_financial_aid": "US",
+    "us_ipeds_graduation_rates": "US",
     "us_ipeds_institutions": "US",
     "us_onet_database": "US",
     "us_ra_sponsors": "US",

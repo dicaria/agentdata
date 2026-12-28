@@ -8,6 +8,25 @@ book 80 continued — probes tmp/probe-e56/).
 
 `us_ipeds_institutions --year 2025 --state AL`
 `us_ipeds_completions --year 2025 --q "01.0999" --limit 5`
+`us_ipeds_characteristics --year 2024 --q "open admission"` / `us_ipeds_admissions --year 2023 --unitid 100654`
+`us_ipeds_financial_aid --unitid 100654` / `us_ipeds_graduation_rates --unitid 100654 --grtype 2 --section 2`
+
+THE DEPTH FOUR (0.3.126 batch E60; probes tmp/probe-e60/): four more complete-data files of the
+same survey, same host, same laws (TWO-PATH, ACCEPT-NEGOTIATION, whole-file cache):
+  IC<year>      institutional characteristics (ic2024_rv.csv: 5,963 rows x 111 columns) - program
+                offerings, levels, calendar system, open admission, full/part-time counts, distance
+                education, disabilities, athletics; the revised (_rv) member is preferred
+  ADM<year>     admissions (adm2023_RV.csv: 1,973 rows x 101 columns) - applicants / admits /
+                enrolled, SAT and ACT percentiles; the revised (_RV) member is preferred
+  SFA<ay>       student financial aid (sfa2324.csv: 5,575 rows x 183 columns) - any aid, grant,
+                Pell, loan counts / percentages / averages; the academic-year stem is SFA2324
+  GR<year>      graduation rates (gr2024.csv: 51,011 rows x 66 columns) - the LONG form: one row
+                per institution x cohort type (GRTYPE) x chart status (CHRTSTAT) x section
+                (SECTION/COHORT). THE CODES-VERBATIM LAW: GRTYPE / CHRTSTAT / SECTION codes are
+                returned as published - the zip carries no value labels (they live in the IPEDS
+                Data Center value-set files), so this provider invents no label and derives no
+                rate; join the rows yourself.
+The X* columns are the imputation flags - kept in the file, left out of the default cores.
 `us_ipeds_cip --q "data science"`
 
 THE TWO-PATH LAW (probed 2026-12-24): the complete data files live on
@@ -97,6 +116,142 @@ _AWLEVEL = {3: "Associate's degree", 5: "Bachelor's degree", 7: "Master's degree
             4: "Certificates of at least 2 but less than 4 years",
             6: "Postbaccalaureate certificate", 8: "Post-master's certificate"}
 _PREFIXES = {"institutions": ("HD", "HD{year}.zip"), "completions": ("C", "C{year}_A.zip")}
+_PREFIXES.update({
+    "characteristics": ("IC", "IC{year}.zip"),
+    "admissions": ("ADM", "ADM{year}.zip"),
+    "financial_aid": ("SFA", "SFA{year}.zip"),
+    "graduation_rates": ("GR", "GR{year}.zip"),
+})
+_VERIFIED = {"characteristics": (2023, 2025, 2024), "admissions": (2023, 2023, 2023),
+             "financial_aid": (2223, 2324, 2324), "graduation_rates": (2023, 2024, 2024)}  # (first, last, default)
+
+_IC_CORE = ("unitid", "calsys", "openadmp", "ft_ug", "ft_ftug", "pt_ug", "pt_ftug", "level1b", "level2",
+            "level3", "level4", "level5", "level6", "level7", "level8", "level17", "docpp", "yrscoll",
+            "distcrs", "distpgs", "distnced", "disabpct", "athassoc", "stusrv2", "stusrv3")
+_ADM_CORE = ("unitid", "applcn", "applcnm", "applcnw", "admssn", "admssnm", "admssnw", "enrlt", "enrlm",
+             "enrlw", "enrlft", "enrlpt", "satpct", "actpct", "satvr25", "satvr50", "satvr75",
+             "satmt25", "satmt50", "satmt75", "actcm25", "actcm50", "actcm75")
+_SFA_CORE = ("unitid", "scugrad", "scugffn", "scugffp", "anyaidn", "anyaidp", "aidfsin", "aidfsip",
+             "agrnt_n", "agrnt_p", "agrnt_t", "agrnt_a", "fgrnt_n", "fgrnt_p", "fgrnt_a", "pgrnt_n",
+             "pgrnt_p", "pgrnt_a", "ofgrt_n", "ofgrt_p", "ofgrt_a", "ufloann", "ufloanp", "ufloant",
+             "ufloana", "uagrntn", "uagrntp", "uagrnta")
+_GR_CORE = ("unitid", "grtype", "chrtstat", "section", "cohort", "grtotlt", "grtotlm", "grtotlw")
+
+
+def _zip_csv_revised(body, name):
+    """like _zip_csv but THE REVISED-MEMBER LAW: when the zip carries an original and a revised
+    member (ic2024.csv + ic2024_rv.csv, adm2023.csv + adm2023_RV.csv) the revised one wins."""
+    z = zipfile.ZipFile(io.BytesIO(body))
+    csvs = [n for n in z.namelist() if n.lower().endswith(".csv")]
+    if not csvs:
+        raise SdkError("upstream_unavailable", provider="us_ipeds", detail=f"{name} carries no CSV member")
+    member = next((n for n in csvs if n.lower().endswith(("_rv.csv", "_rv_data.csv"))), csvs[0])
+    raw = z.read(member)
+    text = raw.decode("utf-8-sig" if raw[:3] == b"\xef\xbb\xbf" else "latin-1", "replace")
+    rows = list(csv.reader(io.StringIO(text)))
+    if not rows:
+        raise SdkError("upstream_unavailable", provider="us_ipeds", detail=f"{name}: empty CSV")
+    return member, [_snake(h) for h in rows[0]], rows[1:]
+
+
+def _depth_face(kind, *, prefix_year, default_year, lo, hi, core, unitid=None, q=None, fields=None,
+                exact=None, limit=20, offset=0, cache=None, no_cache=False):
+    """the shared body of the depth four: fetch the zip, project the core (or --fields), filter
+    (exact column filters before the window, then unitid, then q), slice."""
+    from ..transport import call_provider
+
+    lim, off = _req_ints(limit, offset, 500)
+    year = default_year if prefix_year is None else _year(prefix_year, "year")
+    if not lo <= year <= hi:
+        raise SdkError("usage_error", provider="us_ipeds",
+                       detail=f"year out of range for {kind}: {year} (probed {lo}-{hi} on the complete-data-files path)")
+    body, url, r = _fetch_zip(f"{prefixes[kind][0]}{year}.zip", cache, no_cache)
+    member, header, data = _zip_csv_revised(body, url)
+    want = [_snake(f.strip()) for f in str(fields).split(",") if f.strip()] if fields else None
+    keys = want or list(core)
+    unknown = [k for k in keys if k not in header]
+    if unknown:
+        raise SdkError("usage_error", provider="us_ipeds",
+                       detail=f"unknown fields: {', '.join(unknown)} (the publisher's column names, snake-cased)")
+    if "unitid" not in header:
+        raise SdkError("upstream_unavailable", provider="us_ipeds",
+                       detail=f"the {kind} file no longer carries a UNITID column (shape drift)")
+    pos = {h: i for i, h in enumerate(header)}
+    keep = [(pos[k], k) for k in keys]
+    total = len(data)
+    recs = []
+    for row in data:
+        if not any(c != "" for c in row):
+            continue
+        if unitid not in (None, "") and (row[pos["unitid"]] or "").strip() != str(unitid).strip():
+            continue
+        skip = False
+        for col, val in (exact or {}).items():
+            if (row[pos[col]] if pos[col] < len(row) else "").strip() != str(val).strip():
+                skip = True
+                break
+        if skip:
+            continue
+        recs.append({k: (row[i] if i < len(row) and row[i] != "" else None) for i, k in keep})
+    if q is not None and str(q).strip():
+        ql = str(q).strip().lower()
+        recs = [x for x in recs if any(ql in (v or "").lower() for v in x.values())]
+    return {"count": len(recs[off:off + lim]), "matched_total": len(recs), "rows_total": total,
+            "rows": recs[off:off + lim], "columns": header, "fields": keys,
+            "projection": "fields" if want else "core", "year": year, "file": member,
+            "params": {"year": year, "unitid": unitid, "q": q, "limit": lim, "offset": off, **(exact or {})},
+            "_meta": r}
+
+
+prefixes = _PREFIXES
+
+
+
+def characteristics_raw(*, year=None, unitid=None, q=None, fields=None, limit=20, offset=0,
+                         cache=None, no_cache=False) -> dict:
+    """IC<year>: institutional characteristics - program offerings, levels, calendar system, open
+    admission, full/part-time headcounts, distance education, disability pct, athletics."""
+    lo, hi, default = _VERIFIED["characteristics"]
+    return _depth_face("characteristics", prefix_year=year, default_year=default, lo=lo, hi=hi,
+                       core=_IC_CORE, unitid=unitid, q=q, fields=fields, limit=limit, offset=offset,
+                       cache=cache, no_cache=no_cache)
+
+
+def admissions_raw(*, year=None, unitid=None, q=None, fields=None, limit=20, offset=0,
+                   cache=None, no_cache=False) -> dict:
+    """ADM<year>: applicants / admitted / enrolled (total, men, women, full/part-time) and the SAT
+    / ACT percentile bands of the first-time first-year cohort."""
+    lo, hi, default = _VERIFIED["admissions"]
+    return _depth_face("admissions", prefix_year=year, default_year=default, lo=lo, hi=hi,
+                       core=_ADM_CORE, unitid=unitid, q=q, fields=fields, limit=limit, offset=offset,
+                       cache=cache, no_cache=no_cache)
+
+
+def financial_aid_raw(*, year=None, unitid=None, q=None, fields=None, limit=20, offset=0,
+                      cache=None, no_cache=False) -> dict:
+    """SFA<ay>: student financial aid - undergraduate headcount, any aid / grant / Pell / loan
+    counts, percentages of aided students and average amounts. The stem is the academic year
+    (SFA2324 = 2023-24)."""
+    lo, hi, default = _VERIFIED["financial_aid"]
+    return _depth_face("financial_aid", prefix_year=year, default_year=default, lo=lo, hi=hi,
+                       core=_SFA_CORE, unitid=unitid, q=q, fields=fields, limit=limit, offset=offset,
+                       cache=cache, no_cache=no_cache)
+
+
+def graduation_rates_raw(*, year=None, unitid=None, grtype=None, section=None, q=None, fields=None,
+                         limit=20, offset=0, cache=None, no_cache=False) -> dict:
+    """GR<year>: graduation rates in the LONG form - one row per institution x GRTYPE (cohort type)
+    x CHRTSTAT x SECTION/COHORT. THE CODES-VERBATIM LAW: codes as published, no derived rate."""
+    lo, hi, default = _VERIFIED["graduation_rates"]
+    exact = {}
+    if grtype not in (None, ""):
+        exact["grtype"] = str(grtype).strip()
+    if section not in (None, ""):
+        exact["section"] = str(section).strip()
+    return _depth_face("graduation_rates", prefix_year=year, default_year=default, lo=lo, hi=hi,
+                       core=_GR_CORE, unitid=unitid, q=q, fields=fields, exact=exact, limit=limit,
+                       offset=offset, cache=cache, no_cache=no_cache)
+
 
 
 def _snake(name):

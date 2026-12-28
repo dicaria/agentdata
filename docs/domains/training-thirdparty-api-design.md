@@ -7,11 +7,11 @@
 
 ## 1. 定位与边界
 
-- 本域本地面 = **教育与技能资格的公开参考数据层**：职业分类（ESCO 检索 + ESCO 批量包 + O*NET）、资格与认证登记册（France compétences RNCP/RS + Ofqual）、院校与专业结果（IPEDS + College Scorecard）、学徒制赞助方（DOL Registered Apprenticeship）。
+- 本域本地面 = **教育与技能资格的公开参考数据层**：职业分类（ESCO 检索 + ESCO 批量包 + O*NET）、资格与认证登记册（France compétences RNCP/RS + Ofqual）、院校与专业结果（IPEDS + College Scorecard）、院校认证注册册（美国教育部 DAPIP，0.3.127）、学徒制赞助方（DOL Registered Apprenticeship）。
 - 同一域码的 Hub 侧是**培训资料语料**（`training.*` 九件 MCP 工具，RFC-004）：两边同域不同面——本地面是公开登记册与统计（keyless、本机执行），Hub 面是带许可分级的语料（PAT 授权、服务端执行）。域主档见 [training.md](training.md) §1。
 - 域归属律（0.3.124）：回答「有什么职业/技能/资格、谁颁证、哪个院校培养了谁、谁办学徒制」的面归本域；**招聘启事**（ATS 工作板 / Job Bank / 工作板）留 company / economy——那是岗位流量，不是资格标准。
 - 选型判据沿用 company 册五问 + keyless-only 硬门（2026-10-19 裁定：要注册账号/key 的源不进路线）。
-- **PII 红线**（随 us_ra_sponsors 入域）：个人联系信息永不投影，结果以 `withheld_columns` 如实列出。
+- **PII 红线**（随 us_ra_sponsors 入域；0.3.127 起 us_dapip 四面同守）：个人联系信息永不投影，结果以 `withheld_columns` 如实列出。
 
 ## 2. 立域迁移记录（0.3.124，十七面零改名）
 
@@ -73,7 +73,11 @@
 - 命令：`agentdata training gb_ofqual_organisations --status Recognised --limit 3` · `agentdata training gb_ofqual_qualifications --apprenticeship --limit 3`
 - 律：**DOWNLOADS-ARE-THE-REGISTER**（GOV.UK find-a-regulated-qualification 页公开的平铺件）· **BLOB-IS-NOT-A-SITE**（下载主机是 Azure Blob，robots.txt 回存储层 400，非 robots 政策）· **PROJECTION**（资格表默认 20 列核心；学徒制过滤在开窗前）
 - 许可：OGL v3.0=free-with-attribution（GOV.UK 页脚带内声明）
-## 5. 院校、专业结果与学徒制：IPEDS / College Scorecard / DOL RA
+### 4.3 `gb_ofqual_units` / `gb_ofqual_qualification_units` — Ofqual 单元表对（0.3.125 批 E59）
+- 命令：`agentdata training gb_ofqual_units --level "Level 3" --live --q "health" --limit 5` · `agentdata training gb_ofqual_qualification_units --qn 100/0001/X --limit 5`
+- 律：**STREAMING**（111MB 夜更文件单遍流扫、只物化所请求切片——Units 表不整表物化）· **Q-BEFORE-COUNT**（q 在匹配计数之前施加——matched_total=后 q 真值；首稿计数在前被活体探针当场抓获）· **JOIN-SEMANTICS**（联结表 `--unit`+`--qn` 同给即回答「这个单元是否属于这个资格」）· LO 上限 4000 字符、35% 为空（`--text` 才投影）
+- 许可：OGL v3.0=free-with-attribution（同 gb_ofqual 既有行）
+## 5. 院校、专业结果、认证注册册与学徒制：IPEDS / College Scorecard / DAPIP / DOL RA
 
 ### 5.1 `us_ipeds_institutions` / `us_ipeds_completions` / `us_ipeds_cip` / `us_ipeds_cip_soc` — NCES IPEDS（0.3.122 生而平铺；0.3.124 迁域）
 - 命令：`agentdata training us_ipeds_institutions --state AL --limit 3` · `agentdata training us_ipeds_completions --q 01.0999 --limit 5` · `agentdata training us_ipeds_cip --q "data science" --limit 5` · `agentdata training us_ipeds_cip_soc --q 11-3021 --limit 5`
@@ -88,6 +92,17 @@
 - 命令：`agentdata training us_ra_sponsors --state TX --limit 3`
 - 律：**PAGE-IS-THE-INDEX**（Partner Finder 页直链的单一 CSV，55,676 行日更）· **PII 红线**（CONTACT PERSON/EMAIL/PHONE 三列永不投影，结果以 withheld_columns 如实列出——wa_doh birthyear 先例）· **WHOLE-FILE**（主机 ConnectionReset → op retries 4）
 - 许可：public-domain（DOL 版权页实文，us_oflc 存档复用）
+### 5.4 `us_ipeds_admissions` / `us_ipeds_characteristics` / `us_ipeds_financial_aid` / `us_ipeds_graduation_rates` — IPEDS 纵深四面（0.3.126 批 E60）
+- 命令：`agentdata training us_ipeds_admissions --year 2023 --unitid 100654` · `agentdata training us_ipeds_characteristics --year 2024 --unitid 100654` · `agentdata training us_ipeds_financial_aid --unitid 100654` · `agentdata training us_ipeds_graduation_rates --unitid 100654 --grtype 2`
+- 律：**REVISED-MEMBER**（zip 同时带原版与修订件时取修订件——ic2024.csv / ic2024_rv.csv、adm2023.csv / adm2023_RV.csv）· **CODES-VERBATIM**（毕业率是发布方的长表：院校 × GRTYPE × CHRTSTAT × SECTION；zip 不带值标签，不编标签、不派生比率）· **学年词干**（SFA 的 `--year` 是 2223/2324 学年词干，非日历年）· 两路径/ACCEPT-NEGOTIATION 律同 us_ipeds 既有四面
+- 许可：无声明（不钉键，同 us_ipeds 既有行）
+### 5.5 `us_dapip_institutions` / `us_dapip_accreditation_records` / `us_dapip_accreditation_actions` / `us_dapip_agencies` — 美国认证注册册（U.S. Department of Education DAPIP；0.3.127 批 E61；辖域 US）
+- 命令：`agentdata training us_dapip_institutions --state AL --type Institution --limit 3` · `agentdata training us_dapip_accreditation_records --unitid 100663 --limit 3` · `agentdata training us_dapip_accreditation_actions --action "show cause" --since 2025-01-01 --limit 3` · `agentdata training us_dapip_agencies --type institutional --gatekeeper --limit 3`
+- 律：**ONE-ZIP**（应用自带「Download Data Files」控件 POST `/dapip/api/downloadFiles/accreditationDataFiles`，服务端**按请求现打** zip——18–22 秒、无 Last-Modified；三张 UTF-8 CSV：InstitutionCampus.csv 45,971 行 × 14 列 / AccreditationRecords.csv 65,889 × 13 / AccreditationActions.csv 91,542 × 11；三个文件面共用同一 24h 缓存下载，第二第三面零网络）· **JOIN**（两张认证表只以 DapipId 为键——`--unitid`（IPEDS UNITID，us_ipeds_* 八面的键）与 `--state` 经同一 zip 的院校文件解析，`joined_dapip_ids` 点名；2026-12-28 下载件两张认证表的 DapipId 全部能在院校件找到——零孤儿）· **DERIVED-STATE**（院校文件无州列——`state` 自地址尾部 `, CITY, ST ZIP` 解析、与逐字地址并列返回；2026-12-28 下载件 45,971 行全部解析出州码）· **PHRASE**（ActionDescription 是 47 个复合标签——`--action` 是折叠空白后的小写词组匹配：`show cause` 同时召回两个标签——1,319 条「Probation or Equivalent or a More Severe Status: Show Cause」与 490 条「Removal of Show Cause Status」，是否已解除要看标签本身；其余过滤保持精确）· **Q-BEFORE-COUNT**（matched_total 是后 q 真值）· **WHOLE-FILE**（整件 24h 缓存、标准库 zipfile+csv；行动件 1,380 行带内嵌换行，newline="" 读入保为数据）· **DATE**（日期保持发布方美式 `M/D/YYYY h:mm:ss AM` 字符串；`--since` 只比 ActionDate 的日期部分，且必须是真实日历日——2025-13-01 → usage_error）· **VERBATIM**（`-` 哨兵与状态码逐字；空格→null；未知列 usage_error；缺成员/缺列 → shape drift；三张 CSV 是纯 ASCII，发布方自己把撇号写成了 `?`——`Children?s`、`ACAHM?s`——逐字返回不修补）
+- **PII 红线**：院校件 ADMINNAME / ADMINPHONE / ADMINEMAIL（校区管理员）与机构源 InputId（工作人员登录名）永不投影——`--fields` 也不放行，`withheld_columns` 如实列出
+- **DEEP-LINK 墙**：`/dapip/` 下的应用路由（agency-list、download-data-files、institution-profile 等）对 SDK 答 403，`/dapip/` 与 `/dapip/api/*` 答 200——面引用应用根，不依赖深链
+- 许可：无声明（应用 FAQ 对下载件只说「provided as a public service without warranty of any kind」；教育部版权页自本出口 Azure WAF 403）→ 不钉键
+
 ## 6. 许可与辖域一览
 
 | provider | 面 | 辖域 | 许可键 |
@@ -96,10 +111,11 @@
 | eu_esco | `eu_esco_bundle` / `eu_esco_occupations` / `eu_esco_skills` / `eu_esco_occupation_skills` / `eu_esco_table` | EU | free-with-attribution（ESCO FAQ，Commission Decision 2011/833/EU） |
 | us_onet | `us_onet_database` | US | cc-by-4.0（许可页 + 数据库页 JSON-LD 双证） |
 | fr_rncp | `fr_rncp_certifications` / `fr_rs_records` | FR | free-with-attribution（Licence Ouverte 2.0） |
-| gb_ofqual | `gb_ofqual_organisations` / `gb_ofqual_qualifications` | GB | free-with-attribution（Open Government Licence v3.0） |
-| us_ipeds | `us_ipeds_institutions` / `us_ipeds_completions` / `us_ipeds_cip` / `us_ipeds_cip_soc` | US | 未钉键（无许可声明：NCES 页面与数据字典无表述，ED notices 页 Azure WAF 403） |
+| gb_ofqual | `gb_ofqual_organisations` / `gb_ofqual_qualifications` / `gb_ofqual_units` / `gb_ofqual_qualification_units` | GB | free-with-attribution（Open Government Licence v3.0） |
+| us_ipeds | `us_ipeds_institutions` / `us_ipeds_completions` / `us_ipeds_cip` / `us_ipeds_cip_soc` / `us_ipeds_admissions` / `us_ipeds_characteristics` / `us_ipeds_financial_aid` / `us_ipeds_graduation_rates` | US | 未钉键（无许可声明：NCES 页面与数据字典无表述，ED notices 页 Azure WAF 403） |
 | us_scorecard | `us_scorecard_field_of_study` | US | 未钉键（无声明） |
 | us_ra | `us_ra_sponsors` | US | public-domain（DOL 版权页实文） |
+| us_dapip | `us_dapip_institutions` / `us_dapip_accreditation_records` / `us_dapip_accreditation_actions` / `us_dapip_agencies` | US | 未钉键（无许可声明：DAPIP 应用 FAQ 仅称 public service without warranty；ED 版权页 Azure WAF 403） |
 
 ## 7. 限流要点
 
@@ -113,5 +129,6 @@
 | us_ipeds | 1/2 | 无公布配额；整件 24h 缓存 |
 | us_scorecard | 0.5/2 | 无公布配额；zip 24h 缓存 |
 | us_ra | 0.5/2 | 无公布配额；日更件 24h 缓存；主机中途断连 op retries 4 |
+| us_dapip | 0.2/1 | 无公布配额；服务端按请求现打 zip（18–22 秒）——一次一调用；整件 24h 缓存，三个文件面共用；机构册一次 GET |
 
 事实真源 = `docs/domains/rate-limits.md` §三 training 节；离线钉见 `tests/training.md`。

@@ -7,6 +7,12 @@ env AGENTDATA_CACHE_DIR overrides; an unwritable directory falls back to the sys
 if temp is unwritable too, an actionable error is raised (hinting --no-cache or
 AGENTDATA_CACHE_DIR). The SDK cache is independent of any internal datastore.
 
+The sqlite3 import is DEFERRED into _open_or_none (0.3.128): a CPython built without the
+_sqlite3 extension (source builds lacking libsqlite3-dev — a real production deployment)
+must still be able to import the package; the cache is only needed when a cache-backed op
+actually runs, and its absence then fails that op with an actionable hint, never the whole
+process at import time.
+
 TTL semantics: None=permanent (immutable keys: drug name -> RxCUI); a positive number=seconds
 (mutable records: GUDID 7 days). Expired entries are evicted lazily (an expired read counts
 as a miss).
@@ -14,7 +20,6 @@ as a miss).
 import json
 import os
 import pathlib
-import sqlite3
 import tempfile
 import time
 from datetime import datetime, timezone
@@ -43,6 +48,17 @@ def default_cache_dir() -> pathlib.Path:
 
 def _open_or_none(dir_path: pathlib.Path):
     """Open cache.db under dir_path; return None on failure (the caller falls back to the next candidate)."""
+    # Deferred import (0.3.128): every candidate directory would fail identically without the
+    # sqlite3 module, so an ImportError here raises the actionable error directly instead of
+    # falling through to the misleading "not writable" message.
+    try:
+        import sqlite3
+    except ImportError as e:
+        raise RuntimeError(
+            "this Python interpreter has no sqlite3 module (typical of a CPython built from source "
+            "without libsqlite3-dev). Install a Python with sqlite3 support, or run cache-backed ops "
+            "with --no-cache / AGENTDATA_NO_CACHE=1."
+        ) from e
     try:
         dir_path.mkdir(parents=True, exist_ok=True)
         p = dir_path / "cache.db"

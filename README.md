@@ -4,14 +4,14 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/dicaria/agentdata/blob/main/LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org)
 [![MCP](https://img.shields.io/badge/MCP-server-blue)](#install)
-[![Commands](https://img.shields.io/badge/536_commands-10_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
+[![Commands](https://img.shields.io/badge/546_commands-10_domains-teal)](https://github.com/dicaria/agentdata/blob/main/docs/domains/api.md)
 
-**One MCP server over 536 public datasets — company registries, sanctions
+**One MCP server over 546 public datasets — company registries, sanctions
 lists, procurement awards, drug approvals — with no API keys and no accounts.**
 
 Government data holds the decisive facts about companies, but it is scattered
-across 293 public APIs, each with its own pagination, rate limits, and
-undocumented quirks. **agentdata puts 536 of those datasets behind one MCP
+across 294 public APIs, each with its own pagination, rate limits, and
+undocumented quirks. **agentdata puts 546 of those datasets behind one MCP
 server**: a pure-standard-library Python package across 40 jurisdictions. Every
 upstream gotcha we hit live is already pinned — politeness, rate limiting, and
 caching are built in.
@@ -37,7 +37,7 @@ The server exposes eleven tools: ten domain tools (`agentdata_company`,
 
 | Plane | Where it runs | Credentials | Cost |
 |---|---|---|---|
-| **Enrichment** (536 faces) | Locally — your machine calls the public government / open-data APIs directly; our cloud is never in the path | none | free |
+| **Enrichment** (546 faces) | Locally — your machine calls the public government / open-data APIs directly; our cloud is never in the path | none | free |
 | **Corpus** (hosted) | dicaria-hosted service — the data exists nowhere else as an API; we ETL it from bulk archives into a queryable corpus | dicaria-issued token | per service agreement |
 
 Enrichment is the bulk of the catalog: no configuration, no keys, no account.
@@ -53,12 +53,12 @@ instead of an agent:
 python -m pip install agentdata
 ```
 
-Pin the release: `pip install agentdata==0.3.124`. Install from a release
+Pin the release: `pip install agentdata==0.3.128`. Install from a release
 tarball, from git, or track the latest release:
 
 ```bash
-python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.124.tar.gz
-python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.124
+python -m pip install https://github.com/dicaria/agentdata/archive/refs/tags/v0.3.128.tar.gz
+python -m pip install git+https://github.com/dicaria/agentdata.git@v0.3.128
 python -m pip install --force-reinstall https://github.com/dicaria/agentdata/releases/latest/download/agentdata-latest.tar.gz
 ```
 
@@ -162,7 +162,7 @@ You can — and then you get to rediscover what is already pinned here:
 - **Quirks are pre-solved, not rediscovered.** Every command encodes traps we
   hit against the live API: anti-forgery token dances, Socrata parameters that
   are silently ignored, registries that clamp your page size without an error.
-- **One envelope across all 536 commands.** Query echo, `reason`, `evidence`,
+- **One envelope across all 546 commands.** Query echo, `reason`, `evidence`,
   source metadata, `jurisdiction` — your code parses one shape.
 - **Upstream parameter names, verbatim.** What the official API docs call a
   parameter is what the SDK takes — no invented vocabulary to unlearn.
@@ -173,7 +173,7 @@ You can — and then you get to rediscover what is already pinned here:
 
 ## Coverage
 
-**536 datasets · 293 upstream providers · 40 jurisdictions:** US 108 · global 72 · UK 49 · EU 43 · Canada 33 · Germany 19 · Taiwan 15 · France 15 · Netherlands 12 · Brazil 10 · Japan 9 · Singapore 9 · Australia 9 · Switzerland 8 · Finland 8 · Sweden 12 · Hong Kong 7 · Korea 7 · Spain 6 · India 6 · Luxembourg 6 · Norway 13 · Turkey 6 · Ireland 11 · Italy 5 · New Zealand 5 · Austria 4 · Colombia 3 · Mexico 3 · Czechia 2 · Denmark 6 · Guernsey 2 · Russia 2 · Estonia 2 · Latvia 2 · Poland 2 · Ukraine 2 · Jersey 1 · Kazakhstan 1 · Belgium 1.
+**546 datasets · 294 upstream providers · 40 jurisdictions:** US 116 · global 72 · UK 51 · EU 43 · Canada 33 · Germany 19 · Taiwan 15 · France 15 · Netherlands 12 · Brazil 10 · Japan 9 · Singapore 9 · Australia 9 · Switzerland 8 · Finland 8 · Sweden 12 · Hong Kong 7 · Korea 7 · Spain 6 · India 6 · Luxembourg 6 · Norway 13 · Turkey 6 · Ireland 11 · Italy 5 · New Zealand 5 · Austria 4 · Colombia 3 · Mexico 3 · Czechia 2 · Denmark 6 · Guernsey 2 · Russia 2 · Estonia 2 · Latvia 2 · Poland 2 · Ukraine 2 · Jersey 1 · Kazakhstan 1 · Belgium 1.
 
 | Domain | Commands | Sources |
 |---|---|---|
@@ -185,7 +185,7 @@ You can — and then you get to rediscover what is already pinned here:
 | `procurement` | 16 | PNCP (BR), SECOP II (CO), UNGM, World Bank, New York Authorities / MTA / OGS (US), DOFFIN notices & notice cards (NO), Hilma notices (FI), BOAMP records & counts (FR), the Canada open-data procurement catalogue (CA), Contracts Finder keyword search, notice detail with the winners' Companies House numbers and OCDS releases (UK) |
 | `research` | 26 | OpenAlex (works/institutions/sources), NIH RePORTER, NSF, Crossref, UKRI GtR, iCite, bioRxiv/medRxiv, OpenCitations, Europe PMC (literature search with abstracts, full-text section maps, citing lists), ar5iv arXiv full-text section maps, DataCite DOIs, DOAJ articles, Hugging Face daily papers, Unpaywall OA copies, EconStor OAI-PMH working-paper walker + record/PDF pointers, Crossref retraction lane (double-link DOI verdict + notice search), Stack Exchange advanced question search (300/day/IP shared pool; CC BY-SA per row), Wikidata entity cards (CC0 structured data), PubChem PUG-View compound slices (CID-addressed, public-domain computed blocks), EBI UniProtKB protein records (two lanes, CC BY 4.0) |
 | `security` | 17 | CVE records (CVE.org AWG) + NVD search + CISA KEV + CISA ADP Vulnrichment (SSVC decisions, exploited stamps), OSV package queries, MITRE ATT&CK snapshots, ENISA EUVD, the GitHub Advisory Database (server-filtered, 60-req/h anonymous budget), and the national-CERT feed family — AT CERT.at, NL NCSC-NL index + advisories, SE CERT-SE, FR CERT-FR, EU CERT-EU, CA Cyber Centre archive, CH BACS warnings |
-| `training` | 17 | Education, skills and qualifications as public reference data — the ESCO occupations/skills taxonomy (search + the 19-table bulk bundle), the O*NET occupational database (47 tables), France compétences' RNCP + Répertoire spécifique, Ofqual's Register of Regulated Qualifications (awarding organisations + qualifications), NCES IPEDS (institution directory, completions, CIP 2020 + the CIP→SOC crosswalk), the College Scorecard field-of-study outcomes and the DOL Registered Apprenticeship sponsor register (personal-contact columns withheld); since 0.3.124 the same domain code also carries the hosted training-content tools (`training.*` over MCP, RFC-004) |
+| `training` | 27 | Education, skills and qualifications as public reference data — the ESCO occupations/skills taxonomy (search + the 19-table bulk bundle), the O*NET occupational database (47 tables), France compétences' RNCP + Répertoire spécifique, Ofqual's Register of Regulated Qualifications (awarding organisations + qualifications), NCES IPEDS (institution directory, completions, CIP 2020 + the CIP→SOC crosswalk), the College Scorecard field-of-study outcomes and the DOL Registered Apprenticeship sponsor register (personal-contact columns withheld) — since 0.3.125 extended with Ofqual's unit table (305,132 units, the register's teaching granularity) and the qualification<->unit join; since 0.3.126 deepened with four more IPEDS complete-data files (admissions, institutional characteristics, student financial aid, graduation rates); since 0.3.127 with the U.S. Department of Education's DAPIP accreditation register (accredited institutions and their locations, accreditation records, accreditation actions, the recognized accrediting agencies — personal-contact columns withheld); since 0.3.124 the same domain code also carries the hosted training-content tools (`training.*` over MCP, RFC-004) |
 | `transportation` | 34 | Canada TC civil aircraft register (CCAR) + DriveBC road events (Open511), EU Air Safety List, Paris MoU port-state control, THETIS-MRV (EU shipping), US FMCSA motor-carrier census + US DOT Socrata catalog/rows + NHTSA vPIC vehicle decoder and registers (VIN decode as a card or as rows, WMI cards, makes, models, manufacturer details, the variable dictionary and its values), TfL Unified API (line routes / road status / stop search), Fintraffic Digitraffic road/marine/rail (gzip-mandatory, weather v1 sunset 2027-04-13), NL NDW open-data index + the emission-zone map (the second human-use-API exception-law face) + the Dexter bicycle-count GIS |
 
 ## Full operation index
@@ -198,7 +198,7 @@ You can — and then you get to rediscover what is already pinned here:
 > token` and `agentdata capabilities` stay as setup/diagnostic utilities.
 
 One operation per upstream dataset, parameters kept under their upstream
-names — and 536 dataset operations in total. The block below is the complete
+names — and 546 dataset operations in total. The block below is the complete
 index, grouped by domain in `DOMAIN_ORDER` (the package's registration order,
 the 0.3.10 ordering ruling); each line maps 1:1 to an MCP tool call
 (`agentdata_<domain>` tool, `op` + `params`).
@@ -748,7 +748,7 @@ agentdata security nvd_cves --keyword ransomware --limit 5
 agentdata security osv_vulns --package lodash --ecosystem npm
 agentdata security se_certse_feed --q Exchange --full
 
-# training (17)
+# training (27)
 agentdata training esco_search --text "sales manager" --limit 3
 agentdata training eu_esco_bundle
 agentdata training eu_esco_occupation_skills --occupation "data analyst" --limit 5
@@ -758,10 +758,20 @@ agentdata training eu_esco_table --table skillGroups_en --limit 5
 agentdata training fr_rncp_certifications --level NIV6 --q qualité --limit 3
 agentdata training fr_rs_records --q CACES --limit 3
 agentdata training gb_ofqual_organisations --status Recognised --limit 3
+agentdata training gb_ofqual_qualification_units --qn 100/0001/X --limit 5
 agentdata training gb_ofqual_qualifications --apprenticeship --limit 3
+agentdata training gb_ofqual_units --level "Level 3" --live --q "health" --limit 5
+agentdata training us_dapip_accreditation_actions --action "show cause" --since 2025-01-01 --limit 3
+agentdata training us_dapip_accreditation_records --unitid 100663 --limit 3
+agentdata training us_dapip_agencies --type institutional --gatekeeper --limit 3
+agentdata training us_dapip_institutions --state AL --type Institution --limit 3
+agentdata training us_ipeds_admissions --year 2023 --unitid 100654
+agentdata training us_ipeds_characteristics --year 2024 --unitid 100654
 agentdata training us_ipeds_cip --q "data science" --limit 5
 agentdata training us_ipeds_cip_soc --q 11-3021 --limit 5
 agentdata training us_ipeds_completions --q 01.0999 --limit 5
+agentdata training us_ipeds_financial_aid --unitid 100654
+agentdata training us_ipeds_graduation_rates --unitid 100654 --grtype 2
 agentdata training us_ipeds_institutions --state AL --limit 3
 agentdata training us_onet_database --table occupation_data --limit 5
 agentdata training us_ra_sponsors --state TX --limit 3
@@ -832,8 +842,26 @@ runs on the same machine — that is by design.
 
 ## Releases
 
-Newest first. Every version below is on PyPI and tagged on GitHub Releases; entries describe
-what changed for users of the SDK.
+Newest first; one entry per batch, describing what changed for users of the SDK. Batches can
+stack inside a release window: entries are added as each batch lands and published together at
+the next release, so the versions in between are never published on their own and the newest
+entries can sit ahead of the live package — PyPI shows what has actually shipped.
+
+### 0.3.128 — the MCP import-crash hotfix (546 faces held; ships together with the unreleased 0.3.125 / 0.3.126 / 0.3.127 batches)
+
+Production shape: on a server whose CPython was built from source without libsqlite3-dev (no `_sqlite3` extension), the `agentdata-mcp` subprocess died with exit code 1 before writing its first log line — every plane (free and hosted) down. Two import-time landmines removed: the top-level `import sqlite3` is deferred into `_open_or_none`, so the package — CLI, MCP server, capabilities — imports everywhere, and the missing module now fails only the cache-backed op that actually needs it, with an actionable hint (`--no-cache` / `AGENTDATA_NO_CACHE=1`); an `AGENTDATA_MCP_REMOTE_TIMEOUT` that is empty or non-numeric falls back to the default 15 s instead of a bare `float()` crash at import. Zero face changes: 546 faces, providers 294, licence keys 122, 40 jurisdictions held.
+
+### 0.3.127 — the U.S. accreditation register: `us_dapip_institutions`, `us_dapip_accreditation_records`, `us_dapip_accreditation_actions` and `us_dapip_agencies` (training 23 → 27; 542 → 546 faces)
+
+The Database of Accredited Postsecondary Institutions and Programs (DAPIP), published by the U.S. Department of Education's Office of Postsecondary Education — who is accredited, by whom, since when, and what happened to them — on a new keyless `us_dapip` provider. THE ONE-ZIP LAW: the app's own download control builds one archive per request (18–22 seconds; three CSVs — 45,971 institution / location rows, 65,889 accreditation records, 91,542 accreditation actions); the three file faces share that one cached download, so the second and the third cost no network. THE JOIN LAW: an IPEDS UNITID or a state reaches the two accreditation files through the institutions file of the same zip. THE DERIVED-STATE LAW: the institutions file has no state column — `state` is parsed off the address tail and returned beside the verbatim address. THE PHRASE LAW: `--action` is a lowercase phrase over the publisher's composite labels ('show cause' returns both the adverse actions and their lifting). The three CSVs are pure ASCII with the publisher's apostrophes already written as '?' — returned as found. THE PII RED LINE: the campus administrator's name, phone and email and the agencies feed's staff login are never projected — `withheld_columns` names them. No licence statement found — no licence key. Faces 542 → 546, providers 293 → 294, training 23 → 27; licence keys 122 and 40 jurisdictions held.
+
+### 0.3.126 — the IPEDS depth four: admissions, institutional characteristics, student financial aid and graduation rates (training 19 → 23; 538 → 542 faces)
+
+Four more complete-data files of the same NCES IPEDS survey, on the existing `us_ipeds` provider — same host, same laws (two-path, `Accept: */*`), no new provider. `us_ipeds_admissions` (ADM: applicants, admits, enrolled, SAT / ACT percentile bands), `us_ipeds_characteristics` (IC: program offerings, award levels, calendar system, open-admission flag, full/part-time headcounts, distance education), `us_ipeds_financial_aid` (SFA: any aid, grant, Pell and loan counts, percentages, average amounts) and `us_ipeds_graduation_rates` (GR: the published LONG form — institution x cohort type x chart status x section; codes ride verbatim, no label invented, no rate derived). THE REVISED-MEMBER LAW: where a zip carries an original and a revised member (`ic2024.csv` / `ic2024_rv.csv`), the revised one wins. Faces 538 → 542; providers 293, licence keys 122 and 40 jurisdictions held.
+
+### 0.3.125 — the Ofqual unit tables: `gb_ofqual_units` and `gb_ofqual_qualification_units` (training 17 → 19; a domain move at 0.3.124, so the counters read 536 → 538)
+
+Two faces on the existing gb_ofqual provider — the register's own nightly flat files, same host, same Open Government Licence v3.0. `gb_ofqual_units` is the teaching granularity behind the regulated qualifications: 305,132 units (unit key, owner, title, level, guided learning hours, credit value, withdrawal date, sector) with Learning Outcomes under `--text` (bounded at 4000 characters; 35% of units carry none). THE STREAMING LAW: the 111 MB nightly file is scanned in a single pass and only the requested slice is materialised; `--live` drops withdrawn units. `gb_ofqual_qualification_units` is the join (816,544 rows): every unit x every qualification referencing it — `--unit` and `--qn` filter exactly, and together they answer "is this unit part of this qualification". Faces 536 → 538, licence keys 120 → 122; providers and jurisdictions held.
 
 ### 0.3.124 — the training domain's local founding: seventeen education, skills and qualification faces move from company and economy into training (a domain move — 536 faces held; company 218 → 210, economy 66 → 57, training 0 → 17)
 

@@ -9,9 +9,9 @@
 | 项 | 值 |
 |---|---|
 | 领域码 | `training` |
-| 覆盖 | **Hub 面**：销售培训一手资料——国家职业技能标准、规章与法律条文、行业自律规范、开放教材、考试大纲、企业手册、胜任力框架（中文为主、含英文开放教材）；**本地 SDK 面（0.3.124）**：教育与技能资格的公开参考数据——职业分类（ESCO / O*NET）、资格与认证登记册（RNCP·RS / Ofqual）、院校与专业结果（IPEDS / College Scorecard）、学徒制赞助方（DOL RA） |
+| 覆盖 | **Hub 面**：销售培训一手资料——国家职业技能标准、规章与法律条文、行业自律规范、开放教材、考试大纲、企业手册、胜任力框架（中文为主、含英文开放教材）；**本地 SDK 面（0.3.124）**：教育与技能资格的公开参考数据——职业分类（ESCO / O*NET）、资格与认证登记册（RNCP·RS / Ofqual）、院校与专业结果（IPEDS / College Scorecard）、学徒制赞助方（DOL RA）、院校认证注册册（美国教育部 DAPIP，0.3.127） |
 | 状态 | 已上线（omnihub `/v1/training` 九个 GET + mcpserver `training.*` 工具组；目录登记与 PAT 域生效见 §12） |
-| 最后更新 | 2026-12-25 |
+| 最后更新 | 2026-12-28 |
 | 关联调研 | `docs/research/领域数据源调研/trainlib-*-82[5-9].md`、`trainlist-*-83[0-9].md` 系列（册825–839）；RFC-004 |
 
 **结论先行**：
@@ -166,6 +166,8 @@
 
 用户裁定「这几个新增的更符合 training 这个 domain，为啥免费的 API 不能有 training 的 domain，又不冲突」。十七面自 company（8）与 economy（9）零改名迁入，只换命令前缀（0.3.54 us_fmcsa_carriers 先例）；逐面设计卡、参数对账与许可辖域见 [training-thirdparty-api-design.md](training-thirdparty-api-design.md)，离线钉见 `sdk/python/tests/training.md`。
 
+立域后同域继续扩充（下表按面名字典序，与 SDK 面序一致）：**0.3.125 E59** 增 Ofqual 单元表对（`gb_ofqual_units` + `gb_ofqual_qualification_units`，17→19 面，许可键 120→122）；**0.3.126 E60** 增 IPEDS 纵深四面（招生 / 院校特征 / 学生资助 / 毕业率，19→23 面）；**0.3.127 E61** 增美国教育部 DAPIP 认证注册册四面（院校校区 / 认证记录 / 认证行动 / 认证机构，23→27 面；US 辖域面数 112→116）。现 **27 面**。
+
 | 面 | 是什么 | provider | 辖域 | 许可键 |
 |---|---|---|---|---|
 | `esco_search` | ESCO 职业技能分类法检索 | esco | EU | — |
@@ -177,20 +179,32 @@
 | `fr_rncp_certifications` | 法国 RNCP 国家职业认证名录（26,048 项） | fr_rncp | FR | free-with-attribution |
 | `fr_rs_records` | 法国 Répertoire spécifique 短期培训证书录（5,109 项） | fr_rncp | FR | free-with-attribution |
 | `gb_ofqual_organisations` | 英国 Ofqual 资格登记册·颁证机构（352 家） | gb_ofqual | GB | free-with-attribution |
+| `gb_ofqual_qualification_units` | 英国 Ofqual 资格↔单元联结表（816,544 行；0.3.125 E59） | gb_ofqual | GB | free-with-attribution |
 | `gb_ofqual_qualifications` | 英国 Ofqual 受监管资格表（53,448 项） | gb_ofqual | GB | free-with-attribution |
+| `gb_ofqual_units` | 英国 Ofqual 单元表（305,132 单元 × 13 列，111MB 夜更件；0.3.125 E59） | gb_ofqual | GB | free-with-attribution |
+| `us_dapip_accreditation_actions` | 美国认证行动件 AccreditationActions.csv（91,542 行 × 11 列；`--action` 词组匹配；0.3.127 E61） | us_dapip | US | — |
+| `us_dapip_accreditation_records` | 美国认证记录件 AccreditationRecords.csv（65,889 行 × 13 列；0.3.127 E61） | us_dapip | US | — |
+| `us_dapip_agencies` | 美国教育部认可认证机构册（77 家：机构类 30 / 专业类 47；0.3.127 E61） | us_dapip | US | — |
+| `us_dapip_institutions` | 美国受认证院校·校区册 InstitutionCampus.csv（45,971 行 × 14 列，`state` 自地址派生；**PII 红线**；0.3.127 E61） | us_dapip | US | — |
+| `us_ipeds_admissions` | IPEDS 招生件 ADM<年>（1,973 行 × 101 列，2023；0.3.126 E60） | us_ipeds | US | — |
+| `us_ipeds_characteristics` | IPEDS 院校特征件 IC<年>（5,963 行 × 111 列，2024；0.3.126 E60） | us_ipeds | US | — |
 | `us_ipeds_cip` | CIP 2020 专业分类码表（2,848 码） | us_ipeds | US | — |
 | `us_ipeds_cip_soc` | CIP 2020→SOC 2018 对照（6,097 行） | us_ipeds | US | — |
 | `us_ipeds_completions` | IPEDS 完成件 C<年>_A（313,566 行 × 64 列，2025） | us_ipeds | US | — |
+| `us_ipeds_financial_aid` | IPEDS 学生资助件 SFA<学年>（5,575 行 × 183 列，2023-24；0.3.126 E60） | us_ipeds | US | — |
+| `us_ipeds_graduation_rates` | IPEDS 毕业率件 GR<年>（长表 51,011 行 × 66 列，2024；码逐字、不派生比率；0.3.126 E60） | us_ipeds | US | — |
 | `us_ipeds_institutions` | IPEDS 院校目录头件 HD<年>（5,985 校 × 70 列，2025） | us_ipeds | US | — |
 | `us_onet_database` | O*NET 职业库整包（47 表；31.1） | us_onet | US | cc-by-4.0 |
 | `us_ra_sponsors` | 美国注册学徒制赞助方册（55,676 家；**PII 红线**） | us_ra | US | public-domain |
 | `us_scorecard_field_of_study` | College Scorecard 按专业最新队列（223,587 行 × 230 列） | us_scorecard | US | — |
 
-**已发布命令的破坏性变更**：`economy esco_search`（0.3.95 起）与 `economy us_onet_database`（0.3.120 起）自 0.3.124 起 usage_error——改用 `training` 前缀。**PII 红线**随 `us_ra_sponsors` 入域：个人联系信息永不投影。
+**已发布命令的破坏性变更**：`economy esco_search`（0.3.95 起）与 `economy us_onet_database`（0.3.120 起）自 0.3.124 起 usage_error——改用 `training` 前缀。**PII 红线**随 `us_ra_sponsors` 入域（0.3.127 起 `us_dapip_*` 四面同守：校区管理员姓名/电话/邮箱永不投影）：个人联系信息永不投影。
 
 ---
 
 ## 变更日志
+
+- 2026-12-28：本地 SDK 面扩充补记——0.3.125 E59 Ofqual 单元表对（17→19 面，许可键 120→122）、0.3.126 E60 IPEDS 纵深四面（19→23 面）、0.3.127 E61 美国教育部 DAPIP 认证注册册四面（23→27 面，新 provider us_dapip；PII 红线同守）；§13 表补齐六行（两批漏登）。
 
 - 2026-12-25：立本地域（0.3.124 E58；registry v4 撤 hub_only）——十七面自 company/economy 零改名迁入，536 面守恒。
 

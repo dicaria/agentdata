@@ -279,6 +279,63 @@ class TrainingFaces:
         )
 
     # ---------- 0.3.123 E57 Ofqual register of regulated qualifications (organisations + qualifications) ----------
+    def gb_ofqual_units(self, *, level=None, owner=None, ssa=None, q=None, text=False, fields=None,
+                        live=False, limit=20, offset=0, execution=None, no_cache=None):
+        """training gb_ofqual_units: the register's unit table as rows - 305,132 units behind the
+        regulated qualifications (the teaching/assessment granularity the qualification rows
+        only name): unit key, owner, title, level, GLH, credit value, withdrawal date, sector
+        (SSA). THE STREAMING LAW: the 111 MB nightly file is scanned in a single pass, only the
+        slice is materialised. Default projection = the 12-column core; --text adds Learning
+        Outcomes (bounded 4000 chars, 35% carry none); --fields projects any of the 13. Licence:
+        Open Government Licence v3.0."""
+        self._training_only("gb_ofqual_units")
+        r = training.gb_ofqual.units_raw(level=level, owner=owner, ssa=ssa, q=q, text=text,
+                                         fields=fields, live=live, limit=limit, offset=offset,
+                                         cache=self._c._cache,
+                                         no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        why = (", live only" if live else "") + (", text" if text else "")
+        return self._flat_env(
+            tool="gb_ofqual_units",
+            input={"level": level, "owner": owner, "ssa": ssa, "q": q, "text": bool(text),
+                   "fields": fields, "live": bool(live), "limit": limit, "offset": offset},
+            reason=(f"Ofqual units register{why}: {result['matched_total']} of {result['rows_total']} units "
+                    f"matched - offset {result['params']['offset']} returned {len(rows)} "
+                    f"(projection {result['projection']})"),
+            result=result,
+            evidence=[{"quote": f"{x.get('unit_key')} - {x.get('title')} - {x.get('unit_level')}"
+                               + (f" - SSA {x.get('unit_ssa')}" if x.get("unit_ssa") else ""),
+                       "url": "https://www.gov.uk/find-a-regulated-qualification"} for x in rows[:5]],
+            provider_id="gb_ofqual", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def gb_ofqual_qualification_units(self, *, unit=None, qn=None, q=None, limit=20, offset=0,
+                                      execution=None, no_cache=None):
+        """training gb_ofqual_qualification_units: the qualification <-> unit join of the register
+        (816,544 rows; 305,132 units x 46,078 qualifications) - every Unit Key x every
+        Qualification Number that references it. unit/qn filter exactly; together they answer
+        "is this unit part of this qualification". q is a lowercase substring over either
+        column. Licence: Open Government Licence v3.0."""
+        self._training_only("gb_ofqual_qualification_units")
+        r = training.gb_ofqual.qualification_units_raw(unit=unit, qn=qn, q=q, limit=limit, offset=offset,
+                                                       cache=self._c._cache,
+                                                       no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="gb_ofqual_qualification_units",
+            input={"unit": unit, "qn": qn, "q": q, "limit": limit, "offset": offset},
+            reason=(f"Ofqual qualification-unit join: {result['matched_total']} of {result['rows_total']} rows "
+                    f"matched - offset {result['params']['offset']} returned {len(rows)}"),
+            result=result,
+            evidence=[{"quote": f"{x.get('unit_key')} -> {x.get('qualification_number')}",
+                       "url": "https://www.gov.uk/find-a-regulated-qualification"} for x in rows[:5]],
+            provider_id="gb_ofqual", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
 
     def gb_ofqual_organisations(self, *, status=None, q=None, limit=20, offset=0, execution=None, no_cache=None):
         """training gb_ofqual_organisations: Ofqual's Register of Regulated Qualifications — the
@@ -348,7 +405,225 @@ class TrainingFaces:
             query={"source": "raw", "upstream": r["params"]},
         )
 
+    # ---------- 0.3.127 E61 U.S. Department of Education DAPIP — the accreditation register: one cached
+    # download (three CSVs) + the agencies feed; THE PII RED LINE (campus administrator contact columns and
+    # the agencies feed's staff login are never projected); THE DERIVED-STATE and JOIN laws ----------
+
+    def us_dapip_accreditation_actions(self, *, dapip_id=None, agency_id=None, action=None, since=None,
+                                       unitid=None, state=None, q=None, fields=None, limit=20, offset=0,
+                                       execution=None, no_cache=None):
+        """training us_dapip_accreditation_actions: the accreditation history of the U.S. Department of
+        Education's DAPIP as rows (AccreditationActions.csv: 91,542 rows x 11 columns) — Renewal of
+        Accreditation (37,006), Additional Location Closed (10,078), '… : Show Cause' (1,319) … with
+        the action date and the agency's justification. dapip_id / agency_id filter exactly; action is
+        a lowercase phrase over the label (THE PHRASE LAW — the vocabulary is composite); --since
+        (YYYY-MM-DD) keeps the actions dated on or after that day; --unitid / --state resolve through
+        the institutions file of the same download (THE JOIN LAW — an IPEDS UNITID reaches the
+        accreditation history). Dates stay as published. Licence: no statement found — no licence key."""
+        self._training_only("us_dapip_accreditation_actions")
+        r = training.us_dapip.accreditation_actions_raw(dapip_id=dapip_id, agency_id=agency_id, action=action,
+                                                        since=since, unitid=unitid, state=state, q=q, fields=fields,
+                                                        limit=limit, offset=offset, cache=self._c._cache,
+                                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        p = result["params"]
+        reason = (f"DAPIP accreditation actions: {result['count']} of {result['matched_total']:,} action(s)"
+                  + (f" on institution {p['dapip_id']}" if p.get("dapip_id") else "")
+                  + (f" by agency {p['agency_id']}" if p.get("agency_id") else "")
+                  + (f" matching the action phrase {p['action']!r}" if p.get("action") else "")
+                  + (f" since {p['since']}" if p.get("since") else "")
+                  + (f" for IPEDS UNITID {p['unitid']} ({len(result['joined_dapip_ids'])} DAPIP id(s))"
+                     if p.get("unitid") else "")
+                  + (f" in {p['state']}" if p.get("state") else "")
+                  + (f" matching {p['q']!r}" if p.get("q") else "")
+                  + (f", top {top.get('action_description')} · {top.get('action_date')} · "
+                     f"{top.get('agency_name') or '—'}" if top else " (none)")
+                  + f" — {result['rows_total']:,} actions in the file")
+        return self._flat_env(
+            tool="us_dapip_accreditation_actions",
+            input={"dapip_id": p["dapip_id"], "agency_id": p["agency_id"], "action": p["action"], "since": p["since"],
+                   "unitid": p["unitid"], "state": p["state"], "q": p["q"], "limit": p["limit"], "offset": p["offset"]},
+            reason=reason, result=result,
+            evidence=[{"quote": f"{x.get('dapip_id')} · {x.get('action_description')} · {x.get('action_date')}",
+                       "url": training.us_dapip._APP} for x in rows[:5]],
+            provider_id="us_dapip", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def us_dapip_accreditation_records(self, *, dapip_id=None, agency_id=None, status=None, unitid=None,
+                                       state=None, q=None, fields=None, limit=20, offset=0,
+                                       execution=None, no_cache=None):
+        """training us_dapip_accreditation_records: who accredits what in U.S. higher education — the
+        DAPIP accreditation records as rows (AccreditationRecords.csv: 65,889 rows x 13 columns): one
+        row per institution x accrediting agency x program with the accreditation date, status
+        (Accredited / Preaccredited / Denied Accreditation), next review date and end date. dapip_id /
+        agency_id / status filter exactly; --unitid / --state resolve through the institutions file of
+        the same download (THE JOIN LAW). Dates stay as published. Licence: no statement found — no
+        licence key."""
+        self._training_only("us_dapip_accreditation_records")
+        r = training.us_dapip.accreditation_records_raw(dapip_id=dapip_id, agency_id=agency_id, status=status,
+                                                        unitid=unitid, state=state, q=q, fields=fields,
+                                                        limit=limit, offset=offset, cache=self._c._cache,
+                                                        no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        p = result["params"]
+        reason = (f"DAPIP accreditation records: {result['count']} of {result['matched_total']:,} record(s)"
+                  + (f" on institution {p['dapip_id']}" if p.get("dapip_id") else "")
+                  + (f" by agency {p['agency_id']}" if p.get("agency_id") else "")
+                  + (f" ({p['status']})" if p.get("status") else "")
+                  + (f" for IPEDS UNITID {p['unitid']} ({len(result['joined_dapip_ids'])} DAPIP id(s))"
+                     if p.get("unitid") else "")
+                  + (f" in {p['state']}" if p.get("state") else "")
+                  + (f" matching {p['q']!r}" if p.get("q") else "")
+                  + (f", top {top.get('agency_name')} · {top.get('program_name') or '—'} · "
+                     f"{top.get('accreditation_status')} · since {top.get('accreditation_date') or '—'}" if top else " (none)")
+                  + f" — {result['rows_total']:,} records in the file")
+        return self._flat_env(
+            tool="us_dapip_accreditation_records",
+            input={"dapip_id": p["dapip_id"], "agency_id": p["agency_id"], "status": p["status"],
+                   "unitid": p["unitid"], "state": p["state"], "q": p["q"], "limit": p["limit"], "offset": p["offset"]},
+            reason=reason, result=result,
+            evidence=[{"quote": f"{x.get('dapip_id')} · {x.get('agency_name')} · {x.get('accreditation_status')} · "
+                                f"since {x.get('accreditation_date') or '—'}",
+                       "url": training.us_dapip._APP} for x in rows[:5]],
+            provider_id="us_dapip", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def us_dapip_agencies(self, *, type=None, gatekeeper=False, status=None, q=None, fields=None, limit=20,
+                          offset=0, execution=None, no_cache=None):
+        """training us_dapip_agencies: the accrediting agencies the U.S. Department of Education
+        recognizes (GET /dapip/api/agencies: 77 rows — 30 institutional, 47 programmatic) with the Title
+        IV gate-keeper flag, the active code, the FSA agency code and the Department's recognition page.
+        --type and --status take the publisher's code or its label; --gatekeeper keeps the Title IV
+        gate-keepers; --q is a lowercase substring over the projected row. THE PII RED LINE: the feed's
+        staff login column is never projected and is named in withheld_columns. Licence: no statement
+        found — no licence key."""
+        self._training_only("us_dapip_agencies")
+        r = training.us_dapip.agencies_raw(type=type, gatekeeper=gatekeeper, status=status, q=q, fields=fields,
+                                           limit=limit, offset=offset, cache=self._c._cache,
+                                           no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        p = result["params"]
+        reason = (f"DAPIP recognized accrediting agencies: {result['count']} of {result['matched_total']}"
+                  + (f" of type {p['type']}" if p.get("type") else "")
+                  + (" (Title IV gate-keepers)" if p.get("gatekeeper") else "")
+                  + (f" ({p['status']})" if p.get("status") else "")
+                  + (f" matching {p['q']!r}" if p.get("q") else "")
+                  + (f", top {top.get('agency_name')} · {top.get('agency_type_label') or '—'} · "
+                     f"{top.get('active_cd_label') or '—'}" if top else " (none)")
+                  + f" — {result['rows_total']} agencies in the feed")
+        return self._flat_env(
+            tool="us_dapip_agencies",
+            input={"type": p["type"], "gatekeeper": p["gatekeeper"], "status": p["status"], "q": p["q"],
+                   "limit": p["limit"], "offset": p["offset"]},
+            reason=reason, result=result,
+            evidence=[{"quote": f"{x.get('agency_id')} · {x.get('agency_name')} · "
+                                f"{x.get('agency_type_label') or '—'} · {x.get('active_cd_label') or '—'}",
+                       "url": training.us_dapip._APP} for x in rows[:5]],
+            provider_id="us_dapip", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def us_dapip_institutions(self, *, type=None, state=None, unitid=None, dapip_id=None, ope_id=None, q=None,
+                              fields=None, limit=20, offset=0, execution=None, no_cache=None):
+        """training us_dapip_institutions: the accredited postsecondary institutions and their locations
+        (InstitutionCampus.csv of the U.S. Department of Education's DAPIP: 45,971 rows x 14 columns —
+        10,379 institutions, 33,916 additional locations, 1,676 sites) with DapipId, OPE ID, IPEDS
+        UNITID(s), parent institution and address. THE DERIVED-STATE LAW: state is parsed off the
+        address tail and returned beside the verbatim address. THE PII RED LINE: the campus
+        administrator's name / phone / email are never projected and are named in withheld_columns.
+        type / dapip_id / ope_id / unitid / state filter exactly; --fields projects any other subset.
+        Licence: no statement found — no licence key."""
+        self._training_only("us_dapip_institutions")
+        r = training.us_dapip.institutions_raw(type=type, state=state, unitid=unitid, dapip_id=dapip_id, ope_id=ope_id,
+                                               q=q, fields=fields, limit=limit, offset=offset, cache=self._c._cache,
+                                               no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        top = (rows or [None])[0]
+        p = result["params"]
+        reason = (f"DAPIP accredited institutions and locations: {result['count']} of {result['matched_total']:,} record(s)"
+                  + (f" in {p['state']}" if p.get("state") else "")
+                  + (f" ({p['type']})" if p.get("type") else "")
+                  + (f" for IPEDS UNITID {p['unitid']}" if p.get("unitid") else "")
+                  + (f" (DAPIP {p['dapip_id']})" if p.get("dapip_id") else "")
+                  + (f" (OPE ID {p['ope_id']})" if p.get("ope_id") else "")
+                  + (f" matching {p['q']!r}" if p.get("q") else "")
+                  + (f", top {top.get('dapip_id')} · {(top.get('location_name') or '—')[:60]} · "
+                     f"{top.get('location_type')} · {top.get('state') or '—'}" if top else " (none)")
+                  + f" — {result['rows_total']:,} rows in the file")
+        return self._flat_env(
+            tool="us_dapip_institutions",
+            input={"type": p["type"], "state": p["state"], "unitid": p["unitid"], "dapip_id": p["dapip_id"],
+                   "ope_id": p["ope_id"], "q": p["q"], "limit": p["limit"], "offset": p["offset"]},
+            reason=reason, result=result,
+            evidence=[{"quote": f"{x.get('dapip_id')} · {(x.get('location_name') or '—')[:60]} · "
+                                f"{x.get('location_type')} · {x.get('state') or '—'}",
+                       "url": training.us_dapip._APP} for x in rows[:5]],
+            provider_id="us_dapip", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
     # ---------- 0.3.122 E56 IPEDS (CIP 2020 + the CIP->SOC crosswalk + completions + the directory head file) ----------
+
+    def us_ipeds_admissions(self, *, year=None, unitid=None, q=None, fields=None, limit=20, offset=0,
+                            execution=None, no_cache=None):
+        """training us_ipeds_admissions: the IPEDS admissions file ADM<year> as rows (1,973 rows x 101
+        columns): applicants, admitted and enrolled first-time first-year students and the SAT / ACT
+        percentile bands of the cohort. Default projection = the 23-column core; --fields projects any
+        subset. THE REVISED-MEMBER LAW: the _RV member of the zip wins. Licence: no statement found."""
+        self._training_only("us_ipeds_admissions")
+        r = training.us_ipeds.admissions_raw(year=year, unitid=unitid, q=q, fields=fields, limit=limit, offset=offset,
+                                             cache=self._c._cache,
+                                             no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="us_ipeds_admissions",
+            input={"year": result["year"], "unitid": unitid, "q": q, "limit": limit, "offset": offset},
+            reason=(f"IPEDS admissions ADM{result['year']}: {result['matched_total']} of {result['rows_total']} "
+                    f"institutions matched - offset {result['params']['offset']} returned {len(rows)} "
+                    f"(projection {result['projection']})"),
+            result=result,
+            evidence=[{"quote": f"{x.get('unitid')} - applicants {x.get('applcn')} / admits {x.get('admssn')} / enrolled {x.get('enrlt')}",
+                       "url": training.us_ipeds._NEW + f"ADM{result['year']}.zip"} for x in rows[:5]],
+            provider_id="us_ipeds", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def us_ipeds_characteristics(self, *, year=None, unitid=None, q=None, fields=None, limit=20, offset=0,
+                                 execution=None, no_cache=None):
+        """training us_ipeds_characteristics: the IPEDS institutional characteristics file IC<year>
+        as rows (5,963 rows x 111 columns): program offerings, award levels, calendar system,
+        open-admission flag, full/part-time headcounts, distance education, disability percentage,
+        athletics. Default projection = the 25-column core; --fields projects any subset. THE
+        REVISED-MEMBER LAW: the _rv member wins. Licence: no statement found."""
+        self._training_only("us_ipeds_characteristics")
+        r = training.us_ipeds.characteristics_raw(year=year, unitid=unitid, q=q, fields=fields, limit=limit,
+                                                  offset=offset, cache=self._c._cache,
+                                                  no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="us_ipeds_characteristics",
+            input={"year": result["year"], "unitid": unitid, "q": q, "limit": limit, "offset": offset},
+            reason=(f"IPEDS institutional characteristics IC{result['year']}: {result['matched_total']} of "
+                    f"{result['rows_total']} institutions matched - offset {result['params']['offset']} "
+                    f"returned {len(rows)} (projection {result['projection']})"),
+            result=result,
+            evidence=[{"quote": f"{x.get('unitid')} - calendar {x.get('calsys')}, open admission {x.get('openadmp')}, "
+                               f"FT undergrad {x.get('ft_ug')}, distance-ed offerings {x.get('distcrs')}",
+                       "url": training.us_ipeds._NEW + f"IC{result['year']}.zip"} for x in rows[:5]],
+            provider_id="us_ipeds", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
 
     def us_ipeds_cip(self, *, q=None, level=None, limit=20, offset=0, execution=None, no_cache=None):
         """training us_ipeds_cip: the CIP 2020 instructional-program classification (CIPCode2020.csv,
@@ -436,6 +711,63 @@ class TrainingFaces:
             reason=reason, result=result,
             evidence=[{"quote": f"{x.get('unitid')} · CIP {x.get('cipcode')} · {x.get('awlevel_label') or '—'} · "
                                 f"{x.get('ctotalt')} award(s)", "url": result["source_url"]} for x in rows[:5]],
+            provider_id="us_ipeds", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def us_ipeds_financial_aid(self, *, year=None, unitid=None, q=None, fields=None, limit=20, offset=0,
+                               execution=None, no_cache=None):
+        """training us_ipeds_financial_aid: the IPEDS student financial aid file SFA<ay> as rows
+        (5,575 rows x 183 columns): undergraduate headcount, students receiving any aid / grants /
+        Pell / loans (counts, percentages, average amounts). --year is the academic-year stem (2223,
+        2324). Default projection = the 28-column core; --fields projects any subset. Licence: no
+        statement found."""
+        self._training_only("us_ipeds_financial_aid")
+        r = training.us_ipeds.financial_aid_raw(year=year, unitid=unitid, q=q, fields=fields, limit=limit,
+                                                offset=offset, cache=self._c._cache,
+                                                no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        return self._flat_env(
+            tool="us_ipeds_financial_aid",
+            input={"year": result["year"], "unitid": unitid, "q": q, "limit": limit, "offset": offset},
+            reason=(f"IPEDS student financial aid SFA{result['year']}: {result['matched_total']} of "
+                    f"{result['rows_total']} institutions matched - offset {result['params']['offset']} "
+                    f"returned {len(rows)} (projection {result['projection']})"),
+            result=result,
+            evidence=[{"quote": f"{x.get('unitid')} - {x.get('scugrad')} undergrads, {x.get('anyaidp')}% on any aid, "
+                               f"avg grant ${x.get('agrnt_a')}, {x.get('ufloanp')}% with loans",
+                       "url": training.us_ipeds._NEW + f"SFA{result['year']}.zip"} for x in rows[:5]],
+            provider_id="us_ipeds", metas=[r["_meta"]],
+            query={"source": "raw", "upstream": r["params"]},
+        )
+
+    def us_ipeds_graduation_rates(self, *, year=None, unitid=None, grtype=None, section=None, q=None,
+                                  fields=None, limit=20, offset=0, execution=None, no_cache=None):
+        """training us_ipeds_graduation_rates: the IPEDS graduation rates file GR<year> in its
+        published LONG form (51,011 rows x 66 columns): one row per institution x cohort type
+        (GRTYPE) x chart status (CHRTSTAT) x section (SECTION/COHORT). THE CODES-VERBATIM LAW: the
+        codes ride as published - the zip carries no value labels, so no label is invented and no
+        rate is derived here. --grtype / --section filter the codes exactly. Licence: no statement found."""
+        self._training_only("us_ipeds_graduation_rates")
+        r = training.us_ipeds.graduation_rates_raw(year=year, unitid=unitid, grtype=grtype, section=section,
+                                                   q=q, fields=fields, limit=limit, offset=offset,
+                                                   cache=self._c._cache,
+                                                   no_cache=self._c.no_cache if no_cache is None else bool(no_cache))
+        result = {k: x for k, x in r.items() if k != "_meta"}
+        rows = result["rows"]
+        scope = (f", GRTYPE {grtype}" if grtype not in (None, "") else "") + (f", SECTION {section}" if section not in (None, "") else "")
+        return self._flat_env(
+            tool="us_ipeds_graduation_rates",
+            input={"year": result["year"], "unitid": unitid, "grtype": grtype, "section": section, "q": q,
+                   "limit": limit, "offset": offset},
+            reason=(f"IPEDS graduation rates GR{result['year']} (long form{scope}): {result['matched_total']} of "
+                    f"{result['rows_total']} rows matched - offset {result['params']['offset']} returned {len(rows)} "
+                    f"(codes verbatim; no rate derived)"),
+            result=result,
+            evidence=[{"quote": f"{x.get('unitid')} - GRTYPE {x.get('grtype')} CHRTSTAT {x.get('chrtstat')} "
+                               f"SECTION {x.get('section')}: cohort {x.get('grtotlt')}",
+                       "url": training.us_ipeds._NEW + f"GR{result['year']}.zip"} for x in rows[:5]],
             provider_id="us_ipeds", metas=[r["_meta"]],
             query={"source": "raw", "upstream": r["params"]},
         )

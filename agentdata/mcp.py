@@ -41,7 +41,13 @@ __all__ = ["serve", "main"]
 SERVER_NAME = "agentdata"
 PROTOCOL_VERSION = "2025-06-18"
 REMOTE_URL = os.environ.get("AGENTDATA_MCP_REMOTE", "https://mcp.dicaria.com/agentdata/mcp")
-REMOTE_TIMEOUT = float(os.environ.get("AGENTDATA_MCP_REMOTE_TIMEOUT", "15"))
+# Present-but-empty or non-numeric must degrade to the default instead of killing the process at
+# import (0.3.128: a production server env carried AGENTDATA_MCP_REMOTE_TIMEOUT="" and the bare
+# float() exited the subprocess with code 1 before its first log line — the free plane never reads it)
+try:
+    REMOTE_TIMEOUT = float(os.environ.get("AGENTDATA_MCP_REMOTE_TIMEOUT", "").strip() or "15")
+except ValueError:
+    REMOTE_TIMEOUT = 15.0
 DOMAINS = ("company", "economy", "esg", "healthcare", "legal",
            "procurement", "research", "security", "training", "transportation")
 
